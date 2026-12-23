@@ -5,6 +5,7 @@ const overlay = $('#overlay');
 const WORD_INFO = {};
 for (const p of PLACES) for (const [word, sentence, hint] of p.words) WORD_INFO[word] = { sentence, hint };
 
+const newNames = DRAGON_NAMES.slice(FIRST_OFFERED);
 const dragonName = () => DRAGON_NAMES[Save.data.nameIndex] || 'your dragon';
 const flags = id => Save.data.done[id] || [false, false, false];
 const rescued = () => PLACES.filter(p => flags(p.id)[2]);
@@ -85,10 +86,10 @@ function introStory() {
   screen('intro', 'Dragon Spelling', `
     <section class="intro">
       <div class="intro-art">${stormArt('grumpy')}</div>
-      <h1>Oh no, Violet!</h1>
-      <p>A storm cloud named Grumble blew through the library. He took the words right out of the books, and six cats got lost in the wind.</p>
-      <p>You will need a dragon to get them back. Luckily, you have an egg.</p>
-      <button type="button" class="btn big" id="go">See the eggs</button>
+      <h1>The storm took everything, Violet.</h1>
+      <p>It is called Grumble. It tore the words out of every book in the valley, and scattered six cats of the forest into the wild.</p>
+      <p>Only a dragon can fly into a storm like that. In the ashes of the old library, you find four eggs. They are still warm.</p>
+      <button type="button" class="btn big" id="go">Choose an egg</button>
     </section>`);
   $('#go').onclick = introEgg;
 }
@@ -96,8 +97,8 @@ function introStory() {
 function introEgg() {
   screen('intro', 'Pick an egg', `
     <section class="intro">
-      <h1>Which egg is yours?</h1>
-      <div class="eggs">${Object.entries(DRAGON_COLORS).map(([id, c]) =>
+      <h1>Which one calls to you?</h1>
+      <div class="eggs">${Object.entries(DRAGONS).map(([id, c]) =>
         `<button type="button" class="egg" data-color="${id}">${eggArt(id)}<span>${c.name}</span></button>`).join('')}</div>
     </section>`);
   $('.eggs').onclick = e => {
@@ -114,7 +115,7 @@ function introName() {
       <div class="nest" id="nest">${eggArt(Save.data.color)}</div>
       <h1 id="name-title">Type a name to hatch your egg</h1>
       <p id="name-note">Pick the name you like best and type it. Start with a capital letter.</p>
-      <div class="names">${DRAGON_NAMES.map((n, i) => `<span class="name" data-i="${i}">${n}</span>`).join('')}</div>
+      <div class="names">${newNames.map((n, i) => `<span class="name" data-i="${i + FIRST_OFFERED}">${n}</span>`).join('')}</div>
     </section>`);
   let typed = '';
   const paint = () => document.querySelectorAll('.name').forEach(el => {
@@ -127,7 +128,7 @@ function introName() {
     if (k === 'Backspace') { typed = typed.slice(0, -1); paint(); return; }
     if (k.length !== 1) return;
     const next = typed + (typed ? k.toLowerCase() : k);
-    if (DRAGON_NAMES.some(n => n.startsWith(next))) {
+    if (newNames.some(n => n.startsWith(next))) {
       typed = next;
       Sound.play('key');
       $('#nest').classList.remove('wobble');
@@ -135,7 +136,7 @@ function introName() {
       $('#nest').classList.add('wobble');
     } else {
       Sound.play('miss');
-      if (!typed && DRAGON_NAMES.some(n => n.startsWith(k.toUpperCase()))) {
+      if (!typed && newNames.some(n => n.startsWith(k.toUpperCase()))) {
         $('#name-note').textContent = 'Names start with a capital letter. Use Shift.';
       }
     }
@@ -154,8 +155,8 @@ function hatch(index) {
   $('#nest').className = 'nest hatched';
   $('#nest').innerHTML = dragon();
   $('#name-title').textContent = `Hello, ${dragonName()}!`;
-  $('#name-note').textContent = 'Every word you spell on your own turns into a gem for your dragon to keep. Dragons love gems.';
-  $('.intro').insertAdjacentHTML('beforeend', '<button type="button" class="btn big" id="go">Start flying</button>');
+  $('#name-note').textContent = 'Every word you spell on your own becomes a gem in your dragon\'s hoard. A dragon never forgets a word it owns.';
+  $('.intro').insertAdjacentHTML('beforeend', '<button type="button" class="btn big" id="go">Take flight</button>');
   $('#go').onclick = showMap;
   setTimeout(() => $('#go')?.focus(), 450);
 }
@@ -179,7 +180,7 @@ function showMap() {
         const f = flags(p.id);
         const status = !open ? 'Locked' : f[2] ? `${p.cat.name} is home` : `Find ${p.cat.name}`;
         return `<li><button type="button" class="place ${i === nextUp ? 'up-next' : ''}" data-i="${i}" ${open ? '' : 'disabled'}>
-          <span class="place-art" style="--sky:${SKIES[p.id].top};--ground:${SKIES[p.id].near}">${landmarkArt(p.id)}</span>
+          <span class="place-art">${placeArt(p.id, { box: '345 20 340 340', key: 'm' })}</span>
           <span class="place-name">${p.name}</span>
           <span class="place-info">${p.pattern}</span>
           <span class="place-info strong">${status}${open ? `, ${gemCount(p)} of ${p.words.length} gems` : ''}</span>
@@ -210,9 +211,9 @@ function showMap() {
 }
 
 function denText(count) {
-  if (count === 0) return `${dragonName()} is ready. Six cats need your help.`;
-  if (count === PLACES.length) return `All six cats are home, and ${dragonName()} is all grown up.`;
-  return `${dragonName()} is getting bigger. ${PLACES.length - count} ${PLACES.length - count === 1 ? 'cat is' : 'cats are'} still lost.`;
+  if (count === 0) return `${dragonName()} is ready. Six cats are lost in the wild.`;
+  if (count === PLACES.length) return `All six cats are home, and ${dragonName()} is full grown.`;
+  return `${dragonName()} is growing stronger. ${PLACES.length - count} ${PLACES.length - count === 1 ? 'cat is' : 'cats are'} still lost.`;
 }
 
 function listPlace() {
@@ -234,11 +235,11 @@ function helperCat() {
   return (home.length ? home[Math.floor(Math.random() * home.length)] : PLACES[0]).cat;
 }
 
-const skyOf = p => SKIES[p.id] ? p.id : 'list';
+const skyOf = p => PLACE_LOOKS[p.id] ? p.id : 'list';
 
 const STAGES = [
   { name: 'Spell', text: 'Listen to the word, then spell it.', start: p => startSpell(p) },
-  { name: 'Fly', text: 'Type the words to pop the clouds.', start: p => startFly(p) },
+  { name: 'Fly', text: 'Type the words to break the storm clouds.', start: p => startFly(p) },
   { name: 'Story', text: 'Type the story to bring the cat home.', start: p => startStory(p) }
 ];
 
@@ -267,7 +268,7 @@ function playScreen(p, name, extra, board) {
   screen('play', `${p.name}: ${name}`, `
     <div class="play ${name.toLowerCase()}">
       <div class="scene" id="scene">
-        ${sceneArt(skyOf(p))}
+        ${placeArt(skyOf(p))}
         ${extra}
         <div class="hero" id="hero">${dragon()}</div>
       </div>
@@ -286,7 +287,7 @@ function breatheFire(target) {
   const scene = $('#scene').getBoundingClientRect();
   const h = $('#hero').getBoundingClientRect();
   const t = target.getBoundingClientRect();
-  const x = h.left + h.width * 0.84 - scene.left, y = h.top + h.height * 0.44 - scene.top;
+  const x = h.left + h.width * 0.92 - scene.left, y = h.top + h.height * 0.27 - scene.top;
   const dx = t.left + t.width / 2 - scene.left - x, dy = t.top + t.height / 2 - scene.top - y;
   const fire = document.createElement('div');
   fire.className = 'fire';
@@ -461,7 +462,7 @@ function startSpell(p) {
     finish(p, 0, `
       <div class="card-art">${catArt(p.cat.look)}</div>
       <h2>All the lanterns are lit!</h2>
-      <p>${p.story && !flags(p.id)[2] ? `${p.cat.name} can see the light now.` : `${p.cat.name} is proud of you.`}</p>
+      <p>${p.story && !flags(p.id)[2] ? `${p.cat.name} has seen the light.` : `${p.cat.name} is proud of you.`}</p>
       ${gems.length ? `<p>New gems for ${dragonName()}:</p><div class="gem-row">${gems.map((w, i) => `<span class="gem">${gemArt(i)}<b>${w}</b></span>`).join('')}</div>` : ''}`);
   }
 
@@ -515,7 +516,7 @@ function startFly(p) {
   let last = performance.now();
 
   playScreen(p, 'Fly', '<div class="sky" id="sky"></div>', `
-    <p class="sentence" id="fly-note">Grumble is hiding words in his clouds. Type a word to pop its cloud.</p>
+    <p class="sentence" id="fly-note">The storm is hiding words in its clouds. Type a word to burn its cloud away.</p>
     <p class="note" id="note" role="status">0 of ${total} clouds popped</p>`);
   $('#hero').classList.add('flying');
 
@@ -581,7 +582,7 @@ function startFly(p) {
     breatheFire(c.el);
     c.el.classList.add('pop');
     setTimeout(() => c.el.remove(), 420);
-    $('#note').textContent = `${popped} of ${total} clouds popped`;
+    $('#note').textContent = `${popped} of ${total} clouds gone`;
     guide();
     if (popped === total) later(done, 900);
   }
@@ -688,7 +689,7 @@ function startStory(p) {
       <div class="card-art pair">${dragon()}${catArt(p.cat.look)}</div>
       <h2>${p.cat.name} is home!</h2>
       <p>${!first ? `${p.cat.name} loves hearing that story again.`
-        : left ? `${dragonName()} grew a little, too. ${left} ${left === 1 ? 'cat' : 'cats'} to go.`
+        : left ? `${dragonName()} grew, too. ${left} ${left === 1 ? 'cat' : 'cats'} to go.`
         : `That is all six cats. ${dragonName()} is a full-grown dragon now.`}</p>`);
   }
 
@@ -701,10 +702,10 @@ function showEnding() {
   Save.store();
   screen('intro', 'The end', `
     <section class="intro">
-      <div class="ending">${stormArt('happy')}<div class="ending-pets">${dragon()}${PLACES.map(p => catArt(p.cat.look)).join('')}</div></div>
-      <h1>Grumble gave the words back!</h1>
-      <p>He never learned to read, and he wanted to know how the stories ended. Now he floats by every night, and Violet reads to him.</p>
-      <p>There are still gems to find. Go back to any place to collect the rest of its words.</p>
+      <div class="ending">${stormArt('calm')}<div class="ending-pets">${dragon()}${PLACES.map(p => catArt(p.cat.look)).join('')}</div></div>
+      <h1>The storm gave the words back.</h1>
+      <p>Grumble had never learned to read. He only wanted to know how the stories ended. Now he drifts over the valley each night, and Violet reads to him by firelight.</p>
+      <p>There are still gems to win. Return to any place to claim the rest of its words.</p>
       <button type="button" class="btn big" id="go">Back to the map</button>
     </section>`);
   Sound.play('win');
