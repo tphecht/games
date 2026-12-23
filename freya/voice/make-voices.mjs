@@ -24,10 +24,15 @@ globalThis.window = globalThis;
 const read = file => import(pathToFileURL(path.join(freya, file)));
 await read('unicorn-adventure/lines.js');
 await read('unicorn-adventure/art.js');
+if (fs.existsSync(path.join(freya, 'world/lines.js'))) {
+  await read('world/lines.js');
+  fs.mkdirSync(path.join(freya, 'world/audio'), { recursive: true });
+}
 for (const f of ['pets.js', 'items.js', 'lines.js']) (0, eval)(fs.readFileSync(path.join(freya, 'pet-care', f), 'utf8').replace(/^const (Pets|ITEMS|PetLines) =/m, 'globalThis.$1 ='));
 const lines = [
   ...Object.entries(LINES).map(([id, [who, text]]) => [`unicorn-adventure/audio/${id}.mp3`, who, text]),
-  ...PetLines.all().map(([who, text]) => [`pet-care/audio/${PetLines.file(text)}.mp3`, who, text])
+  ...PetLines.all().map(([who, text]) => [`pet-care/audio/${PetLines.file(text)}.mp3`, who, text]),
+  ...Object.entries(window.WORLD_LINES || {}).map(([id, text]) => [`world/audio/${id}.mp3`, 'narrator', text])
 ];
 const todo = lines.filter(([file]) => !fs.existsSync(path.join(freya, file))).filter((_, i) => i % parts === part - 1);
 console.log(`${lines.length} lines, ${todo.length} to record here`);
