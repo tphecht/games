@@ -23,7 +23,7 @@ Easy levels for a kindergartener:
 ```js
 levels: {
   feed: { rounds: [{ scoops: [1], pieces: [2, 4] }, { scoops: [1], pieces: [4, 7] }], showTotal: true, showWant: true, countAloud: true },
-  wash: { spots: 5, bubbles: 10, speed: 7 },
+  wash: { spots: 5, bubbles: 10, speed: 8.5 },
   play: { throws: 4, seconds: 2.6, window: 0.34 },
   bed: { from: 2, to: 3 },
   tricks: { mode: 'arrows', lengths: [2, 3, 3] }

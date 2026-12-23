@@ -1,4 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
+import { Drawings, drawings, MAX_DRAWING_BYTES } from './drawings.js';
+
+export { Drawings };
 
 // Saved games. Each section + secret word gets its own small store, holding
 // { savedAt, data } for each game. A secret word is easy to guess, so nothing
@@ -30,12 +33,15 @@ export default {
   // POST /api/progress { section, word }                        -> { games }
   // POST /api/progress { section, word, gameId, savedAt, data } -> { entry }
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/api/progress') return reply({ error: 'not found' }, 404);
+    const { pathname } = new URL(request.url);
+    const isDrawings = pathname === '/api/drawings'; // described in drawings.js
+    if (pathname !== '/api/progress' && !isDrawings) return reply({ error: 'not found' }, 404);
     if (request.method !== 'POST') return reply({ error: 'use POST' }, 405);
-    if (Number(request.headers.get('Content-Length')) > MAX_BYTES) return reply({ error: 'too big' }, 413);
+    const maxBytes = isDrawings ? MAX_DRAWING_BYTES : MAX_BYTES;
+    if (Number(request.headers.get('Content-Length')) > maxBytes) return reply({ error: 'too big' }, 413);
 
     const text = await request.text();
-    if (text.length > MAX_BYTES) return reply({ error: 'too big' }, 413);
+    if (text.length > maxBytes) return reply({ error: 'too big' }, 413);
     let body;
     try { body = JSON.parse(text); } catch { return reply({ error: 'bad JSON' }, 400); }
 
@@ -43,6 +49,7 @@ export default {
     if (!SECTIONS.includes(section) || typeof word !== 'string' || !/^[a-z0-9]{3,20}$/.test(word)) {
       return reply({ error: 'bad section or word' }, 400);
     }
+    if (isDrawings) return drawings(body, env.DRAWINGS.getByName(`${section}:${word}`), reply);
     const store = env.PROGRESS.getByName(`${section}:${word}`);
     if (gameId === undefined) return reply({ games: await store.read() });
 
