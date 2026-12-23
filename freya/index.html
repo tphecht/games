@@ -14,6 +14,21 @@
   <h1 class="name">Freya</h1>
 </header>
 <main class="games">
+  <section class="secret" data-section="freya" aria-label="Secret word">
+    <form>
+      <label for="word">Type your secret word to save your games</label>
+      <div class="row"><input id="word" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Go</button></div>
+    </form>
+    <div class="fresh" hidden>
+      <p><b></b> is a new word. Start with it?</p>
+      <div class="row"><button class="yes">Yes, start</button><button class="no">Try again</button></div>
+    </div>
+    <div class="playing" hidden>
+      <p>Secret word: <b class="word"></b></p>
+      <div class="row"><button class="peek">Show</button><button class="change">Change</button></div>
+    </div>
+    <p class="note" role="status"></p>
+  </section>
   <!-- To add a game, copy this card and change the link, pictures and words. -->
   <a class="game" href="unicorn-adventure/">
     <div class="pic freya"><img src="../art/unicorn.svg" alt=""><img src="../art/princess.svg" alt=""></div>
@@ -31,21 +46,14 @@
       <span class="go">Play</span>
     </div>
   </a>
-  <section class="secret" data-section="freya" aria-label="Secret word">
-    <form>
-      <label for="word">Type your secret word to save your games</label>
-      <div class="row"><input id="word" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Go</button></div>
-    </form>
-    <div class="fresh" hidden>
-      <p><b></b> is a new word. Start with it?</p>
-      <div class="row"><button class="yes">Yes, start</button><button class="no">Try again</button></div>
+  <a class="game" href="drawing/">
+    <div class="pic freya"><img src="../art/crayons.svg" alt="" class="wide"></div>
+    <div class="info">
+      <h2>Magic Crayons</h2>
+      <p>Draw, color and keep your pictures.</p>
+      <span class="go">Play</span>
     </div>
-    <div class="playing" hidden>
-      <p>Secret word: <b class="word"></b></p>
-      <div class="row"><button class="peek">Show</button><button class="change">Change</button></div>
-    </div>
-    <p class="note" role="status"></p>
-  </section>
+  </a>
 </main>
 <script src="../shared/progress.js"></script>
 <script src="../shared/secret-word.js"></script>

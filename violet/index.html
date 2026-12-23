@@ -14,6 +14,21 @@
   <h1 class="name">Violet</h1>
 </header>
 <main class="games">
+  <section class="secret" data-section="violet" aria-label="Secret word">
+    <form>
+      <label for="word">Type your secret word to save your games</label>
+      <div class="row"><input id="word" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Go</button></div>
+    </form>
+    <div class="fresh" hidden>
+      <p><b></b> is a new word. Start with it?</p>
+      <div class="row"><button class="yes">Yes, start</button><button class="no">Try again</button></div>
+    </div>
+    <div class="playing" hidden>
+      <p>Secret word: <b class="word"></b></p>
+      <div class="row"><button class="peek">Show</button><button class="change">Change</button></div>
+    </div>
+    <p class="note" role="status"></p>
+  </section>
   <!-- To add a game, copy this card and change the link, pictures and words. -->
   <a class="game" href="dragon-spelling/">
     <div class="pic violet"><div class="tiles" aria-hidden="true"><span>S</span><span>P</span><span>E</span><span>L</span><span>L</span></div><img src="../art/dragon.svg" alt="" style="height:66%"><img src="../art/cat.svg" alt="" style="height:52%"></div>
@@ -31,21 +46,6 @@
       <span class="go">Play</span>
     </div>
   </a>
-  <section class="secret" data-section="violet" aria-label="Secret word">
-    <form>
-      <label for="word">Type your secret word to save your games</label>
-      <div class="row"><input id="word" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Go</button></div>
-    </form>
-    <div class="fresh" hidden>
-      <p><b></b> is a new word. Start with it?</p>
-      <div class="row"><button class="yes">Yes, start</button><button class="no">Try again</button></div>
-    </div>
-    <div class="playing" hidden>
-      <p>Secret word: <b class="word"></b></p>
-      <div class="row"><button class="peek">Show</button><button class="change">Change</button></div>
-    </div>
-    <p class="note" role="status"></p>
-  </section>
 </main>
 <script src="../shared/progress.js"></script>
 <script src="../shared/secret-word.js"></script>
