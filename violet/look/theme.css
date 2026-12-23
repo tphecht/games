@@ -1,0 +1,37 @@
+/* The look of Violet's games: parchment and bark over a dark forest. Load it last. */
+@font-face { font-family: Almendra; src: url(fonts/almendra-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Alegreya; src: url(fonts/alegreya-latin-500-normal.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Alegreya; src: url(fonts/alegreya-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+  --ink: #2a1f17; --paper: #f1e4c8; --page: #182a28; --bar: #101b1a; --gold: #dc9a3a; --flame: #b8432a; --leaf: #6d8f45;
+  --bone: #f1e4c8; --edge: #6b5338;
+  --type: Alegreya; --title: Almendra;
+}
+body { font-family: Alegreya, Georgia, serif; font-weight: 500; font-size: 1.25rem; font-variant-numeric: lining-nums; background: linear-gradient(#22403c, #121f1e) fixed; color: var(--ink); }
+h1, h2, #where { font-family: Almendra, Georgia, serif; font-weight: 700; letter-spacing: .01em; }
+h1 { font-size: clamp(2rem, 5.5vw, 3.1rem); } h2 { font-size: 1.9rem; }
+svg { overflow: visible; }
+:focus-visible { outline-color: #ffd98a; }
+
+.bar { color: var(--bone); border-bottom: 1px solid #3b4f45; }
+#where { font-size: 1.45rem; }
+.btn { font-family: inherit; font-size: 1.2rem; border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 1px 0 #ffe0a0, 0 2px 0 #0006; }
+.btn.big { font-size: 1.45rem; }
+.btn.small { background: transparent; color: var(--bone); border-color: #5b6f60; box-shadow: none; font-size: 1.1rem; }
+.btn.quiet { background: #e0cda4; box-shadow: none; }
+.btn.danger { color: #8a2415; }
+.card { border: 2px solid var(--edge); border-radius: 10px; background: linear-gradient(#f6ebd3, #e6d3aa); box-shadow: 0 12px 40px #000a; }
+#overlay { background: rgb(8 15 15 / .72); }
+.board { background: linear-gradient(#f3e7cd, #e5d3ab); }
+.scene { border-bottom: 2px solid #0c1413; }
+
+/* Keyboard */
+#keyboard { background: #14211f; border-top: 1px solid #3b4f45; }
+.key { font-weight: 700; border: 1px solid #0c1413; border-bottom: 4px solid #0008; border-radius: 6px; background: #d9c9a5; }
+.f0, .f7 { background: #dbaa93; } .f1, .f6 { background: #e2c98c; } .f2, .f5 { background: #b5c794; } .f3 { background: #a4c3c6; } .f4 { background: #bfb2d2; }
+.key.wide, .key.space { background: #e9dcbd; }
+.key.next, .shifted [data-key=Shift] { background: #ffc85c; } .key.next { box-shadow: 0 0 0 3px #fff0c4, 0 0 18px #ffc85c; }
+.finger { color: var(--bone); }
+
+@media (max-height: 520px) { .scene { border-bottom: 0; border-right: 2px solid #0c1413; } }
