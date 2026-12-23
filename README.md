@@ -1,0 +1,15 @@
+# Games for Violet and Freya
+
+The site at https://games.tylerhecht.com. Plain web pages with no build step, hosted by a Cloudflare Worker.
+
+- `index.html`: landing page
+- `violet/`, `freya/`: each girl's page, with one folder per game inside
+- `art/`: characters, backgrounds, font and styles
+- `shared/progress.js`: loads and saves progress for every game (usage is at the top of the file)
+- `worker/index.js`: stores progress online under each girl's secret word
+
+To add a game, put it in its own folder under `violet/` or `freya/`, then copy the game card in that girl's `index.html`.
+
+To run it on a computer: `npx wrangler dev`
+
+To put it online: push to `main`. Cloudflare deploys it, and the result shows as the "Workers Builds" check on the commit. The GitHub Pages copy cannot save progress online.
