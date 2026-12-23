@@ -8,6 +8,7 @@ import { THINGS } from './things.js';
 import { CRITTERS } from './animals.js';
 import { hooks as kit } from './kit.js';
 import { friends } from './actions.js';
+import { keepBusy } from './play.js';
 import * as UI from './ui.js';
 import castle from './places/castle.js';
 import meadow from './places/meadow.js';
@@ -28,7 +29,7 @@ function frame(now) {
   const dt = Math.min(.045, (now - last) / 1000 || .016);
   last = now;
   if (moving === 'load' || document.hidden) return;
-  carry(dt); step(dt); draw(c);
+  carry(dt); step(dt); keepBusy(dt); draw(c);
   if (W.flash > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(255,255,255,${W.flash})`; c.fillRect(0, 0, canvas.width, canvas.height); W.flash -= dt * 2.5; }
   UI.tick();
   pace(dt);

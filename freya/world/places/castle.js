@@ -61,27 +61,30 @@ const sink = {
   tap(f) { f.on = 1.2; sound.pour(); }, tick(f, dt) { if (f.on > 0) { f.on -= dt; if (Math.random() < dt * 30) burst('drop', f.x + 16, f.y - 138, 1, { v: 15, vy: 60, life: .25 }); } },
 };
 const NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76];
-const key = (f, x) => { const i = Math.max(0, Math.min(9, Math.floor((x + 100) / 20))); if (f.last === i && W.t - f.at < .25) return; f.last = i; f.at = W.t; sound.piano(NOTES[i]); burst('note', f.x - 90 + i * 20, f.y - 140, 1); for (const o of friends()) if (Math.abs(o.x - f.x) < 420 && Math.random() < .3) feel(o, 'happy'); };
+const key = (f, x) => { const i = Math.max(0, Math.min(9, Math.floor((x + 100) / 20))); if (f.last === i && W.t - f.rang < .25) return; f.last = i; f.rang = W.t; sound.piano(NOTES[i]); burst('note', f.x - 90 + i * 20, f.y - 140, 1); for (const o of friends()) if (Math.abs(o.x - f.x) < 420 && Math.random() < .3) feel(o, 'happy'); };
 const piano = {
   id: 'piano', x: 2010, y: UP - 24, z: 440, hit: [-116, -200, 232, 190], shelves: [{ x0: -108, x1: 108, y: -196 }],
   look: () => L('M-96-60V-4M96-60V-4', '#b04a86', 14) + R(-116, -198, 232, 100, 12, '#e86aa8') + R(-104, -186, 208, 48, 8, '#f78fc2') + heart(0, -162, 15, WH) + R(-116, -112, 232, 52, 10, '#c9558f') + R(-101, -108, 202, 34, 3, WH) + many(9, i => L(`M${-80 + i * 20}-108V-75`, '#c9b9d9', 2)) + [0, 1, 3, 4, 5, 7, 8].map(i => R(-87 + i * 20, -108, 13, 19, 2, D)).join(''),
   tap(f, x) { f.last = -1; key(f, x); }, slide: (f, x) => key(f, x),
-  paint(c, f) { if (W.t - (f.at ?? -9) < .16) { c.fillStyle = '#ffe066'; c.fillRect(-100 + f.last * 20, -88, 18, 13); } },
+  seats: [{ x: 0, y: -44, pose: 'sit', reach: 90 }], sat: f => { for (let i = 0; i < 5; i++) after(i * .09, () => { f.last = -1; key(f, -90 + i * 40); }); },
+  auto(f, n) { f.last = [0, 8, 2, 9, 1, 7, 0, 9][n % 8]; f.rang = W.t; }, // the keys either side of the player light up
+  front: () => R(-44, -46, 88, 12, 6, '#7a4a8f') + L('M-32-36V-2M32-36V-2', '#5f3a75', 9),
+  paint(c, f) { if (W.t - (f.rang ?? -9) < .16) { c.fillStyle = '#ffe066'; c.fillRect(-100 + f.last * 20, -88, 18, 13); } },
 };
 const rocker = {
   id: 'rocker', x: 2300, y: UP, s: { a: .04 }, hit: [-90, -190, 180, 190],
   look: () => '<g/>',
-  paint(c, f) { f.r = Math.sin(W.t * 4.4) * f.s.a; },
-  seats: [{ x: -12, y: -112, pose: 'ride', move: f => [-12 + f.r * 100, -112 - Math.abs(f.r) * 10] }],
-  offset: f => [(f.r || 0) * 90, 0],
-  sat: f => { f.s.a = .26; sound.neigh(); }, tap(f) { f.s.a = .34; sound.neigh(); for (const k of f.kids) feel(k, 'laugh', 2); }, tick(f, dt) { f.s.a = Math.max(f.kids.length ? .14 : .03, f.s.a - dt * .06); },
+  // It rolls on its curved feet, so it tips and slides at the same time
+  turn: f => f.r = Math.sin(W.t * 4.4) * f.s.a, offset: f => [Math.sin(W.t * 4.4) * f.s.a * 80, 0],
+  seats: [{ x: -12, y: -112, pose: 'ride' }],
+  sat: f => { f.s.a = .3; sound.neigh(); }, tap(f) { f.s.a = .4; sound.neigh(); for (const k of f.kids) feel(k, 'laugh', 2); }, tick(f, dt) { f.s.a = Math.max(f.kids.length ? .22 : .03, f.s.a - dt * .05); },
 };
 rocker.look = () => L('M-90-24Q0 24 90-24', '#b87838', 12) + L('M-46-60L-56-8M42-60L52-8', '#f3e2ff', 17) + E(-4, -86, 62, 36, WH) + P('M24-92C30-140 44-160 62-168L92-128C76-116 72-100 62-78Z', WH) + E(74, -156, 34, 27, WH) + E(96, -146, 18, 14, '#ffd3e2') + P('M76-180L94-228L94-176Z', 'url(#gold)') + O(78, -160, 5, D) + P('M62-186C30-184 34-150 22-138C12-120 30-110 40-112C52-130 58-150 70-158Z', '#a77bff') + P('M-62-104C-96-106-100-70-92-46C-80-52-68-66-56-82Z', '#a77bff') + R(-36, -124, 50, 20, 9, '#ff6fae');
 const cradle = {
   id: 'cradle', x: 2520, y: UP, hit: [-90, -120, 180, 120], s: { a: 0 },
   look: () => P('M-84-116Q-96-190-40-196Q-16-180-24-112Z', '#a8dcff') + E(0, -80, 80, 22, WH),
   front: () => P('M-86-92H86Q78-24 40-20H-40Q-78-24-86-92Z', '#8fcdf5') + L('M-74-6Q0 18 74-6', '#5fa8d8', 11) + many(3, i => star(-42 + i * 42, -52, 12, '#fff3b8')) + P('M-30-104Q30-116 82-96L78-72Q20-84-34-76Z', '#ffd3e6'),
-  seats: [{ x: 70, y: -92, pose: 'lie', small: true, reach: 120 }], offset: f => [Math.sin(W.t * 3) * f.s.a * 14, 0],
+  seats: [{ x: 70, y: -92, pose: 'lie', small: true, reach: 120 }], offset: f => [Math.sin(W.t * 3) * f.s.a * 14, 0], turn: f => Math.sin(W.t * 3) * f.s.a * .09,
   tap(f) { f.s.a = 1; [76, 72, 79, 72].forEach((n, i) => after(i * .28, () => sound.xylo(n))); }, tick(f, dt) { f.s.a = Math.max(f.kids.length ? .4 : 0, f.s.a - dt * .15); },
 };
 
@@ -156,7 +159,7 @@ export default {
     throne('throne', 672, '#e84a7a'), throne('throne2', 880, '#7a5be0'), discoBall, gramophone, painting, fireplace, fridge, oven, pot, counter, blender, shelf('dishes', 2040, 640, 330), shelf('jars', 1800, 610, 120),
     windowPane('window3', 2470, 750, 150, 180), table('table', 2470, DOWN + 30, 330, 118, '#d9a878', '#ff9fc9')],
   stuff: [['outfit', '30', 945, 414], ['outfit', '72', 1000, 414], ['outfit', '41', 1055, 414], ['tiara', '0', 960, 242], ['bow', '1', 1045, 242], ['crown', '1', 1310, 682], ['teddy', '', 1185, 436], ['ball', '2', 1240, 436], ['pillow', '1', 580, 472],
-    ['book', '4', 860, 466], ['duck', '', 1390, 202], ['soap', '', 1450, 202], ['toiletroll', '', 1520, 202], ['toothbrush', '2', 1760, 334], ['hairbrush', '0', 1800, 334], ['plushie', '1', 2110, 198], ['drum', '3', 2190, 198], ['maraca', '5', 2260, 198], ['pinwheel', '0', 2330, 198], ['trumpet', '', 2380, 198], ['guitar', '6', 1910, 466], ['snowglobe', '', 1960, 250],
+    ['book', '4', 860, 466], ['duck', '', 1390, 202], ['soap', '', 1450, 202], ['toiletroll', '', 1520, 202], ['toothbrush', '2', 1760, 334], ['hairbrush', '0', 1800, 334], ['plushie', '1', 2110, 198], ['drum', '3', 2190, 198], ['maraca', '5', 2260, 198], ['pinwheel', '0', 2330, 198], ['trumpet', '', 2380, 198], ['guitar', '6', 1910, 466], ['snowglobe', '', 1922, 250],
     ['gem', '1', 1185, 726], ['goldapple', '', 1282, 726], ['wand', '0', 1120, 960], ['parasol', '4', 575, 940], ['lantern', '', 1350, 682],
     ['milk', '', 1548, 860], ['cheese', '', 1600, 860], ['watermelon', '', 1640, 860], ['egg', '', 1548, 766], ['strawberry', '', 1580, 766], ['carrot', '', 1612, 766], ['blueberries', '', 1642, 766], ['popsicle', '0', 1555, 672], ['popsicle', '2', 1595, 672], ['fish', '5', 1630, 672],
     ['batter', '', 1960, 742], ['bread', '', 2140, 742], ['banana', '', 1900, 642], ['apple', '', 1945, 642], ['plate', '0', 2010, 642], ['plate', '2', 2090, 642], ['teacup', '1', 2150, 642], ['teacup', '4', 2190, 642], ['honey', '', 1775, 612], ['cookie', '', 1825, 612],

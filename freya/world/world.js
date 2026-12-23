@@ -8,6 +8,7 @@ import { THINGS } from './things.js';
 import { read } from './people.js';
 import { drawBeing, isBeing, isHorse, isPerson, tall } from './actors.js';
 import { sound } from './sound.js';
+import { flutter } from './moves.js';
 
 export const H = 1000;
 export const W = {
@@ -93,9 +94,14 @@ export function resettle(o) {
   const s = surfaces(o.place).find(q => Math.abs(q.y - o.y) < 4 && o.x >= q.x0 - 2 && o.x <= q.x1 + 2);
   settle(o, s ? s.y : o.y, s);
 }
+const holds = (o, k) => o.kids.filter(q => q.k === k && q.at.slot !== 'back').length;
+export const lifted = o => isBeing(o) && holds(o, 'balloon') > 1; // a balloon in each hand carries them off
+const glides = o => isBeing(o) && (holds(o, 'parasol') || holds(o, 'balloon') || o.kids.some(k => k.k === 'wings' || k.k === 'cape'));
 function fall(o, dt) {
   const d = info(o), p = o.place, being = isBeing(o);
-  if (d.floaty || o.fx === 'float') {
+  if (o.toss) return;
+  if (d.fly && kid(o, 'seat')) return swoop(o, dt);
+  if (d.floaty || o.fx === 'float' || lifted(o)) {
     const roof = (p.roof?.(o) ?? 60) + (d.floaty ? 150 : tall(o)) + Math.sin(W.t * 1.4 + o.ph) * 12;
     o.vy += ((o.y > roof + 10 ? -130 : (roof - o.y) * 2) - o.vy) * Math.min(1, dt * 3);
     o.y += o.vy * dt; o.x = clamp(o.x + (o.vx + Math.sin(W.t * .7 + o.ph) * 10) * dt, 40, p.w - 40); o.vx *= 1 - dt;
@@ -126,7 +132,7 @@ function fall(o, dt) {
     if (!o.vx) changed();
     return;
   }
-  o.vy = Math.min(o.vy + 2500 * dt, 2200);
+  o.vy = Math.min(o.vy + 2500 * dt, being && glides(o) ? 210 : 2200);
   const y0 = o.y, y1 = o.y + o.vy * dt;
   o.x = clamp(o.x + o.vx * dt, 40, p.w - 40);
   if (d.bouncy || o.flip2) o.r += (o.flip2 || o.vx / 27) * dt;
@@ -147,6 +153,15 @@ function fall(o, dt) {
   changed();
 }
 
+// A broom with a rider flies loops above the spot where it took off
+function swoop(o, dt) {
+  const q = o.sky ??= { x: o.x, y: o.y, t: 0 };
+  if (Math.abs(o.vx) > 1) { q.x = clamp(q.x + o.vx * dt * 1.4, 380, o.place.w - 380); o.vx *= Math.max(0, 1 - dt * 2); }
+  q.t += dt;
+  const k = Math.min(1, dt * 2.6), to = q.x + Math.sin(q.t * .9) * 300, was = o.x;
+  o.x += (clamp(to, 90, o.place.w - 90) - o.x) * k; o.y += (q.y - 230 - Math.sin(q.t * 1.8) * 90 - o.y) * k;
+  o.flip = o.x < was; o.r = clamp((o.x - was) / dt / 1500, -.25, .25); o.rest = false; o.z = 5000; o.vy = 0;
+}
 // ---------- each frame ----------
 export function pose(o) {
   if (o.drag) return 'dangle';
@@ -158,6 +173,7 @@ export function pose(o) {
     return THINGS[to.k]?.stand && !isHorse(o) ? 'stand' : 'sit';
   }
   if (o.fx === 'float') return 'swim';
+  if (lifted(o)) return 'dangle';
   if (inWater(o)) return 'swim';
   return o.rest ? 'stand' : 'fall';
 }
@@ -168,6 +184,7 @@ export function step(dt) {
   for (const f of W.place.fixtures) f.tick?.(f, dt);
   for (const o of [...W.all]) {
     if (o.gone || place(o) !== W.place) continue;
+    if (o.sky && (o.drag || o.at || !kid(o, 'seat'))) { o.sky = null; o.flip = false; o.r = 0; }
     if (!o.at && !o.drag) fall(o, dt);
     o.sq = (o.sq || 0) * Math.max(0, 1 - dt * 9);
     o.lag = (o.lag || 0) * Math.max(0, 1 - dt * 5);
@@ -199,6 +216,7 @@ export const puff = o => { const [x, y] = where(o); burst('puff', x, y - height(
 const BIT = {
   star: { g: 260, v: 260, life: 1, size: 13, color: '#ffd93d' }, heart: { g: -120, v: 60, life: 1.5, size: 12, color: '#ff4f8b' }, bubble: { g: -60, v: 50, life: 2.6, size: 13, color: '#fff' },
   note: { g: -70, v: 50, life: 1.7, size: 17, color: '#7a4fc4' }, puff: { g: -30, v: 130, life: .6, size: 30, color: '#fff' }, drop: { g: 1300, v: 330, life: .8, size: 7, color: '#7fd0f5' },
+  dream: { g: 0, v: 0, life: 3.4, size: 1, color: '' },
   crumb: { g: 1100, v: 190, life: .6, size: 6, color: '#f2c27a' }, zzz: { g: -12, v: 20, life: 2.4, size: 20, color: '#fff' }, confetti: { g: 380, v: 420, life: 1.9, size: 9, color: '' },
   steam: { g: -30, v: 24, life: 1.5, size: 18, color: '#fff' }, leaf: { g: 90, v: 90, life: 2.2, size: 10, color: '#7ccf5a' }, snow: { g: 40, v: 70, life: 2.4, size: 6, color: '#fff' }, spark: { g: -160, v: 60, life: .9, size: 5, color: '#ffb52e' }, dust: { g: 500, v: 200, life: .6, size: 8, color: '#e9c68a' },
 };
@@ -219,7 +237,12 @@ function drawBit(c, b) {
   const k = b.life / b.max;
   c.globalAlpha = Math.min(1, k * 2.2);
   c.fillStyle = b.color;
-  if (shapes[b.type]) { c.scale(b.size, b.size); c.fill(shapes[b.type]); }
+  if (b.type === 'dream') {
+    const [k, v] = b.color.split(':'), s = sprite(`${k}:${v || ''}`, () => THINGS[k].a(v)), z = Math.min(1, (b.max - b.life) * 3);
+    c.rotate(-b.r); c.scale(z, z); c.fillStyle = '#fff';
+    for (const [x, y, r] of [[-34, 0, 34], [34, 0, 34], [0, -20, 42], [0, 16, 38], [38, 52, 10], [54, 72, 6]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    const f = Math.min(.8, 62 / s.h); c.translate(0, 28); c.scale(f, f); stamp(c, s);
+  } else if (shapes[b.type]) { c.scale(b.size, b.size); c.fill(shapes[b.type]); }
   else if (b.type === 'bubble') { c.globalAlpha *= .85; c.beginPath(); c.arc(0, 0, b.size, 0, 7); c.fillStyle = 'rgba(220,245,255,.45)'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.arc(-b.size * .35, -b.size * .35, b.size * .22, 0, 7); c.fillStyle = '#fff'; c.fill(); }
   else if (b.type === 'zzz') { c.lineWidth = 4.5; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#7a5be0'; const s = b.size * (1.3 - k * .7); c.beginPath(); c.moveTo(-s / 2, -s / 2); c.lineTo(s / 2, -s / 2); c.lineTo(-s / 2, s / 2); c.lineTo(s / 2, s / 2); c.stroke(); }
   else if (b.type === 'confetti') c.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2);
@@ -234,7 +257,7 @@ function drawKid(k, slot) {
   const c = W.c, d = info(k);
   if (!isBeing(k)) {
     const [fx, fy] = d.fit || [0, 0];
-    if (d.wear && slot === d.wear) c.translate(fx, fy);
+    if (d.wear && slot === d.wear) { c.translate(fx, fy); const m = flutter(k.k, W.t + (k.at.to.ph || 0), k.busy > 0); if (m) c.transform(...m); }
     else if (slot === 'hl' || slot === 'hr' || slot === 'hold') {
       const b = pictureOf(k), g = d.grip || [0, -(b.h - 14) * .45], flip = slot === 'hl' ? -1 : 1;
       c.scale(flip, 1); c.translate(-g[0], -g[1]);
@@ -255,10 +278,14 @@ export function drawThing(o) {
   const s = pictureOf(o), seated = o.kids.filter(k => k.at.slot === 'seat'), cover = d.roll && !d.stand || d.buoy;
   c.save();
   if (o.sq) c.scale(1 + o.sq, 1 - o.sq);
+  if (o.flip) c.scale(-1, 1);
   if (o.use > 0 && !o.at) c.rotate(Math.sin(W.t * 22) * .12);
+  if (d.buoy && seated.length) c.rotate(Math.sin(W.t * 2.2) * .07);
   if (d.glow && (W.dark > .3 || o.lit)) light(c, 0, -25, 150, d.glow, .7);
   if (cover) for (const k of seated) { c.save(); c.translate(...d.seat); drawKid(k, 'seat'); c.restore(); }
-  stamp(c, d.food && o.k !== 'marshmallow' ? bitten(s, o.st) : s);
+  if (d.blades && o.whirl) { stamp(c, sprite(`${o.k}:stick`, d.stick)); c.save(); c.translate(0, -56); c.rotate(o.whirl); stamp(c, sprite(`${o.k}:blades${o.v}`, () => d.blades(o.v))); c.restore(); }
+  else if (d.open && o.at && o.at.to.show > 0) stamp(c, sprite(`${o.k}:open${o.v}`, () => d.open(o.v)));
+  else stamp(c, d.food && o.k !== 'marshmallow' ? bitten(s, o.st) : s);
   if (!cover) for (const k of seated) { c.save(); c.translate(...d.seat); drawKid(k, 'seat'); c.restore(); }
   for (const k of o.kids) if (k.at.slot === 'top') { c.save(); c.translate(k.at.dx, d.top[1]); drawKid(k, 'top'); c.restore(); }
   c.restore();
@@ -273,6 +300,7 @@ function drawFixture(f) {
   c.save();
   c.translate(f.x, f.y);
   if (f.offset) c.translate(...f.offset(f));
+  if (f.turn) c.rotate(f.turn(f));
   f.m = c.getTransform();
   if (f.hit) W.hits.push(f);
   if (f.look) { const key = `${f.place.id}/${f.id}:${f.key ? f.key(f.s) : ''}`; stamp(c, sprite(key, () => f.look(f.s))); }
@@ -344,7 +372,7 @@ function frame(canvas) {
 }
 export async function enter(p, canvas, cam) {
   forget(k => k.startsWith('bg/') && k !== `bg/${p.id}`);
-  W.place = p; W.bits = []; W.timers = []; W.camV = 0;
+  W.place = p; W.entered = W.t; W.bits = []; W.timers = []; W.camV = 0;
   W.cam = 0; frame(canvas);
   W.cam = clamp((cam ?? p.start ?? 0) - W.viewW / 2, 0, Math.max(0, p.w - W.viewW));
   W.env = {};

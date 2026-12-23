@@ -177,14 +177,14 @@ function aim(o) {
     if (f.take && f.takes(o, f)) { const [x, y, w, q] = f.take; if (lx > x && lx < x + w && ly > y && ly < y + q) add(20, { at: [f.x + x + w / 2, f.y + y + q / 2], r: Math.min(70, w / 2), go: () => f.put(f, o) }); }
     if (being && f.seats && !(f.shut && f.shut(f))) f.seats.forEach((s, i) => {
       if (s.item || f.kids.some(k => k.at.slot === i) || (isHorse(o) && !s.horse) || (s.small && !isSmall(o))) return;
-      const [sx, sy] = s.move ? s.move(f, W.t) : [s.x, s.y], lie = s.pose === 'lie', q = Math.hypot(lx - sx + (lie ? tall(o) * .5 : 0), ly - sy + (lie ? 25 : s.pose === 'stand' ? h / 2 : 0));
+      const [ox, oy] = f.offset ? f.offset(f) : [0, 0], [px, py] = s.move ? s.move(f, W.t) : [s.x, s.y], sx = px + ox, sy = py + oy, lie = s.pose === 'lie', q = Math.hypot(lx - sx + (lie ? tall(o) * .5 : 0), ly - sy + (lie ? 25 : s.pose === 'stand' ? h / 2 : 0));
       if (q < (s.reach || 105)) add(q * .8, { at: [f.x + sx - (lie ? tall(o) * .5 : 0), f.y + sy], r: 60, go: () => { attach(o, f, i); o.flip = false; sound.puff(); feel(o, 'happy', 1); f.sat?.(f, o, i); } });
     });
   }
   for (const t of W.all) {
     if (t === o || isBeing(t) || t.drag || !t.m || place(t) !== P || hidden(t) || inside(t, o)) continue;
     const q = info(t), [x, y] = local(t.m, m), [bx, by] = local(t.m, base);
-    if (being && q.seat && !kid(t, 'seat') && !isHorse(o)) { const g = Math.hypot(x - q.seat[0], y - q.seat[1] + (q.stand ? h * .4 : 10)); if (g < 90) add(g, { at: toWorld([t.m.e, t.m.f + q.seat[1] * S]), r: 55, go: () => { attach(o, t, 'seat'); sound.puff(); feel(o, 'happy', 1); } }); }
+    if (being && q.seat && !kid(t, 'seat') && !isHorse(o)) { const g = Math.hypot(x - q.seat[0], y - q.seat[1] + (q.stand ? h * .4 : 10)); if (g < 90) add(g, { at: toWorld([t.m.e, t.m.f + q.seat[1] * S]), r: 55, go: () => { attach(o, t, 'seat'); sound.puff(); feel(o, 'happy', 1); if (q.roll || q.fly) use(t); } }); }
     if (!being && q.top && !d.big && !(d.flat && q.flat && o.k === 'tray') && Math.abs(bx) < q.top[0] + 6 && by > q.top[1] - 45 && by < q.top[1] + 26 && t.kids.length < 7) add(45 + Math.abs(by - q.top[1]) * .2, { go: () => { attach(o, t, 'top', clamp(bx, -q.top[0], q.top[0])); sound[d.says === 'clink' ? 'clink' : 'tick'](); } });
   }
   return out.sort((a, b) => a.score - b.score)[0];

@@ -70,6 +70,33 @@ export const sound = {
   talk,
 };
 
+// ---------- the friends' band: one step of an instrument's part, in the key of the place. Says whether it played. ----------
+function vowel(n, len) {
+  if (!ctx || ctx.state !== 'running') return;
+  const t = now(), o = ctx.createOscillator(), g = ctx.createGain(), [a, b] = [[800, 1200], [500, 900], [600, 1800]][Math.floor(r(0, 3))];
+  o.type = 'sawtooth'; o.frequency.value = hz(n);
+  for (const f of [a, b]) { const q = ctx.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = f * 1.2; q.Q.value = 6; o.connect(q).connect(g); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .05); g.gain.linearRampToValueAtTime(0, t + len);
+  g.connect(out); o.start(t); o.stop(t + len + .03);
+}
+const PARTS = {
+  guitar: (k, c, i) => [0, 3, 4, 6].includes(i % 8) && (c.forEach((n, j) => note(k - 12 + n, j * .025, .7, .06, 'triangle')), true),
+  trumpet: (k, c, i) => [0, 2, 3, 6].includes(i % 8) && (['sawtooth', 'square'].forEach(q => note(k + c[(i * 5 >> 1) % c.length], 0, i % 8 === 6 ? .4 : .2, .035, q)), true),
+  drum: (k, c, i) => (sound.drum(i % 4 === 2 ? 1 : 0), i % 2 === 0),
+  maraca: (k, c, i) => (hiss(0, .05, i % 2 ? .14 : .08, 6500, 6000, 1.5), i % 4 === 0),
+  piano: (k, c, i) => (note(k + c[[0, 1, 2, 1][i % 4] % c.length], 0, .7, .1, 'triangle'), i % 4 === 0 && note(k - 12 + c[0], 0, 1, .1, 'triangle'), i % 2 === 0),
+  xylophone: (k, c, i) => (sound.xylo(k + 12 + c[[0, 2, 1, 2, 0, 1, 2, 1][i % 8] % c.length]), i % 2 === 0),
+  sing: (k, c, i) => i % 2 === 0 && (vowel(k + c[(i * 3 >> 1) % c.length], .42), true),
+};
+const played = {};
+sound.band = (kind, i) => {
+  if (!ctx || !tune) return false;
+  if (i && played[kind] === i) return true; // two guitars play as one
+  played[kind] = i;
+  const T = TUNES[tune], k = 60 + T.key % 12 - (T.key % 12 > 7 ? 12 : 0);
+  return !!PARTS[kind](k, T.chords[Math.floor(i / 8) % T.chords.length], i);
+};
+
 // ---------- music: [scale notes], tempo, chords ----------
 const TUNES = {
   castle: { key: 72, step: .24, chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], type: 'triangle', waltz: 1 },
@@ -95,7 +122,9 @@ function play() {
     beat++; next += len;
   }
 }
-const level = () => { if (ctx) musicOut.gain.setTargetAtTime(dancing ? .55 : musicOn ? .5 : 0, now(), .1); };
+let jam = false; // the tune steps back while friends are playing
+export const setBand = yes => { if (jam !== yes) { jam = yes; level(); } };
+const level = () => { if (ctx) musicOut.gain.setTargetAtTime(dancing ? .55 : musicOn ? jam ? .1 : .5 : 0, now(), .1); };
 export const setTune = name => { if (tune !== name) { tune = name; beat = 0; seed = 7 + name.length * 131; phrase = []; } };
 export const setDancing = yes => { if (dancing !== yes) { dancing = yes; beat = 0; level(); } };
 export const setMusic = yes => { musicOn = yes; level(); };

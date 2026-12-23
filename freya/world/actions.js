@@ -57,7 +57,7 @@ const USES = {
   swish(o, who) { sound.whoosh(); if (who) feel(who, 'happy'); if (o.k === 'shovel') sound.dig(); },
   twirl(o, who) { sound.whoosh(); if (who) { who.cheer = 1; } },
   read(o, who) { sound.sparkle(); burst('star', ...spotOf(o), 4); if (who) { feel(who, 'wow', 1); after(1, () => voice(who)); } },
-  strum(o, who) { sound.strum(); burst('note', ...spotOf(o), 3); play(who); },
+  strum(o, who) { if (!who || !sound.band('guitar', 0)) sound.strum(); burst('note', ...spotOf(o), 3); play(who); },
   toot(o, who) { sound.toot(); burst('note', ...spotOf(o), 3); play(who); },
   bang(o, who) { o.beat = !o.beat; sound.drum(o.beat ? 0 : 1); burst('note', ...spotOf(o), 1); play(who); },
   shake(o, who) { sound.shake(); burst('note', ...spotOf(o), 1); play(who); },
@@ -104,6 +104,7 @@ const play = who => { if (who) { who.cheer = 0; feel(who, 'happy'); } for (const
 export function use(o) {
   const d = info(o), who = owner(o);
   o.use = .45;
+  if (who) who.show = 7; // off they go again
   if (d.use) USES[d.use](o, who);
   else if (d.food && who) bite(who, o);
   else if (d.roll || d.fly) ride(o);
@@ -113,7 +114,7 @@ export function use(o) {
 }
 function ride(o) {
   const who = kid(o, 'seat');
-  if (info(o).fly) { if (!who) { sound.whoosh(); return; } sound.whoosh(); release(o, rand(-1, 1) > 0 ? 500 : -500, -1300); feel(who, 'laugh', 2); burst('star', ...spotOf(o), 12); return; }
+  if (info(o).fly) { sound.whoosh(); if (!who) return; o.vx = (o.sky?.x ?? o.x) > W.place.w / 2 ? -700 : 700; feel(who, 'laugh', 2); burst('star', ...spotOf(o), 12); return; }
   sound[who ? 'horn' : 'whoosh'](); o.vx = o.x > W.place.w - 700 ? -760 : o.x < 600 ? 760 : pick([-760, 760]);
   if (who) feel(who, 'laugh', 2);
 }

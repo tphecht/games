@@ -45,8 +45,11 @@ const drum = {
   over(c, f) { if (!(f.zap > .2)) return; c.fillStyle = '#ffe066'; c.strokeStyle = WH; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, 40); c.lineTo(34, 40); c.lineTo(8, 130); c.lineTo(46, 130); c.lineTo(-34, 270); c.lineTo(-6, 160); c.lineTo(-40, 160); c.closePath(); c.fill(); c.stroke(); },
 };
 const xylo = {
-  id: 'xylophone', x: 1330, y: 930, z: 900, s: {}, hit: [-150, -120, 300, 124], look: () => L('M-140-20L136-34M-140-90L136-74', '#c98a4a', 12) + many(8, i => R(-142 + i * 36, -112 + i * 4, 30, 112 - i * 8, 9, [...RAIN, '#ff8fc4', '#fff3c4'][i]) + O(-127 + i * 36, -98 + i * 4, 4, WH) + O(-127 + i * 36, -14 - i * 4, 4, WH)),
+  id: 'xylophone', x: 1330, y: 930, z: 900, s: {}, hit: [-150, -120, 300, 124], look: () => '<g/>', front: () => L('M-140-20L136-34M-140-90L136-74', '#c98a4a', 12) + many(8, i => R(-142 + i * 36, -112 + i * 4, 30, 112 - i * 8, 9, [...RAIN, '#ff8fc4', '#fff3c4'][i]) + O(-127 + i * 36, -98 + i * 4, 4, WH) + O(-127 + i * 36, -14 - i * 4, 4, WH)),
   tap(f, x) { f.last = -1; ping(f, x); }, slide: (f, x) => ping(f, x),
+  seats: [{ x: 0, y: -62, pose: 'sit', reach: 105 }], sat: f => { for (let i = 0; i < 8; i++) after(i * .07, () => { f.last = -1; ping(f, -130 + i * 36); }); },
+  auto(f, n) { const i = [0, 5, 2, 7, 1, 6, 3, 4][n % 8]; f.hot = { i, at: W.t }; burst('star', f.x - 127 + i * 36, f.y - 100, 1, { color: RAIN[i % 6] }); },
+  over(c, f) { if (!f.hot || W.t - f.hot.at > .2) return; c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.roundRect(-142 + f.hot.i * 36, -112 + f.hot.i * 4, 30, 112 - f.hot.i * 8, 9); c.fill(); },
 };
 const ping = (f, x) => { const i = Math.max(0, Math.min(7, Math.floor((x + 145) / 36))); if (f.last === i) return; f.last = i; sound.xylo([72, 74, 76, 77, 79, 81, 83, 84][i]); burst('star', f.x - 127 + i * 36, f.y - 90, 2, { color: RAIN[i % 6] }); for (const o of friends()) if (Math.abs(o.x - f.x) < 400 && Math.random() < .25) o.cheer = .5; };
 const nest = { id: 'nest', x: 2720, y: 900, z: 880, s: {}, hit: [-160, -80, 320, 90], shelves: [{ x0: -120, x1: 120, y: -44 }], look: () => E(0, -46, 150, 26, '#8a5a3b'), front: () => P('M-168-50Q0-14 168-50C160 10 90 20 0 20C-90 20-160 10-168-50Z', '#b98652') + many(12, i => L(`M${-146 + i * 25} ${-30 + (i % 3) * 12}l34 ${i % 2 ? 14 : -10}`, i % 2 ? '#d9a878' : '#9a6a42', 7)), seats: [{ x: 60, y: -40, pose: 'sit', small: true, reach: 80 }, { x: -70, y: -40, pose: 'sit', small: true, reach: 80 }],

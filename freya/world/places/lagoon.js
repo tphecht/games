@@ -21,7 +21,7 @@ const look = () => R(0, 0, 3100, 1000, 0, 'url(#day)') + cloud(520, 210, 1) + cl
 const palmArt = P('M-20 0C-14-120 0-220 44-330L76-318C40-220 28-110 28 0Z', '#b98652') + many(6, i => L(`M${-14 + i * 9} ${-40 - i * 48}q20 8 38-2`, '#9a6a42', 5)) + many(6, i => P('M0 0Q60-70 170-30Q90-34 0 0Z', i % 2 ? '#5fbd62' : '#4aa851', `transform="translate(60 -326) rotate(${-200 + i * 45})"`)) + O(40, -312, 17, '#8a5a3b') + O(74, -308, 17, '#7a4f30') + O(56, -296, 15, '#9a6a42');
 const palm = shaker('palm', 610, 830, () => palmArt, [-90, -440, 300, 440], [['coconut'], ['coconut'], ['banana']], 'leaves', 800);
 const hammock = {
-  id: 'hammock', x: 830, y: 850, z: 806, hit: [-150, -200, 300, 120], s: {}, offset: f => [Math.sin(W.t * 1.4) * 6, 0], look: () => L('M170 0V-250', '#b98652', 20) + L('M-232-210L-150-150M170-210L140-150', '#fff3dc', 6) + P('M-160-160Q0-50 150-160L140-140Q0-80-150-140Z', '#ffb3d9'), front: () => P('M-160-160Q0-56 150-160C120-60 60-46 0-46C-60-46-130-60-160-160Z', '#ff8fc4') + L('M-120-116Q0-60 114-116M-96-88Q0-52 90-88', '#ffe08a', 7),
+  id: 'hammock', x: 830, y: 850, z: 806, hit: [-150, -200, 300, 120], s: {}, offset: f => [Math.sin(W.t * 1.4) * (f.kids.length ? 16 : 6), 0], look: () => L('M170 0V-250', '#b98652', 20) + L('M-232-210L-150-150M170-210L140-150', '#fff3dc', 6) + P('M-160-160Q0-50 150-160L140-140Q0-80-150-140Z', '#ffb3d9'), front: () => P('M-160-160Q0-56 150-160C120-60 60-46 0-46C-60-46-130-60-160-160Z', '#ff8fc4') + L('M-120-116Q0-60 114-116M-96-88Q0-52 90-88', '#ffe08a', 7),
   seats: [{ x: 122, y: -122, pose: 'lie', reach: 150 }], tap: f => { sound.sea(); for (const k of f.kids) feel(k, 'happy'); },
 };
 const castle = {
@@ -36,7 +36,7 @@ const shack = { id: 'shack', x: 1080, y: 776, z: 760, hit: [-20, -60, 40, 50], l
 
 // ---------- on the water ----------
 const ship = {
-  id: 'ship', x: 1790, y: TOP + 46, z: 700, hit: [-230, -140, 460, 160], s: {}, offset: f => [Math.sin(W.t * .7) * 7, Math.sin(W.t * 1.4) * 7 + (f.rock > 0 ? Math.sin(W.t * 14) * 9 * f.rock : 0)],
+  id: 'ship', x: 1790, y: TOP + 46, z: 700, hit: [-230, -140, 460, 160], s: {}, turn: f => Math.sin(W.t * 1.1) * (f.kids.length ? .045 : .012), offset: f => [Math.sin(W.t * .7) * (f.kids.length ? 46 : 7), Math.sin(W.t * 1.4) * 7 + (f.rock > 0 ? Math.sin(W.t * 14) * 9 * f.rock : 0)],
   look: () => L('M0-60V-400', '#8a5a3b', 16) + P('M12-392C130-370 150-250 124-172H12Z', WH) + P('M-12-380C-110-350-120-240-104-172H-12Z', '#ffe3f0') + heart(66, -270, 32, '#ff8fc4') + P('M0-430L80-408L0-386Z', '#9b6bf0') + R(-190, -126, 380, 12, 5, '#d9a066') + L('M-190-124V-160M190-124V-160', '#d9a066', 9),
   front: () => P('M-250-134C-220-120-200-110-196-100H204C216-120 236-150 270-160C262-60 216 20 150 20H-140C-206 20-240-60-250-134Z', '#c4753a') + P('M-228-60C-210 0-180 20-140 20H150C200 20 230-10 250-66C100-40-120-40-228-60Z', '#a85c2c') + L('M-196-98H206', '#ffd24a', 11) + [-120, -40, 40, 120].map(x => O(x, -52, 19, '#ffd24a') + O(x, -52, 12, '#6b3a24')).join('') + P('M262-162Q300-190 292-214Q276-196 256-180Z', '#ffd24a'),
   seats: [-130, -44, 44, 130].map(x => ({ x, y: -112, pose: 'sit', reach: 95 })), shelves: [], tick(f, dt) { if (f.rock > 0) f.rock -= dt * .7; }, sat: f => { f.rock = .6; },
@@ -66,10 +66,10 @@ const octopus = {
   id: 'octopus', x: 2480, y: 800, z: 930, s: {}, hit: [-130, -160, 260, 230], offset: f => [0, Math.sin(W.t * 1.1) * 8],
   paint(c, f, t) { const notes = f.notes ??= Array(8).fill(0); c.lineCap = 'round'; for (let i = 0; i < 8; i++) { notes[i] = Math.max(0, notes[i] - .03); const x = -84 + i * 24, up = notes[i]; c.strokeStyle = i % 2 ? '#ff9f6b' : '#ff8656'; c.lineWidth = 25; c.beginPath(); c.moveTo(x * .55, -36); c.quadraticCurveTo(x * 1.1, 10, x * 1.25 + Math.sin(t * 2 + i) * 6, 50 - up * 26); c.stroke(); c.fillStyle = ['#ff6fae', '#ffab4a', '#ffe066', '#6fdc8c', '#5fd3e8', '#5fb8ff', '#a77bff', '#ff8fc4'][i]; c.beginPath(); c.ellipse(x * 1.25, 68, 14, 7, 0, 0, 7); c.fill(); } },
   front: () => P('M-74-40C-96-170 96-170 74-40Q0 6-74-40Z', '#ff9f6b') + E(-28, -124, 20, 11, '#ffc4a0', 'opacity=".8" transform="rotate(-24 -28 -124)"') + O(-25, -74, 14, WH) + O(25, -74, 14, WH) + O(-23, -72, 8, D) + O(27, -72, 8, D) + O(-20, -76, 3, WH) + O(30, -76, 3, WH) + L('M-15-48Q0-34 15-48', '#a83f2e', 5) + E(-44, -54, 10, 7, '#ff6f7f', 'opacity=".6"') + E(44, -54, 10, 7, '#ff6f7f', 'opacity=".6"'),
-  tap(f, x) { play(f, x); }, slide(f, x) { const i = arm(x); if (f.last !== i || W.t - f.at > .3) play(f, x); },
+  tap(f, x) { play(f, x); }, slide(f, x) { const i = arm(x); if (f.last !== i || W.t - f.rang > .3) play(f, x); },
 };
 const arm = x => Math.max(0, Math.min(7, Math.round((x / 1.25 + 84) / 24)));
-const play = (f, x) => { const i = arm(x); f.last = i; f.at = W.t; f.notes[i] = 1; sound.xylo([72, 74, 76, 77, 79, 81, 83, 84][i]); burst('note', f.x + (-84 + i * 24) * 1.25, f.y + 20, 1); for (const o of friends()) if (Math.abs(o.x - f.x) < 500 && Math.random() < .2) feel(o, 'happy'); };
+const play = (f, x) => { const i = arm(x); f.last = i; f.rang = W.t; f.notes[i] = 1; sound.xylo([72, 74, 76, 77, 79, 81, 83, 84][i]); burst('note', f.x + (-84 + i * 24) * 1.25, f.y + 20, 1); for (const o of friends()) if (Math.abs(o.x - f.x) < 500 && Math.random() < .2) feel(o, 'happy'); };
 const jelly = (i, x, y, c) => ({ id: `jelly${i}`, x, y, z: 650, s: {}, hit: [-46, -60, 92, 130], offset: f => [Math.sin(W.t * .5 + i) * 30, Math.sin(W.t * 1.2 + i * 2) * 22], light: f => [Math.sin(W.t * .5 + i) * 30, Math.sin(W.t * 1.2 + i * 2) * 22 - 20, f.lit > 0 ? 170 : 100, c, .7],
   paint(cx, f, t) { cx.strokeStyle = c; cx.lineWidth = 6; cx.lineCap = 'round'; for (let k = 0; k < 4; k++) { cx.beginPath(); cx.moveTo(-26 + k * 17, -4); cx.quadraticCurveTo(-26 + k * 17 + Math.sin(t * 3 + k) * 14, 26, -26 + k * 17 + Math.sin(t * 3 + k + 1) * 10, 58); cx.stroke(); } if (f.lit > 0) f.lit -= .016; },
   front: () => P('M-44 0C-50-76 50-76 44 0Q33 11 22 0Q11 11 0 0Q-11 11-22 0Q-33 11-44 0Z', c) + E(-14, -36, 11, 7, WH, 'opacity=".6"') + O(-13, -14, 4, D) + O(13, -14, 4, D) + L('M-6-8q6 6 12 0', D, 3), tap(f) { f.lit = 4; sound.sparkle(); burst('bubble', x, y, 6); } });

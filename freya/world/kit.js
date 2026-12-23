@@ -31,7 +31,15 @@ export const hills = (y, w, c, step = 700, h = 130) => P(`M0 ${y}` + many(Math.c
 // ---------- the hot-air balloon that goes everywhere. Whoever is in the basket comes along. ----------
 export const balloon = (x, y) => ({
   id: 'balloon', x, y, z: y, hit: [-150, -540, 300, 540],
-  offset: () => [Math.sin(W.t * .8) * 5, -W.lift * 1150 + Math.sin(W.t * 1.3) * 5 - 6],
+  // With someone in the basket it floats up and down, and comes low again when another friend is being carried
+  tick(f, dt) {
+    const waiting = W.all.some(o => o.drag && isBeing(o)), to = f.kids.length && !waiting && !W.lift ? 165 - Math.cos((f.fly = (f.fly || 0) + dt) * .75) * 125 : 0;
+    f.up = (f.up || 0) + (to - (f.up || 0)) * Math.min(1, dt * (waiting ? 3 : 1.3));
+    if (!f.kids.length) f.fly = 0;
+    if (f.puff > 0) { f.puff -= dt; burst('spark', f.x + rand(-10, 10), f.y - f.up - 235, 1, { vy: -120 }); }
+  },
+  offset: f => [Math.sin(W.t * .8) * (5 + (f.up || 0) * .12), -W.lift * 1150 - (f.up || 0) + Math.sin(W.t * 1.3) * 5 - 6], turn: f => Math.sin(W.t * .8 + 1) * Math.min(.05, (f.up || 0) * .0004),
+  paint(c, f) { if (!(f.up > 3)) return; c.save(); c.translate(0, -196); fire(c, W.t, f.puff > 0 ? .75 : .4); c.restore(); },
   look: () => P('M-52-150L-104-270M52-150L104-270', 'none') + L('M-60-148L-112-268M60-148L112-268M-20-148L-36-250M20-148L36-250', '#a8692a', 4)
     + P('M0-560C-120-560-168-470-150-390C-136-326-76-280-44-246H44C76-280 136-326 150-390C168-470 120-560 0-560Z', '#ff8fc4')
     + P('M0-560C-60-560-92-470-80-390C-70-326-40-280-22-246H22C40-280 70-326 80-390C92-470 60-560 0-560Z', '#ffe08a') + P('M0-560C-24-560-34-470-30-390C-26-326-14-280-8-246H8C14-280 26-326 30-390C34-470 24-560 0-560Z', '#a8dcff')
@@ -114,13 +122,13 @@ export const slide = (id, x, y, points, more) => {
 };
 // A swing that hangs from (x, y)
 export const swing = (id, x, y, len, c, z) => {
-  const a = f => (f.s.a || .08) * Math.sin(W.t * 2.6), pos = f => [Math.sin(a(f)) * len, Math.cos(a(f)) * len];
+  const a = f => f.lean = (f.s.a || .08) * Math.sin(W.t * 2.6), pos = f => [Math.sin(a(f)) * len, Math.cos(a(f)) * len];
   return {
     id, x, y, z, s: { a: .08 }, hit: [-70, 0, 140, len + 30],
     paint(ctx, f) { const [px, py] = pos(f), r = -a(f); ctx.strokeStyle = '#b87838'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(px - 40, py); ctx.moveTo(34, 0); ctx.lineTo(px + 40, py); ctx.stroke(); ctx.save(); ctx.translate(px, py); ctx.rotate(r); ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(-52, -6, 104, 16, 8); ctx.fill(); ctx.restore(); },
     seats: [{ x: 0, y: len, pose: 'sit', move: f => { const [px, py] = pos(f); return [px, py - 4]; } }],
     sat(f) { f.s.a = .55; sound.whoosh(); }, tap(f) { f.s.a = Math.min(.95, f.s.a + .3); sound.whoosh(); for (const k of f.kids) feel(k, 'laugh', 2); },
-    tick(f, dt) { f.s.a = Math.max(f.kids.length ? .3 : .06, f.s.a - dt * .05); },
+    tick(f, dt) { f.s.a = Math.max(f.kids.length ? .5 : .06, f.s.a - dt * .05); },
   };
 };
 export const trampoline = (id, x, y, c) => ({
