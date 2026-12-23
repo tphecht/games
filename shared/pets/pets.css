@@ -130,6 +130,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .arrow path, .signal path { fill: #fff; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
 .a0 { background: #f4769b; } .a1 { background: #6cc5dd; } .a2 { background: #ffc53d; } .a3 { background: #8d7be0; }
 
+.wanted { display: flex; align-items: center; justify-content: center; gap: .2rem; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: .2rem .8rem; }
+.wanted b { font-size: 1.9rem; line-height: 1.1; margin-right: .4rem; } .wanted i { width: 34px; height: 34px; }
+
+/* Pictures on the buttons, when the game sets icons: true */
+.pic-icon { width: 1.7em; height: 1.7em; flex: none; } .pic-icon + .word { margin-left: .4em; }
+.icons .bar .word { display: none; }
+.icons .bar .btn { width: 52px; height: 48px; padding: 8px; } .icons .bar .pic-icon { width: 100%; height: 100%; }
+.icons .price { display: inline-flex; align-items: center; justify-content: center; } .icons .price .pic-icon { width: 1.2em; height: 1.2em; }
+.icons .side-buttons .btn { flex-direction: column; min-width: 84px; padding: .4em .5em; } .icons .side-buttons .pic-icon { width: 2.2em; height: 2.2em; } .icons .side-buttons .word { margin: 0; }
+.gift-row { display: inline-flex; align-items: center; gap: .5rem; } .gift-row > span { position: relative; width: 32px; height: 32px; opacity: .45; } .gift-row > .done { opacity: 1; }
+.gift-row i { position: absolute; right: -8px; bottom: -6px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #cdeec6; border: 2px solid var(--ink); }
+
 /* Cards */
 #overlay { position: fixed; inset: 0; background: rgb(47 28 74 / .55); display: grid; place-items: center; padding: 1rem; z-index: 10; overflow: auto; }
 .card { background: var(--paper); border: 4px solid var(--ink); border-radius: 24px; padding: 1.4rem; width: min(32rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; justify-items: center; text-align: center; animation: pop-in .25s ease-out; }

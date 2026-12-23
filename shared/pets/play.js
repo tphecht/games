@@ -15,7 +15,8 @@ const Activities = (() => {
     el.classList.add(cls);
   }
 
-  // level: { rounds: [{ scoops: [2, 5, 10], pieces: [3, 4] }], showTotal }
+  // level: { rounds: [{ scoops: [2, 5, 10], pieces: [3, 4] }], showTotal, showWant, countAloud }
+  // showWant draws the number wanted as food to match. countAloud says the total as it changes.
   // Fill the bowl with exactly the right number. pieces is how many scoops the answer needs.
   function feed(game, pet, level, done) {
     const food = game.kind(pet).food;
@@ -38,22 +39,24 @@ const Activities = (() => {
     function paint() {
       const total = bowl.reduce((a, b) => a + b, 0);
       find('#tools').innerHTML = `
+        ${level.showWant ? `<div class="wanted" role="img" aria-label="${want}"><b>${want}</b>${`<i>${food.art}</i>`.repeat(want)}</div>` : ''}
         <div class="bowl" id="bowl">
           <div class="bowl-food">${bowl.map((n, i) => `<button type="button" class="scoop in" data-out="${i}" aria-label="Take out ${n}">${food.art}${scoops.length > 1 ? `<b>${n}</b>` : ''}</button>`).join('')}</div>
         </div>
         <p class="sum">${level.showTotal ? total : bowl.length ? bowl.join(' + ') : 'The bowl is empty'}</p>
         <div class="tool-row">
           ${scoops.map(n => `<button type="button" class="scoop" data-in="${n}" aria-label="Add ${n}">${food.art}<b>+${n}</b></button>`).join('')}
-          <button type="button" class="btn go" id="serve" ${bowl.length ? '' : 'disabled'}>Serve</button>
+          <button type="button" class="btn go" id="serve" ${bowl.length ? '' : 'disabled'}>${game.label('yes', 'Serve')}</button>
         </div>`;
     }
 
+    const count = () => { if (level.countAloud) game.speak(String(bowl.reduce((a, b) => a + b, 0))); };
     game.board('<div id="tools" class="tools-box"></div>');
     find('#tools').onclick = e => {
       if (busy) return;
       const add = e.target.closest('[data-in]'), out = e.target.closest('[data-out]');
-      if (add && bowl.length < 12) { bowl.push(+add.dataset.in); Sound.play('pop'); paint(); }
-      else if (out) { bowl.splice(+out.dataset.out, 1); Sound.play('key'); paint(); }
+      if (add && bowl.length < 12) { bowl.push(+add.dataset.in); Sound.play('pop'); paint(); count(); }
+      else if (out) { bowl.splice(+out.dataset.out, 1); Sound.play('key'); paint(); count(); }
       else if (e.target.closest('#serve')) serve();
     };
 
@@ -83,7 +86,7 @@ const Activities = (() => {
     const box = game.petBox();
     const scene = game.scene();
     const spots = [];
-    const PLACES = [[36, 30], [58, 24], [50, 54], [38, 74], [60, 72], [48, 40], [66, 50], [30, 52]];
+    const PLACES = game.kind(pet).mud || [[36, 30], [58, 24], [50, 54], [38, 74], [60, 72], [48, 40], [66, 50], [30, 52]];
     for (const [x, y] of PLACES.slice(0, level.spots)) {
       const el = document.createElement('i');
       el.className = 'mud';
@@ -203,6 +206,8 @@ const Activities = (() => {
     }
     const grab = () => { if (flying && t > 0.25) settle(Math.abs(t - GOAL) <= half); };
     find('#catch').addEventListener('pointerdown', e => { e.preventDefault(); grab(); });
+    ball.addEventListener('pointerdown', grab); // tapping the ball itself works too
+    ring.addEventListener('pointerdown', grab);
     game.onKey(k => { if (k === ' ' || k === 'Enter') grab(); });
     game.later(launch, 1800);
   }

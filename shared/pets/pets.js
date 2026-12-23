@@ -20,6 +20,21 @@ const PetGame = (() => {
 
   const icon = body => `<svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
   const coin = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#ffc53d" stroke="var(--ink)" stroke-width="3.5"/><path d="M20 11 L22.7 17 L29 17.5 L24 21.7 L25.8 28 L20 24.5 L14.2 28 L16 21.7 L11 17.5 L17.3 17Z" fill="var(--ink)"/></svg>';
+  // With cfg.icons, buttons get a picture as well as their word, for a child who can't read yet.
+  const PICS = {
+    back: '<path d="M27 10 L8 30 L27 50 M10 30 H52" fill="none" stroke-width="8"/>',
+    home: '<path d="M30 8 L6 31 H14 V52 H46 V31 H54Z" fill="#ffc53d"/>',
+    sound: '<path d="M8 22 V38 H18 L32 50 V10 L18 22Z" fill="#fff"/><path d="M41 21 q8 9 0 18 M48 13 q14 17 0 34" fill="none"/>',
+    mute: '<path d="M8 22 V38 H18 L32 50 V10 L18 22Z" fill="#fff"/><path d="M41 22 L56 38 M56 22 L41 38" fill="none"/>',
+    again: '<path d="M8 10 H52 V40 H30 L18 52 V40 H8Z" fill="#fff"/><path d="M19 21 H41 M19 30 H35" fill="none"/>',
+    shop: '<path d="M12 22 H48 L52 54 H8Z" fill="#f4769b"/><path d="M20 28 V18 a10 10 0 0 1 20 0 V28" fill="none"/>',
+    pets: '<ellipse cx="30" cy="40" rx="14" ry="11" fill="#9470e8"/><circle cx="12" cy="27" r="6" fill="#9470e8"/><circle cx="24" cy="15" r="6" fill="#9470e8"/><circle cx="38" cy="15" r="6" fill="#9470e8"/><circle cx="49" cy="27" r="6" fill="#9470e8"/>',
+    plus: '<path d="M30 10 V50 M10 30 H50" fill="none" stroke-width="10"/>',
+    yes: '<path d="M10 32 L24 46 L50 14" fill="none" stroke-width="9"/>',
+    no: '<path d="M14 14 L46 46 M46 14 L14 46" fill="none" stroke-width="9"/>',
+    gift: '<path d="M8 26 H52 V54 H8Z" fill="#f4769b"/><path d="M5 16 H55 V28 H5Z" fill="#ffb3cc"/><path d="M30 16 V54 M30 16 C10 14 14 2 22 4 Q29 6 30 16 C50 14 46 2 38 4 Q31 6 30 16" fill="#ffc53d"/>'
+  };
+  const label = (pic, word) => cfg.icons ? `<span class="pic-icon">${icon(PICS[pic])}</span><span class="word">${word}</span>` : word;
   const starRow = n => `<div class="stars" role="img" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<svg viewBox="0 0 60 60" class="${i < n ? 'won' : ''}" style="animation-delay:${0.15 + i * 0.25}s"><path d="M30 5 L37 22 L55 23 L41 35 L46 53 L30 43 L14 53 L19 35 L5 23 L23 22Z"/></svg>`).join('')}</div>`;
 
   const today = () => new Date().toLocaleDateString('en-CA');
@@ -116,7 +131,7 @@ const PetGame = (() => {
     timers = [];
     keyHandler = null;
     Sound.hush();
-    if (typeof Keyboard !== 'undefined') Keyboard.hide();
+    if (typeof Keyboard !== 'undefined') Keyboard.hide?.(); // browsers have a Keyboard of their own
     closeCard();
     document.body.dataset.screen = id;
     $('#where').textContent = title;
@@ -143,7 +158,9 @@ const PetGame = (() => {
   }
 
   // Everything the game says goes through here. A game can pass its own say(text).
+  let said = '';
   function speak(text) {
+    said = text;
     if (cfg.say) cfg.say(text);
     else if (cfg.readAloud) Sound.say(text);
   }
@@ -169,7 +186,7 @@ const PetGame = (() => {
   function adoptLook(k) {
     screen('adopt', k.name, `<section class="chooser"><h1 id="tell"></h1>
       <div class="picks">${Object.entries(k.looks).map(([id, label]) => `<button type="button" class="pick" data-id="${id}"><span class="pick-art">${k.art(id, 0)}</span><b>${label}</b></button>`).join('')}</div>
-      <button type="button" class="btn quiet" id="other">Pick a different pet</button></section>`);
+      <button type="button" class="btn quiet" id="other">${label('back', 'Pick a different pet')}</button></section>`);
     tell('Which one is yours?');
     $('.picks').onclick = e => { const b = e.target.closest('.pick'); if (b) adoptName(k, b.dataset.id); };
     $('#other').onclick = adopt;
@@ -179,7 +196,7 @@ const PetGame = (() => {
     const p = { kind: k.id, look, name: cfg.names.map(list => Math.floor(Math.random() * list.length)), stars: 0, needs: { food: 0.45, clean: 0.55, fun: 0.6, rest: 0.7 }, wear: { head: null, neck: null }, tricks: [], at: Date.now() };
     screen('adopt', 'Pick a name', `<section class="chooser"><div class="name-pet">${petHTML(p)}</div><h1 id="tell"></h1>
       ${cfg.names.map((list, i) => `<div class="chips" data-part="${i}">${list.map((n, j) => `<button type="button" class="chip" data-j="${j}">${n}</button>`).join('')}</div>`).join('')}
-      <button type="button" class="btn big" id="keep">Take me home</button></section>`);
+      <button type="button" class="btn big" id="keep">${label('home', 'Take me home')}</button></section>`);
     const paint = () => {
       document.querySelectorAll('.chips').forEach(row => row.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', +c.dataset.j === p.name[row.dataset.part])));
       $('#tell').textContent = name(p);
@@ -199,10 +216,14 @@ const PetGame = (() => {
       home(`Hi! I'm ${name(p)}.`);
     };
     paint();
-    speak('Pick a name.');
+    speak(cfg.icons ? 'Tap a name to hear it. Then tap the house to take me home.' : 'Pick a name.');
   }
 
   // ---------- Home ----------
+
+  // The day's four jobs as pictures, ticked off on the way to a gift
+  const giftRow = () => `<span class="gift-row" role="img" aria-label="Do all four to get a gift">${Object.keys(CARE).filter(c => CARE[c].need).map(c =>
+    `<span class="${data.day.done.includes(c) ? 'done' : ''}">${icon(CARE[c].icon)}${data.day.done.includes(c) ? `<i>${icon(PICS.yes)}</i>` : ''}</span>`).join('')}<b>=</b><span class="${data.day.gift ? 'done' : ''}">${icon(PICS.gift)}${data.day.gift ? `<i>${icon(PICS.yes)}</i>` : ''}</span></span>`;
 
   const WANTS = { food: "I'm hungry.", clean: 'I need a bath.', fun: "Let's play!", rest: "I'm sleepy." };
 
@@ -220,8 +241,8 @@ const PetGame = (() => {
         ${roomHTML(p)}
         <p class="bubble-talk" id="tell"></p>
         <div class="side-buttons">
-          <button type="button" class="btn" id="shop">Shop</button>
-          <button type="button" class="btn" id="pets">${canAdopt() ? 'New pet!' : 'Pets'}</button>
+          <button type="button" class="btn" id="shop" aria-label="Shop">${label('shop', 'Shop')}</button>
+          <button type="button" class="btn" id="pets">${canAdopt() ? label('plus', 'New pet!') : label('pets', 'Pets')}</button>
         </div>
       </div>
       <div class="care">
@@ -232,10 +253,10 @@ const PetGame = (() => {
             ${icon(c.icon)}<b>${c.label}</b><span class="meter" role="img" aria-label="${text}"><i style="width:${Math.max(4, v * 100)}%"></i></span></button>`;
         }).join('')}
       </div>
-      <p class="today">${data.day.gift ? 'You got your gift today. Come back tomorrow for another one.' : `${left.map(c => CARE[c].label).join(', ')}: do ${left.length === 4 ? 'all four' : left.length === 1 ? 'this' : 'these'} today to get a gift.`}</p>`);
+      <p class="today">${cfg.icons ? giftRow() : data.day.gift ? 'You got your gift today. Come back tomorrow for another one.' : `${left.map(c => CARE[c].label).join(', ')}: do ${left.length === 4 ? 'all four' : left.length === 1 ? 'this' : 'these'} today to get a gift.`}</p>`);
     tell(line || mood(p));
     $('.care').onclick = e => { const b = e.target.closest('.care-btn'); if (b) start(b.dataset.id); };
-    $('#shop').onclick = shop;
+    $('#shop').onclick = () => shop();
     $('#pets').onclick = family;
     $('#pet').onclick = () => {
       Sound.play('purr');
@@ -271,7 +292,7 @@ const PetGame = (() => {
     document.body.dataset.activity = id;
     $('#pet').disabled = true;
     Activities[id]({
-      name, kind, act, tell,
+      name, kind, act, tell, speak, label,
       board: html => { $('#board').innerHTML = html; },
       scene: () => $('#scene'),
       petBox: () => $('#pet .pet'),
@@ -309,7 +330,7 @@ const PetGame = (() => {
       <p class="earned">${cfg.countCoins ? coins(stars * 2) : `${coin} You earned ${stars * 2} coins`}</p>
       ${gift ? `<div class="gift ${gift.slot}">${gift.art}</div>` : ''}
       ${news.map(n => `<p>${n}</p>`).join('')}
-      <button type="button" class="btn big" data-main id="ok">Back to ${name(p)}</button>`);
+      <button type="button" class="btn big" data-main id="ok">${label('yes', `Back to ${name(p)}`)}</button>`);
     speak(`${words} You earned ${stars * 2} coins. ${news.join(' ').replace(/<[^>]+>/g, '')}`);
     $('#ok').onclick = () => home();
   }
@@ -319,15 +340,16 @@ const PetGame = (() => {
   const using = it => SLOTS.includes(it.slot) ? pet().wear[it.slot] === it.id : data.decor[it.slot] === it.id;
   const has = it => !it.cost || data.owned.includes(it.id);
 
-  function shop() {
+  function shop(greet = true) {
     const groups = [['To wear', SLOTS], ['For the room', ['rug', 'corner']], ['New rooms', ['room']]];
     screen('shop', 'Shop', `<div class="shop">
       <div class="shop-pet">${petHTML(pet())}</div>
       <div class="shelves">${groups.map(([title, slots]) => `<h2>${title}</h2><div class="shelf">${cfg.items.filter(i => slots.includes(i.slot)).map(it => `
         <button type="button" class="ware ${it.slot} ${using(it) ? 'using' : ''} ${!has(it) && it.cost > data.coins ? 'dear' : ''}" data-id="${it.id}">
           <span class="ware-art">${it.art}</span><b>${it.name}</b>
-          <span class="price">${has(it) ? using(it) ? 'Using it' : 'Use it' : coins(it.cost)}</span></button>`).join('')}</div>`).join('')}</div>
+          <span class="price">${has(it) ? using(it) ? label('yes', 'Using it') : 'Use it' : coins(it.cost)}</span></button>`).join('')}</div>`).join('')}</div>
       <p class="shop-note" id="tell" role="status"></p></div>`);
+    if (cfg.icons && greet) speak('Welcome to the shop! Tap something you like.');
     $('.shelves').onclick = e => {
       const b = e.target.closest('.ware');
       if (!b) return;
@@ -339,7 +361,7 @@ const PetGame = (() => {
         return;
       }
       card(`<div class="gift ${it.slot}">${it.art}</div><h2>Buy the ${it.name.toLowerCase()}?</h2><p class="earned">${cfg.countCoins ? coins(it.cost) : `${coin} ${it.cost} of your ${data.coins} coins`}</p>
-        <div class="choices"><button type="button" class="btn big" data-main id="buy">Yes, buy it</button><button type="button" class="btn quiet" id="no">Not now</button></div>`);
+        <div class="choices"><button type="button" class="btn big" data-main id="buy">${label('yes', 'Yes, buy it')}</button><button type="button" class="btn quiet" id="no">${label('no', 'Not now')}</button></div>`);
       speak(`Buy the ${it.name} for ${it.cost} coins?`);
       $('#no').onclick = closeCard;
       $('#buy').onclick = () => {
@@ -356,7 +378,7 @@ const PetGame = (() => {
     else if (it.slot !== 'room' || !remove) data.decor[it.slot] = remove ? null : it.id;
     save();
     const y = scrollY;
-    shop();
+    shop(false);
     scrollTo(0, y);
     tell(remove && it.slot !== 'room' ? `${it.name} put away.` : SLOTS.includes(it.slot) ? `${name(pet())} looks great!` : `${it.name} is in the room.`);
   }
@@ -384,15 +406,20 @@ const PetGame = (() => {
     cfg = config;
     document.body.insertAdjacentHTML('afterbegin', `
       <header class="bar">
-        <button type="button" id="back" class="btn small">Back</button><a id="home" class="btn small" href="../">Home</a>
+        <button type="button" id="back" class="btn small" aria-label="Back">${label('back', 'Back')}</button><a id="home" class="btn small" href="../" aria-label="Home">${label('home', 'Home')}</a>
         <p id="where"></p><p id="coins" role="img"></p>
-        <button type="button" id="sound" class="btn small" aria-pressed="true">Sound on</button>
+        ${cfg.icons ? `<button type="button" id="again" class="btn small" aria-label="Say it again">${icon(PICS.again)}</button>` : ''}
+        <button type="button" id="sound" class="btn small" aria-label="Sound" aria-pressed="true">${label('sound', 'Sound on')}</button>
       </header>
       <main id="stage"></main><div id="overlay" hidden></div>`);
     $('#back').onclick = () => data.pets.length ? home() : adopt();
+    if (cfg.icons) {
+      document.body.classList.add('icons');
+      $('#again').onclick = () => speak(said);
+    }
     $('#sound').onclick = e => {
       Sound.on = !Sound.on;
-      e.currentTarget.textContent = Sound.on ? 'Sound on' : 'Sound off';
+      e.currentTarget.innerHTML = Sound.on ? label('sound', 'Sound on') : label('mute', 'Sound off');
       e.currentTarget.setAttribute('aria-pressed', Sound.on);
       e.currentTarget.blur();
     };

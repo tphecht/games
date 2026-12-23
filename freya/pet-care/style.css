@@ -1,0 +1,22 @@
+@font-face { font-family: Fredoka; src: url(../unicorn-adventure/fonts/fredoka-latin-500-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Fredoka; src: url(../unicorn-adventure/fonts/fredoka-latin-700-normal.woff2) format('woff2'); font-weight: 700 800; font-display: swap; }
+:root { --ink: #4b2f7f; --bar: #7a4fc4; --paper: #fff7fc; --page: #ffdcec; --gold: #ffd24a; --flame: #ff5b9d; --leaf: #62c96f; --type: Fredoka; --title: Fredoka; }
+
+/* Blinking */
+.eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.08); } }
+
+/* The first screen. Its tap also lets the tablet start talking. */
+#welcome { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #7a5be0; border: 0; padding: 0; display: block; width: 100%; font-family: Fredoka, 'Trebuchet MS', sans-serif; }
+#welcome:focus-visible { outline-offset: -8px; }
+#welcome text { font-family: Fredoka, 'Trebuchet MS', sans-serif; font-weight: 700; }
+#welcome .go { animation: breathe 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+#gradients { position: absolute; width: 0; height: 0; }
+@media (prefers-reduced-motion: reduce) { .eye, #welcome .go { animation: none; } }
+
+/* A phone on its side: fit all six pets, and the name picker, without scrolling */
+@media (max-height: 520px) and (min-width: 700px) {
+  .chooser { padding: .5rem; gap: .5rem; } .chooser h1 { font-size: 1.4rem; }
+  .picks { gap: .5rem; } .pick { width: 118px; padding: .5rem .3rem; } .pick-art { height: 80px; }
+  .name-pet { height: 84px; } .chip { min-height: 40px; }
+}
