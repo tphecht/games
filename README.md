@@ -4,7 +4,8 @@ The site at https://games.tylerhecht.com. Plain web pages with no build step, ho
 
 - `index.html`: landing page
 - `violet/`, `freya/`: each girl's page, with one folder per game inside
-- `art/`: characters, backgrounds, font and styles
+- `art/`: Freya's characters, the shared page styles, and `violet.css` for the look of Violet's pages
+- `violet/look/`: the creatures, scenes and fonts for everything of Violet's
 - `shared/progress.js`: loads and saves progress for every game (usage is at the top of the file)
 - `worker/index.js`: stores progress online under each girl's secret word
 - `worker/drawings.js`: stores drawings the same way, for `freya/drawing/`

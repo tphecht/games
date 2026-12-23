@@ -2,7 +2,9 @@
 // secret word script when that is there. Nothing personal goes in here: the
 // dragon's name is a number that points into DRAGON_NAMES.
 
-const DRAGON_NAMES = ['Ember', 'Pepper', 'Comet', 'Biscuit', 'Sparky', 'Maple', 'Ziggy', 'Clover'];
+const DRAGON_NAMES = ['Ember', 'Pepper', 'Comet', 'Biscuit', 'Sparky', 'Maple', 'Ziggy', 'Clover',
+  'Onyx', 'Tempest', 'Cinder', 'Sable', 'Frost', 'Valor', 'Riven', 'Ash'];
+const FIRST_OFFERED = 8; // older names still work for dragons that have them
 
 const Save = (() => {
   const KEY = 'violet-dragon-spelling';
@@ -29,7 +31,7 @@ const Save = (() => {
     if (!raw || typeof raw !== 'object') return null;
     const d = fresh();
     if (typeof raw.id === 'string') d.id = raw.id.slice(0, 20);
-    if (Object.hasOwn(DRAGON_COLORS, raw.color)) d.color = raw.color;
+    if (Object.hasOwn(DRAGONS, raw.color)) d.color = raw.color;
     if (Number.isInteger(raw.nameIndex) && DRAGON_NAMES[raw.nameIndex]) d.nameIndex = raw.nameIndex;
     for (const p of PLACES) {
       const flags = raw.done && raw.done[p.id];

@@ -1,7 +1,7 @@
 /* Layout for the pet games. Each game sets the colors and fonts below in its own style.css. */
 :root {
   --ink: #2f1c4a; --bar: #5a4390; --paper: #fdf6ff; --page: #e6dcfa; --gold: #ffc53d; --flame: #f2604c; --leaf: #5fb56a;
-  --type: Andika; --title: Grandstander;
+  --type: Andika; --title: Grandstander; --outline: 3.5px; --cup: #9470e8; --cup-band: #ffc53d;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -111,6 +111,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mud { position: absolute; width: 17%; aspect-ratio: 1.15; background: #7a5134; border: 3px solid var(--ink); border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; transform: translate(-50%, -50%); }
 .sponge { position: absolute; left: -36px; top: -26px; width: 72px; height: 52px; background: #ffd65c; border: 4px solid var(--ink); border-radius: 14px; z-index: 6; pointer-events: none; background-image: radial-gradient(#e0a92e 3px, transparent 4px); background-size: 16px 14px; }
 .bubble { position: absolute; bottom: calc(-10px - var(--size)); width: var(--size); height: var(--size); padding: 0; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 32% 30%, #fff 0 12%, #bfe8f7cc 14% 60%, #e3d6ffcc); z-index: 6; animation: float linear both; touch-action: none; }
+.bubble::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; } /* a near miss still pops it */
 .bubble.popped { opacity: 0; scale: 1.5; transition: all .15s; }
 .ball { position: absolute; width: 58px; height: 58px; margin: -29px; border-radius: 50%; border: 4px solid var(--ink); background: conic-gradient(var(--flame) 0 25%, #fff 0 50%, #4fb3bf 0 75%, #fff 0); z-index: 5; left: 120%; animation: turn 1s linear infinite; }
 .ring { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); border-radius: 50%; border: 8px dashed var(--ink); z-index: 4; transition: left .5s, top .5s; }
@@ -132,6 +133,36 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .wanted { display: flex; align-items: center; justify-content: center; gap: .2rem; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: .2rem .8rem; }
 .wanted b { font-size: 1.9rem; line-height: 1.1; margin-right: .4rem; } .wanted i { width: 34px; height: 34px; }
+
+/* More games, from games.js */
+.toy { stroke: var(--ink); stroke-width: var(--outline); stroke-linejoin: round; stroke-linecap: round; }
+.pips { display: flex; gap: .5rem; } .pips i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; }
+.pips .yes { background: var(--leaf); } .pips .no { background: var(--gold); }
+.leaping, .sorting { touch-action: none; }
+.leaping .pet-spot { left: 28%; height: min(50cqh, 42cqw); }
+.turned .pet { transform: scale(calc(-1 * var(--grow)), var(--grow)); }
+.log { position: absolute; left: 0; bottom: 6%; width: min(15cqh, 66px); height: min(15cqh, 66px); margin-left: calc(min(15cqh, 66px) / -2); z-index: 3; }
+.log.bumped { opacity: 0; transition: opacity .5s; }
+.cups { position: relative; width: min(480px, 92vw); height: 128px; margin-top: 58px; }
+.cup, .prize { position: absolute; bottom: 0; width: 33.33%; padding: 0 2%; background: none; border: 0; transition: left var(--pace) ease-in-out, transform .35s; }
+.cup.up { transform: translateY(-58px); } .prize { padding: 0 11%; bottom: 6px; } .prize.still { transition: none; }
+.deck { display: grid; gap: .5rem; grid-template-columns: repeat(6, auto); justify-content: center; }
+.flip { width: 84px; height: 84px; padding: 9px; border: 3px solid var(--ink); border-radius: 16px; background: var(--bar); }
+.flip span { display: block; width: 100%; height: 100%; visibility: hidden; } .flip.up { background: #fff; } .flip.up span { visibility: visible; }
+.flip span svg { max-height: 100%; } .flip.found { background: #cdeec6; }
+.recipe { display: flex; gap: .5rem; } .recipe span { width: 62px; height: 62px; padding: 6px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; display: grid; place-items: center; }
+.recipe .ok { background: #cdeec6; } .recipe .at { box-shadow: 0 0 0 5px var(--gold); } .recipe b, .signal.covered { font: 800 1.9rem/1 var(--title), sans-serif; }
+.signal.covered { background: #fff; display: grid; place-items: center; padding: 0; }
+.tangle { position: absolute; width: max(16%, 34px); aspect-ratio: 1; translate: -50% -50%; z-index: 5; } .tangle.held { scale: 1.35; filter: drop-shadow(0 4px 4px #0005); z-index: 9; }
+.sorting { overflow: visible; z-index: 2; } .sorting .room-art { overflow: hidden; } .sorting .pet-spot { z-index: 5; }
+.baskets { display: flex; gap: clamp(.6rem, 4vw, 2rem); }
+.basket { width: 104px; height: 88px; padding: 14px 24px; border: 4px solid var(--ink); border-radius: 12px 12px 34px 34px; background: repeating-linear-gradient(90deg, #d9a45f 0 14px, #c98f4b 14px 28px); }
+.basket svg { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff); } .basket.got { animation: pad-lit .4s; }
+.sky { position: absolute; top: 4%; left: 50%; width: min(96cqw, 130cqh); height: 90%; transform: translateX(-50%); z-index: 5; }
+.sky svg { position: absolute; inset: 0; } .sky polygon { fill: transparent; transition: fill 1s; } .whole polygon { fill: #ffe9a066; }
+.sky polyline, .whole polygon { stroke: #ffe9a0; stroke-width: 5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .sky polyline { fill: none; }
+.dot { position: absolute; width: 54px; height: 54px; margin: -27px; padding: 0; border-radius: 50%; border: 3px solid var(--ink); background: #fff; font-weight: 700; font-size: 1.35rem; touch-action: manipulation; }
+.dot.lit { background: #ffe07a; box-shadow: 0 0 18px #ffe07a; } .night .dot { opacity: 0; transition: opacity 1.5s; }
 
 /* Pictures on the buttons, when the game sets icons: true */
 .pic-icon { width: 1.7em; height: 1.7em; flex: none; } .pic-icon + .word { margin-left: .4em; }
@@ -199,6 +230,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .shake, .nope { animation: shake .3s; }
 
 @media (max-width: 640px) {
+  .deck12 { grid-template-columns: repeat(4, auto); } .deck12 .flip { width: 68px; height: 68px; padding: 7px; } .deck6 { grid-template-columns: repeat(3, auto); }
+  .recipe { gap: .35rem; } .recipe span { width: 50px; height: 50px; padding: 4px; }
   .care-btn { border-radius: 14px; font-size: .92rem; padding: .4rem .1rem; }
   .bar { gap: .4rem; } #where { font-size: 1.05rem; } .btn.small { font-size: .92rem; padding: .3em .6em; }
   .picks { gap: .6rem; } .pick { width: calc(50% - .3rem); }

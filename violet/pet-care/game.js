@@ -1,68 +1,90 @@
-// Violet's pets: names, looks, and how hard each activity is. The game itself is in shared/pets/.
+// Violet's pets: names, looks, wording, and how hard each activity is. The game itself is in shared/pets/.
 
-Object.assign(CAT_LOOKS, {
-  tiger: { fur: '#ff9d3c', light: '#fff1dc', eye: '#3f8f5c', round: true, marks: '<path d="M60 20 v14 M46 22 l5 13 M74 22 l-5 13 M22 50 l13 4 M98 50 l-13 4 M24 64 l12 -1 M96 64 l-12 -1 M36 100 l12 5 M84 100 l-12 5 M35 116 l12 2 M85 116 l-12 2" fill="none" stroke="#2f1c4a" stroke-width="5"/>' },
-  snow: { fur: '#e6e9f5', light: '#ffffff', eye: '#3a8fd0', round: true, marks: '<g fill="#7d84a3" stroke="none"><circle cx="50" cy="28" r="4"/><circle cx="70" cy="28" r="4"/><circle cx="60" cy="37" r="3.5"/><circle cx="28" cy="46" r="3.5"/><circle cx="92" cy="46" r="3.5"/><circle cx="42" cy="100" r="4.5"/><circle cx="78" cy="100" r="4.5"/><circle cx="40" cy="116" r="4"/><circle cx="80" cy="116" r="4"/></g>' },
-  panther: { fur: '#4a3f73', light: '#6d619c', eye: '#ffc53d', round: true },
-  sunrise: { fur: '#ffb07a', light: '#ffecd2', eye: '#c2387a', wing: '#f2604c' },
-  sea: { fur: '#6fd0c4', light: '#e2f9ee', eye: '#d0642a', wing: '#4a7fd6' },
-  moon: { fur: '#a58ae8', light: '#efe6ff', eye: '#e0a100', wing: '#4fc3d0' }
-});
-
-// A cat with dragon wings, horns and a pointed tail
-function catDragonArt(look, grow) {
-  const c = CAT_LOOKS[look];
-  const w = 0.65 + grow * 0.35;
-  const wing = 'M0 0 C-10 -34 -32 -52 -62 -56 C-56 -46 -56 -38 -59 -30 C-50 -30 -46 -24 -46 -14 C-36 -18 -29 -12 -28 -2 C-20 -6 -8 -4 0 0Z';
-  const ink = 'stroke="#2f1c4a" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"';
-  const back = `<g ${ink} fill="${c.wing}"><path d="${wing}" transform="translate(42 104) scale(${w})"/><path d="${wing}" transform="translate(78 104) scale(${-w} ${w})"/><path d="M106 96 L100 74 L122 78 L118 98Z"/></g>`;
-  const front = `<g ${ink} fill="#ffe7ad"><path d="M46 21 C40 12 42 2 48 -5 C54 2 57 10 56 19Z"/><path d="M74 21 C80 12 78 2 72 -5 C66 2 63 10 64 19Z"/></g>`;
-  return catArt(look).replace('<g ', `${back}<g `).replace(/<\/svg>\s*$/, `${front}</svg>`);
-}
-
-const catWear = () => ({ head: [60, 25, 60, 0], neck: [60, 90, 64, 0] });
-const catBox = [130, 144];
+// Where a crown and a collar sit. A young one's head is bigger, so both move as it grows.
+const catWear = (grow, down = 0) => {
+  const s = 1.22 - grow * 0.22;
+  return { head: [84 - 4 * s, 104 - 54 * s + down, 74 * s, 4], neck: [82, 122 + down, 76, -4] };
+};
+const dragonWear = grow => {
+  const s = 1.3 - grow * 0.3;
+  return { head: [214 + 14 * s, 92 - 47 * s, 66 * s, 6], neck: [205, 128, 58, -8] };
+};
+const catMud = [[62, 58], [36, 56], [70, 74], [32, 74], [58, 86], [40, 34], [50, 68]];
 
 PetGame.start({
   section: 'violet',
   gameId: 'pet-care',
-  // A name is one from each row, saved as two numbers
+  // A name is one from each row, saved as two numbers. The first ones are only for pets named long ago.
   names: [
-    ['Captain', 'Princess', 'Little', 'Lady', 'Doctor', 'Super', 'Sleepy', 'Lucky'],
-    ['Noodle', 'Waffles', 'Shadow', 'Blaze', 'Button', 'Pumpkin', 'Star', 'Pickles', 'Storm', 'Cocoa']
+    ['Captain', 'Princess', 'Little', 'Lady', 'Doctor', 'Super', 'Sleepy', 'Lucky',
+      'Ash', 'Thorn', 'Sable', 'Rune', 'Briar', 'Onyx', 'Wren', 'Flint', 'Juniper', 'Frost'],
+    ['Noodle', 'Waffles', 'Shadow', 'Blaze', 'Button', 'Pumpkin', 'Star', 'Pickles', 'Storm', 'Cocoa',
+      'the Swift', 'the Brave', 'the Silent', 'the Clever', 'of the Pines', 'of the Storm', 'of the Tides', 'of the Moon']
   ],
+  namesFrom: [8, 10],
   kinds: [
     {
-      id: 'cat', name: 'Kitten', box: catBox, art: catArt, wear: catWear,
-      looks: { tabby: 'Orange tabby', gray: 'Gray', calico: 'Calico', tuxedo: 'Tuxedo', siamese: 'Siamese', black: 'Black' },
-      food: { one: 'fish', many: 'fish', art: draw('0 0 60 60', '<path d="M4 30 C14 12 34 12 44 28 L56 16 V44 L44 32 C34 48 14 48 4 30Z" fill="#6cc5dd"/><circle cx="16" cy="27" r="2.5" fill="#2f1c4a"/>') }
+      id: 'dragon', name: 'Dragon', box: [340, 300], art: dragonArt, wear: dragonWear,
+      mud: [[42, 62], [58, 56], [34, 80], [50, 74], [63, 44], [64, 72], [72, 24]],
+      looks: Object.fromEntries(Object.entries(DRAGONS).map(([id, d]) => [id, d.name])),
+      food: { one: 'fire berry', many: 'fire berries', art: draw('0 0 60 60', '<circle cx="24" cy="36" r="14" fill="#d8452e"/><circle cx="39" cy="40" r="12" fill="#9c1f2a"/><circle cx="34" cy="25" r="11" fill="#ef7a3a"/><circle cx="20" cy="32" r="3.5" fill="#ffd0a0"/><circle cx="31" cy="21" r="3" fill="#ffe2b0"/>' + leaf(36, 18, 30, 0.6, '#6d8f45')) }
     },
     {
-      id: 'dragon', name: 'Baby dragon', box: [260, 240], art: dragonArt,
-      wear: grow => {
-        const h = 1.12 - grow * 0.2; // the head shrinks a little as the body grows
-        return { head: [130 + 18 * h, 118 - 78 * h, 84 * h, 10], neck: [138, 134, 92, 0] };
-      },
-      looks: { teal: 'Teal', marigold: 'Marigold', rose: 'Rose', violet: 'Violet' },
-      food: { one: 'hot pepper', many: 'hot peppers', art: draw('0 0 60 60', '<path d="M40 16 C50 30 34 54 6 54 C22 46 18 24 28 16Z" fill="#f2604c"/><path d="M24 18 C28 8 42 8 44 18 C38 22 30 22 24 18Z" fill="#5fb56a"/><path d="M36 11 C36 6 40 4 44 4" fill="none"/>') }
+      id: 'cat', name: 'Forest cat', box: [240, 260], art: catArt, faces: 'left', wear: catWear, mud: catMud,
+      looks: { black: 'Night black', gray: 'Smoke gray', tabby: 'Amber tabby', calico: 'Patchwork', tuxedo: 'Black and white', siamese: 'Dusky points' },
+      food: { one: 'trout', many: 'trout', art: draw('0 0 60 60', '<path d="M4 32 C14 14 34 14 45 28 L57 17 L54 31 L58 45 L45 35 C34 48 14 48 4 32Z" fill="#7fa6ae"/><path d="M4 32 C16 38 32 38 45 32 L58 45 L45 35 C34 48 14 48 4 32Z" fill="#d8c9a4"/><circle cx="15" cy="28" r="2.6" fill="#14211f"/><g fill="#3f5f68"><circle cx="24" cy="24" r="1.8"/><circle cx="31" cy="26" r="1.8"/><circle cx="37" cy="29" r="1.6"/></g>') }
     },
     {
-      id: 'catdragon', name: 'Cat dragon', box: catBox, art: catDragonArt, wear: catWear,
-      looks: { moon: 'Moonlight', sunrise: 'Sunrise', sea: 'Sea breeze' },
-      food: { one: 'star cookie', many: 'star cookies', art: draw('0 0 60 60', '<path d="M30 5 L37 22 L55 23 L41 35 L46 53 L30 43 L14 53 L19 35 L5 23 L23 22Z" fill="#ffc53d"/><g fill="#8a5a3c" stroke="none"><circle cx="26" cy="26" r="3"/><circle cx="35" cy="31" r="3"/><circle cx="27" cy="37" r="3"/></g>') }
+      id: 'catdragon', name: 'Winged cat', box: [290, 290], art: catDragonArt, faces: 'left', wear: grow => catWear(grow, 30),
+      mud: [[50, 62], [30, 62], [56, 76], [27, 78], [48, 88], [33, 42], [41, 70]],
+      looks: { moon: 'Moonlight', sunrise: 'Sunfire', sea: 'Sea storm' },
+      food: { one: 'moon plum', many: 'moon plums', art: draw('0 0 60 60', '<circle cx="30" cy="36" r="19" fill="#6d5bb0"/><path d="M30 17 a19 19 0 0 1 0 38 a30 30 0 0 0 0 -38Z" fill="#3a2d72"/><circle cx="22" cy="30" r="5" fill="#b9b4e0"/><path d="M30 18 q0 -8 5 -13" stroke="#5a432b" stroke-width="4" fill="none"/>' + leaf(33, 12, 70, 0.6, '#86a857')) }
     },
     {
-      id: 'cub', name: 'Wild cub', box: catBox, art: catArt, wear: catWear,
+      id: 'cub', name: 'Wild cub', box: [240, 260], art: catArt, faces: 'left', wear: catWear, mud: catMud,
       looks: { snow: 'Snow leopard', tiger: 'Tiger', panther: 'Panther' },
-      food: { one: 'drumstick', many: 'drumsticks', art: draw('0 0 60 60', '<path d="M36 34 L50 48 M46 52 a5 5 0 1 0 8 -8" fill="#fff"/><path d="M8 26 C6 10 24 2 36 12 C46 22 44 36 34 40 C20 44 10 38 8 26Z" fill="#c97b4a"/><path d="M16 22 q4 -8 12 -8" fill="none" stroke="#ffe7ad"/>') }
+      food: { one: 'drumstick', many: 'drumsticks', art: draw('0 0 60 60', '<path d="M34 34 L50 50" stroke="#efe2c2" stroke-width="7" stroke-linecap="round"/><circle cx="49" cy="54" r="5" fill="#efe2c2"/><circle cx="54" cy="48" r="5" fill="#efe2c2"/><path d="M8 26 C6 10 24 2 36 12 C46 22 44 36 34 40 C20 44 10 38 8 26Z" fill="#b8703a"/><path d="M36 12 C46 22 44 36 34 40 C26 42 18 41 13 36 C28 36 38 26 36 12Z" fill="#7a4020"/>') }
     }
   ],
   items: ITEMS,
+  careLabels: { feed: 'Feed', wash: 'Groom', play: 'Pounce', bed: 'Rest', tricks: 'Train' },
+  careIcons: {
+    feed: '<g stroke="none"><path d="M6 30 H54 C54 44 44 52 30 52 C16 52 6 44 6 30Z" fill="#6b4a2c"/><path d="M30 30 H54 C54 44 44 52 30 52Z" fill="#432d1b"/><circle cx="20" cy="24" r="9" fill="#d8452e"/><circle cx="36" cy="22" r="10" fill="#9c1f2a"/><circle cx="28" cy="15" r="8" fill="#ef7a3a"/></g>',
+    wash: '<g stroke="none"><path d="M30 4 C44 22 50 30 50 38 A20 19 0 0 1 10 38 C10 30 16 22 30 4Z" fill="#6fb0c0"/><path d="M30 4 C44 22 50 30 50 38 A20 19 0 0 1 30 57 C40 44 38 24 30 4Z" fill="#2f6f86"/></g>',
+    play: '<g stroke="none"><path d="M10 6 C16 22 18 38 12 54 C24 40 26 22 10 6Z M26 4 C33 22 35 40 28 57 C42 40 42 20 26 4Z M42 6 C49 22 50 38 44 54 C57 40 57 22 42 6Z" fill="#c0562c"/></g>',
+    bed: '<g stroke="none"><path d="M40 6 A26 26 0 1 0 55 42 A22 22 0 0 1 40 6Z" fill="#6f7fb5"/><path d="M48 14 l2.5 6 l6 2 l-6 2 l-2.5 6 l-2.5 -6 l-6 -2 l6 -2Z" fill="#d89a34"/></g>',
+    tricks: '<g stroke="none"><path d="M30 3 L52 12 C52 34 44 49 30 57 C16 49 8 34 8 12Z" fill="#7d9a4e"/><path d="M30 3 L52 12 C52 34 44 49 30 57Z" fill="#4a6630"/><path d="M30 16 L34 27 L45 28 L36 35 L39 46 L30 40 L21 46 L24 35 L15 28 L26 27Z" fill="#f3e7cd"/></g>'
+  },
+  stageNames: ['young one', 'half grown', 'full grown'],
+  shelfNames: ['To wear', 'For the den', 'New dens'],
+  lines: {
+    choose: 'Who will you raise?',
+    food: "I'm hungry. Is there anything to eat?", clean: 'My coat is a mess.', fun: "I'm ready to hunt.", rest: 'It has been a long day.',
+    happy: ['I would follow you anywhere.', 'The wind smells like adventure.', 'All is well.'],
+    back: 'You came back. I kept watch.',
+    fed: ['Exactly right.', 'A perfect meal.', 'Not one too many.'],
+    muddy: 'NAME has been out in the mud. Rub every spot clean.',
+    rinse: 'Now the river. Pop the bubbles before they drift away.',
+    catch: 'Tap when the firefly is inside the ring.',
+    catchButton: 'Pounce!',
+    caught: ['Swift as the wind!', 'Got it!', 'A perfect pounce!'],
+    missed: ['So close. It slipped away.', 'It darted off into the dark.'],
+    leap: 'Logs are rolling down the hill! Tap to leap over them.',
+    cups: 'Keep your eyes on the prize.', cupsAsk: 'Which one is it under?', cupsYes: 'Nothing gets past you.', cupsNo: 'It was here all along.',
+    pairs: 'Turn over two cards at a time. Find every pair.', pairsYes: 'A pair!',
+    recipeHide: 'An old forest recipe. Remember it, then make it in the same order.', recipeNo: 'Look once more.',
+    sort: 'NAME has been running through the woods. Drag each thing to its basket.', sortNo: 'That belongs in another basket.', sortDone: 'Not a tangle left.',
+    starsYes: 'A new constellation! One more.',
+    lullaby: 'Listen to the night song, then play it back.',
+    sleepy: 'Beautiful. NAME is settling down.',
+    asleep: 'NAME is asleep under the stars.'
+  },
   levels: {
-    feed: { rounds: [{ scoops: [2, 5, 10], pieces: [2, 3] }, { scoops: [3, 4, 10], pieces: [3, 4] }, { scoops: [6, 7, 20], pieces: [3, 4] }] },
-    wash: { spots: 7, bubbles: 14, speed: 6 },
-    play: { throws: 5, seconds: 1.7, window: 0.2 },
-    bed: { from: 3, to: 6 },
-    tricks: { mode: 'type' }
+    // Lists hold different versions, and each visit gets the next one.
+    feed: [{ rounds: [{ scoops: [2, 5, 10], pieces: [2, 3] }, { scoops: [3, 4, 10], pieces: [3, 4] }, { scoops: [6, 7, 20], pieces: [3, 4] }] }, { game: 'recipe', lengths: [4, 5, 6], foods: 4, hide: 4000 }],
+    wash: [{ spots: 7, bubbles: 14, speed: 6 }, { game: 'sort', things: 7 }],
+    play: [{ throws: 5, seconds: 1.7, window: 0.2 }, { game: 'leap', logs: 10, seconds: 2.2 }, { game: 'cups', rounds: [4, 6, 8, 10], pace: 380 }, { game: 'pairs', pairs: 6 }],
+    bed: [{ from: 3, to: 6 }, { game: 'stars', rounds: 2, by: [3, 4, 6, 7, 8] }],
+    tricks: [{ mode: 'type' }, { mode: 'type' }, { mode: 'arrows', lengths: [3, 4, 5], hide: 800 }]
   }
 });
