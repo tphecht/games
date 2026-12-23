@@ -117,16 +117,21 @@ const PetGame = (() => {
 
   // ---------- Drawing ----------
 
-  function petHTML(p) {
-    const k = kind(p), g = grow(p);
-    const spots = k.wear(g);
+  // The drawing and what it is wearing. A kind can have a second drawing for walking.
+  function bodyHTML(p, walking) {
+    const k = kind(p), g = grow(p), pose = walking && k.walk || k;
+    const spots = pose.wear(g);
     const worn = SLOTS.map(slot => {
       const it = item(p.wear[slot]);
       if (!it) return '';
       const [x, y, w, turn] = spots[slot];
       return `<span class="worn ${slot}" style="left:${x / k.box[0] * 100}%;top:${y / k.box[1] * 100}%;width:${w / k.box[0] * 100}%;--turn:${turn}deg">${it.art}</span>`;
     }).join('');
-    return `<div class="pet" style="aspect-ratio:${k.box[0]}/${k.box[1]};--grow:${0.74 + 0.26 * g}"><div class="pet-move">${k.art(p.look, g)}${worn}</div></div>`;
+    return pose.art(p.look, g) + worn;
+  }
+  function petHTML(p) {
+    const k = kind(p);
+    return `<div class="pet gait-${k.gait || 'walk'} ${k.faces === 'left' ? 'faces-left' : ''}" style="aspect-ratio:${k.box[0]}/${k.box[1]};--grow:${0.74 + 0.26 * grow(p)}"><div class="pet-move">${bodyHTML(p)}</div></div>`;
   }
 
   function roomHTML(p) {
@@ -269,16 +274,104 @@ const PetGame = (() => {
     $('#pets').onclick = family;
     $('#pet').onclick = () => {
       Sound.play('purr');
+      settle();
       hearts();
       act(p.tricks.length ? p.tricks[Math.floor(Math.random() * p.tricks.length)] : 'nuzzle');
+    };
+    const settle = roam(p);
+  }
+
+  // ---------- Pottering about at home ----------
+
+  // The pet strolls, looks around, sniffs, stretches and naps by itself.
+  // Returns a function that makes it stop where it is for a moment, for when it is petted.
+  function roam(p) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+    const spot = $('#pet'), scene = $('#scene'), body = spot.querySelector('.pet'), mover = spot.querySelector('.pet-move');
+    const k = kind(p);
+    let turn = 0, place = 50, walking = false;
+    const between = (a, b) => a + Math.random() * (b - a);
+    // Each new thing to do cancels whatever was still waiting to happen.
+    const soon = (seconds, fn) => { const mine = turn; timers.push(setTimeout(() => { if (mine === turn && spot.isConnected) fn(); }, seconds * 1000)); };
+    const face = way => body.classList.toggle('turned', (way < 0) !== (k.faces === 'left'));
+
+    function stand() {
+      if (walking && k.walk) mover.innerHTML = bodyHTML(p);
+      walking = false;
+      body.classList.remove('walking', 'asleep');
+      mover.className = 'pet-move';
+    }
+    function stroll() {
+      const wide = scene.clientWidth, half = body.getBoundingClientRect().width / 2 + 6;
+      // Not far behind the shop buttons, which would hide its face. On a small screen its back end may leave the room a little.
+      const buttons = $('.side-buttons').getBoundingClientRect().left - scene.getBoundingClientRect().left;
+      const most = Math.max(45, Math.min(wide - half, buttons - half * 0.8) / wide * 100);
+      const least = Math.min(half / wide * 100, most - 12);
+      let to = between(least, most);
+      if (Math.abs(to - place) < (most - least) / 3) to = place > 50 ? least + (place - least) * 0.3 : most - (most - place) * 0.3;
+      const far = Math.abs(to - place) / 100 * wide;
+      if (far < 12) { potter(); return; }
+      const seconds = far / (body.getBoundingClientRect().height * 0.38);
+      face(to - place);
+      if (k.walk) mover.innerHTML = bodyHTML(p, true);
+      walking = true;
+      body.classList.add('walking');
+      spot.style.transition = `left ${seconds}s linear, bottom ${seconds}s linear`;
+      spot.style.left = `${to}%`;
+      spot.style.bottom = `${between(3, 12)}%`;
+      place = to;
+      soon(seconds, () => { stand(); rest(); });
+    }
+    function move(name, seconds) {
+      act(name);
+      soon(seconds, () => { stand(); rest(); });
+    }
+    function look() {
+      const now = body.classList.contains('turned');
+      body.classList.toggle('turned');
+      soon(between(1, 1.8), () => { body.classList.toggle('turned', now); rest(); });
+    }
+    function nap() {
+      body.classList.add('asleep');
+      soon(between(4, 7), () => { stand(); move('stretch', 1.4); });
+    }
+    function potter() {
+      const tired = p.needs.rest < 0.6;
+      const roll = Math.random();
+      if (roll < 0.55) stroll();
+      else if (roll < 0.67) look();
+      else if (roll < 0.79) move('sniff', 1.8);
+      else if (roll < 0.9) move('stretch', 1.4);
+      else if (tired || roll > 0.96) nap();
+      else stroll();
+    }
+    function blink() {
+      body.classList.add('blink');
+      timers.push(setTimeout(() => body.classList.remove('blink'), 140), setTimeout(blink, between(2400, 5500)));
+    }
+    const rest = () => soon(between(1.2, 3.2), potter);
+
+    if (k.blinks !== false) timers.push(setTimeout(blink, 2000));
+    soon(1.6, stroll);
+    return () => {
+      turn++;
+      const at = (spot.getBoundingClientRect().left + spot.offsetWidth / 2 - scene.getBoundingClientRect().left) / scene.clientWidth * 100;
+      const low = getComputedStyle(spot).bottom;
+      spot.style.transition = 'none';
+      spot.style.left = `${place = at}%`;
+      spot.style.bottom = low;
+      stand();
+      soon(2.6, () => { stand(); rest(); });
     };
   }
 
   function hearts() {
+    const scene = $('#scene').getBoundingClientRect(), at = $('#pet').getBoundingClientRect();
+    const middle = (at.left + at.width / 2 - scene.left) / scene.width * 100;
     for (let i = 0; i < 5; i++) {
       const h = document.createElement('i');
       h.className = 'heart';
-      h.style.cssText = `left:${40 + Math.random() * 20}%;animation-delay:${i * 0.09}s;--drift:${Math.random() * 80 - 40}px`;
+      h.style.cssText = `left:${middle - 10 + Math.random() * 20}%;animation-delay:${i * 0.09}s;--drift:${Math.random() * 80 - 40}px`;
       $('#scene').append(h);
       setTimeout(() => h.remove(), 1700);
     }

@@ -9,6 +9,7 @@
 .bubble-talk { background: var(--paper); border: 2px solid var(--edge); border-radius: 8px; font-style: normal; }
 .main { background: #0c1413; }
 .pet-spot { height: min(78cqh, 66cqw); }
+.dragon-svg .tail { transform-origin: 96% 75%; }
 .pet { filter: drop-shadow(0 5px 3px #0006); }
 .care-btn { border: 2px solid var(--edge); border-radius: 8px; background: linear-gradient(#f3e7cd, #dcc89c); }
 .care-btn:hover { background: #fbf1da; }
