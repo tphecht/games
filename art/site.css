@@ -1,0 +1,92 @@
+@font-face{font-family:Grandstander;src:url(grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:600 20px/1.35 Grandstander,"Comic Sans MS","Chalkboard SE",sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+a:focus-visible{outline:6px solid #fff;outline-offset:-10px}
+.violet{background:#2a1259 url(violet-scene.svg) center bottom/cover;color:#fff}
+.freya{background:#4db061 url(freya-scene.svg) center bottom/cover;color:#5a1f6e}
+.name{font-weight:900;line-height:.95}
+.violet .name{color:#ffe07a;text-shadow:0 5px 0 #2a1259}
+.freya .name{color:#c2227c}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:64px;padding:10px 34px 6px;border-radius:40px;font-size:28px;font-weight:800;transition:transform .15s}
+.violet .go{background:#ffb938;color:#2a1259;box-shadow:0 7px 0 #b8701a}
+.freya .go{background:#c2227c;color:#fff;box-shadow:0 7px 0 #7f1450}
+a:hover .go{transform:translateY(-4px) scale(1.04)}
+a:active .go{transform:translateY(4px)}
+.friends{display:flex;align-items:flex-end;justify-content:center}
+.friends img{display:block;height:auto;transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite alternate}
+.friends img:nth-child(2){animation-delay:-1.4s}
+.friends img:nth-child(3){animation-delay:-2.5s}
+@keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg) translateY(-1.5%)}}
+
+/* Landing page: one side for each girl */
+.sides{display:grid;grid-template-columns:1fr 1fr;height:100%;min-height:560px}
+.side{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;padding:clamp(20px,5vh,56px) 12px max(16px,2vh);text-align:center}
+.side .name{font-size:clamp(56px,11vw,150px)}
+.side p{margin:4px 0 clamp(12px,2.5vh,24px);font-size:clamp(20px,2.2vw,30px)}
+.side .friends{width:100%}
+.side.violet .friends img:first-child{width:min(48%,42vh)}
+.side.violet .friends img:last-child{width:min(33%,29vh)}
+.side.freya .friends img:nth-child(1){width:min(42%,36vh);margin-right:-3%}
+.side.freya .friends img:nth-child(2){width:min(27%,23vh)}
+.side.freya .friends img:nth-child(3){width:min(28%,24vh)}
+
+/* Section pages: a girl's own list of games */
+.room{min-height:100%;display:flex;flex-direction:column;background-attachment:fixed}
+.top{display:flex;align-items:center;gap:20px;padding:20px max(20px,4vw)}
+.top .name{font-size:clamp(40px,7vw,84px)}
+.home{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:#fff;color:#6b3fd0;box-shadow:0 6px 0 #0003}
+.freya .home{color:#c2227c}
+.home:focus-visible{outline-color:#ffb938;outline-offset:3px}
+.home svg{width:42px}
+.games{flex:1;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:center;padding:12px max(16px,4vw) 40px}
+.game{width:min(560px,100%);border-radius:36px;overflow:hidden;background:#fff;color:#2a1259;text-align:center;border:8px solid #fff;box-shadow:0 12px 0 #0004}
+.game:focus-visible{outline-color:#ffb938;outline-offset:4px}
+.game .pic{position:relative;height:clamp(200px,38vh,320px);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;gap:4%;padding:0 5% 10px}
+.game .pic img{height:88%;max-width:46%;object-fit:contain;object-position:bottom}
+.game .info{padding:20px 20px 30px;background:#fff}
+.game h2{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:900}
+.game p{margin:6px 0 18px;color:#4a3b66}
+.freya .game h2{color:#c2227c}
+.game.soon{cursor:default}
+.game.soon .go{background:#e4def0;color:#4a3b66;box-shadow:none;transform:none}
+.tiles{position:absolute;top:9%;left:0;right:0;display:flex;justify-content:center;gap:8px}
+.tiles span{display:grid;place-items:center;width:clamp(40px,11vw,60px);height:clamp(40px,11vw,60px);padding-top:5px;border-radius:12px;background:#fff6dc;color:#4a1f96;font-size:clamp(26px,7vw,38px);font-weight:900;box-shadow:0 5px 0 #d9b566}
+.tiles span:nth-child(odd){transform:rotate(-5deg)}
+.tiles span:nth-child(even){transform:rotate(4deg)}
+
+/* Secret word box */
+[hidden]{display:none!important}
+.secret{width:min(400px,100%);padding:26px 24px 20px;border-radius:36px;background:#fff;color:#2a1259;text-align:center;box-shadow:0 12px 0 #0004}
+.secret label{display:block;font-size:24px;line-height:1.2;font-weight:800}
+.secret b{font-size:26px;overflow-wrap:anywhere}
+.secret .row{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.secret input{flex:1;height:60px;padding:4px 16px 0;border:4px solid #b9a5e6;border-radius:20px;background:#fff;color:#2a1259;font:800 26px Grandstander,sans-serif;text-align:center}
+.secret button{min-height:60px;padding:6px 22px 2px;border:0;border-radius:20px;background:#6b3fd0;color:#fff;font:800 22px Grandstander,sans-serif;cursor:pointer}
+.freya .secret button{background:#c2227c}
+.secret .no,.secret .peek,.secret .change,.freya .secret :is(.no,.peek,.change){background:#e9e2f8;color:#2a1259}
+.secret :focus-visible{outline:5px solid #ffb938;outline-offset:2px}
+.secret .note{min-height:27px;margin-top:12px;color:#4a3b66}
+
+@media(max-width:1100px) and (orientation:portrait){
+  .sides{grid-template-columns:1fr;grid-template-rows:1fr 1fr;min-height:640px}
+  .side{padding:20px 12px 8px}
+  .side .name{font-size:clamp(48px,15vw,84px)}
+  .side p{display:none}
+  .side .go{margin-top:8px}
+  .side.violet .friends img:first-child{width:min(46%,25vh)}
+  .side.violet .friends img:last-child{width:min(32%,18vh)}
+  .side.freya .friends img:nth-child(1){width:min(38%,21vh)}
+  .side.freya .friends img:nth-child(2){width:min(25%,14vh)}
+  .side.freya .friends img:nth-child(3){width:min(26%,14.5vh)}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .sides{min-height:320px}
+  .side{padding:14px 12px 6px}
+  .side .name{font-size:min(11vw,64px)}
+  .side p{display:none}
+  .side .go{margin-top:6px;min-height:52px;font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){.friends img{animation:none}.go{transition:none}}
