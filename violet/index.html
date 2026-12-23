@@ -31,7 +31,8 @@
     </div>
     <p class="note" role="status"></p>
   </section>
-  <!-- To add a game, copy this card, change the link and words, and give it a picture in the script below. -->
+  <!-- To add a game, copy this card, change the link and words, and give it a picture:
+       an img with class cover, or a drawing in the script below. -->
   <a class="game" href="dragon-spelling/">
     <div class="pic" data-game="spelling"></div>
     <div class="info">
@@ -58,7 +59,7 @@
     spelling: placeArt('mountain', { key: 'card' }) + beast(dragonArt('violet'), 66),
     pets: roomArt('hollow') + beast(catArt('gray'), 40) + beast(dragonArt('teal', 0), 44),
   };
-  for (const pic of document.querySelectorAll('.pic')) {
+  for (const pic of document.querySelectorAll('.pic[data-game]')) {
     pic.innerHTML = pictures[pic.dataset.game];
   }
   document.querySelector('.backdrop-slot').innerHTML = roomArt('glade');

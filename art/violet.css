@@ -14,6 +14,7 @@
 .beast svg{position:relative}
 
 .violet .pic>svg{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+.violet .pic>.cover{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
 
 /* Landing page */
 .side.violet{isolation:isolate}
