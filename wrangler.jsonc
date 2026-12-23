@@ -1,10 +1,19 @@
 {
-  // Cloudflare hosts this repository: the static pages, plus /api/progress for saved games.
+  // Cloudflare hosts this repository: the static pages, plus /api/progress for saved games
+  // and /api/drawings for Freya's drawings.
   "name": "games",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./", "run_worker_first": ["/api/*"] },
   "routes": [{ "pattern": "games.tylerhecht.com", "custom_domain": true }],
-  "durable_objects": { "bindings": [{ "name": "PROGRESS", "class_name": "Progress" }] },
-  "exports": { "Progress": { "type": "durable-object", "storage": "sqlite" } }
+  "durable_objects": {
+    "bindings": [
+      { "name": "PROGRESS", "class_name": "Progress" },
+      { "name": "DRAWINGS", "class_name": "Drawings" }
+    ]
+  },
+  "exports": {
+    "Progress": { "type": "durable-object", "storage": "sqlite" },
+    "Drawings": { "type": "durable-object", "storage": "sqlite" }
+  }
 }
