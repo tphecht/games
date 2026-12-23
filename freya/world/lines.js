@@ -12,6 +12,7 @@ window.WORLD_LINES = {
   makeover: 'Time for a makeover!',
   hello: 'Hello, new friend!',
   bag: 'Put things in your bag to take them with you.',
+  friends: 'Here are all your friends! Who wants to come and play?',
   tidy: 'Do you want to tidy up this place?',
   gift: 'A present for you! Tap it to open it.',
 };

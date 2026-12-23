@@ -63,7 +63,8 @@ const p = {
   floors: [{ x0: 0, x1: 3000, y0: 870, y1: 980 }],
   fixtures: [balloon(150, 950), sky(1370, 130), starTree, drum, puffy('puff1', 580, 640, 1, 1), rainbow, puffy('puff2', 1130, 330, .8), swing('starswing', 1640, 90, 420, '#ffd24a', 490), xylo, cauldron, tower, cannon, puffy('puff3', 2260, 330, .85), cloudBed, puffy('puff4', 2800, 560, 1, 1), nest],
   stuff: [['potion', '0', 1930, 628], ['potion', '1', 1990, 628], ['potion', '3', 2050, 628], ['potion', '4', 1930, 728], ['potion', '2', 1990, 728], ['potion', '5', 2050, 728], ['book', '1', 1925, 816], ['wand', '2', 1985, 816], ['lantern', '', 2050, 816], ['starling', '', 1130, 330], ['broom', '', 1470, 975], ['balloon', '3', 1000, 250], ['balloon', '5', 2640, 220], ['dragonegg', '', 2720, 856], ['pillow', '1', 2380, 965], ['bubblewand', '', 1180, 960], ['gem', '1', 2300, 330], ['snowglobe', '', 2220, 330], ['unicornhorn', '', 740, 960], ['strawberry', '', 1880, 965], ['leaf', '', 1920, 975], ['shell', '2', 1960, 970]],
-  folk: [['uni', '2', 1080, 940], ['p', '14700201', 940, 950, 0, [['wings', '0', 'back'], ['flowercrown', '', 'hat']]], ['p', '28ae1022', 1590, 965, 0, [['witchhat', '1', 'hat']]], ['dragon', '', 2650, 890, 'nest'], ['owl', '', 2100, 940], ['p', '46963100', 2480, 960]],
+  folk: [['uni', '2', 1080, 940], ['p', '14700201', 940, 950, 0, [['wings', '0', 'back'], ['flowercrown', '', 'hat']]], ['dragon', '', 2650, 890, 'nest']],
+  waiting: [['p', '28ae1022', 1590, 965, 0, [['witchhat', '1', 'hat']]], ['owl', '', 2100, 940], ['p', '46963100', 2480, 960]],
 };
 p.behind = stars(p);
 export default p;

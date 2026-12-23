@@ -32,6 +32,7 @@ function frame(now) {
   carry(dt); step(dt); keepBusy(dt); draw(c);
   if (W.flash > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgba(255,255,255,${W.flash})`; c.fillRect(0, 0, canvas.width, canvas.height); W.flash -= dt * 2.5; }
   UI.tick();
+  present(dt);
   pace(dt);
   if (W.changed && (dirtyFor += dt) > 2.5) store();
 }
@@ -67,16 +68,20 @@ export async function travel(id) {
   moving = false; W.lift = 0;
   UI.arrived();
   W.changed = true;
-  present();
 }
 const glide = (a, b, seconds) => new Promise(done => { const t0 = performance.now(), run = () => { const k = Math.min(1, (performance.now() - t0) / 1000 / seconds); W.lift = a + (b - a) * (b > a ? k * k : 1 - (1 - k) ** 2); k < 1 ? requestAnimationFrame(run) : done(); }; run(); });
 
-// One present a day
-function present() {
+// One present a day. It comes after a couple of minutes of play, in a quiet moment, and lands before anyone speaks.
+let played = 0;
+function present(dt) {
+  if (!W.started || moving) return;
+  played += dt;
+  if (played < 120 || !UI.calm(6)) return;
   const today = new Date().toLocaleDateString('en-CA');
-  if (W.gift === today || !W.started) return;
-  W.gift = today;
-  after(2.5, () => { const o = make('gift', String(Math.floor(rand(0, 6))), W.cam + W.viewW / 2, 40); release(o, 0, 0); sound.sparkle(); burst('star', o.x, 90, 14); UI.say('gift'); });
+  if (W.gift === today) { played = 0; return; }
+  W.gift = today; W.changed = true;
+  const o = make('gift', String(Math.floor(rand(0, 6))), W.cam + W.viewW / 2, 40); release(o, 0, 0); sound.sparkle(); burst('star', o.x, 90, 14);
+  after(1.8, () => { if (!o.gone && UI.calm(1)) UI.say('gift'); });
 }
 function tidy() {
   const p = W.place;
@@ -89,7 +94,7 @@ function tidy() {
 const wornBy = o => { while (o.at) { o = o.at.to; if (!o.fixture && isBeing(o)) return true; } return false; };
 
 // ---------- start ----------
-UI.setup({ PLACES, travel, tidy, store, canvas, present });
+UI.setup({ PLACES, travel, tidy, store, canvas });
 kit.travel = UI.openMap;
 kit.makeover = UI.openMaker;
 kit.dance = on => setDancing(on);
@@ -119,5 +124,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { let
   W.changed = false;
   requestAnimationFrame(frame);
   UI.title();
-  if (location.hostname === 'localhost') window.town = { W, make, release, travel, PLACES, store, friends };
+  if (location.hostname === 'localhost') window.town = { W, make, release, travel, PLACES, store, friends, hurry: () => { played = 118; } };
 })();

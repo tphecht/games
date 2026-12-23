@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0;background:n
 .btn:active{transform:translateY(3px)}
 .btn svg{width:62%;height:62%;fill:currentColor}
 #music-btn[aria-pressed=true] .off{display:none}#music-btn[aria-pressed=false]{color:#a79dbd}
-#bag-btn[aria-expanded=true]{background:#ffe08a}
+#bar [aria-expanded=true]{background:#ffe08a}
 #bag-btn.ready{animation:beg .7s ease-in-out infinite}
 #bag-btn.over{transform:scale(1.35);background:#ffe08a}
 @keyframes beg{50%{transform:scale(1.14) rotate(6deg)}}
@@ -76,6 +76,7 @@ h1 span{display:block}h1 span:last-child{color:#ffe08a}
 #curtain{position:fixed;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 #curtain.on{opacity:1}
 @media(max-width:560px){.btn{width:48px;height:48px}.btn.big{width:58px;height:58px}#bar{gap:7px}}
+@media(max-width:420px){.btn{width:44px;height:44px}.btn.big{width:52px;height:52px}#bar{gap:6px}}
 @media(max-height:480px){.btn{width:46px;height:46px}.btn.big{width:56px;height:56px}#tray>*{width:78px;height:88px}#maker .tabs button{width:46px;height:46px;border-radius:15px}#maker .tabs img{width:34px;height:34px}.go{height:52px;min-width:88px}.go.dice{min-width:66px}.go svg{width:32px}#maker .options{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}#maker .side{gap:8px}}
 @media(orientation:portrait) and (max-width:900px){#maker{grid-template-columns:none;grid-template-rows:38% minmax(0,1fr)}#maker .stand{border-radius:26px}#map .island{width:min(150vw,130vh);transform:none}#map .island{aspect-ratio:3/4;width:min(100vw,75vh)}#map button.spot{width:38%}}
 @media(prefers-reduced-motion:reduce){#play,#map .here>img,#bag-btn.ready{animation:none}}
