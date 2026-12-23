@@ -1,5 +1,6 @@
-/* Every spoken line: id: [voice, text]. The device's built-in voice reads them,
-   and the same words show at the top of the screen. */
+/* Every spoken line: id: [voice, text]. The recordings are in audio/,
+   named by id. After changing a line, delete its mp3 and run ../voice/make-voices.mjs.
+   The same words show at the top of the screen. */
 window.LINES = {
   // Choosing
   pickPrincess: ['narrator', 'Hello, Princess Freya! Which princess do you want to be today?'],

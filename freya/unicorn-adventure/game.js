@@ -37,7 +37,7 @@
       caption.textContent = '';
       if (name) { const b = document.createElement('b'); b.textContent = name + ': '; caption.append(b); }
       caption.append(text);
-      await Sound.speak(who, text);
+      await Sound.speak(id, who, text);
       if (mine !== talkId) return false;       // something newer is being said
     }
     restIdle();
@@ -137,6 +137,7 @@
   const tap = id => {
     if (busy) return;
     Sound.wake();
+    Sound.fetchAll(Object.keys(LINES));
     pointAt(null);
     restIdle();
     if (id === 'luna' && !scene.ownLuna) { FX.boing(); bounce('luna'); hint(); return; }
