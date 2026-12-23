@@ -60,7 +60,7 @@ PetGame.start({
   items: ITEMS,
   levels: {
     feed: { rounds: [{ scoops: [2, 5, 10], pieces: [2, 3] }, { scoops: [3, 4, 10], pieces: [3, 4] }, { scoops: [6, 7, 20], pieces: [3, 4] }] },
-    wash: { spots: 7, bubbles: 14, speed: 5 },
+    wash: { spots: 7, bubbles: 14, speed: 6 },
     play: { throws: 5, seconds: 1.7, window: 0.2 },
     bed: { from: 3, to: 6 },
     tricks: { mode: 'type' }

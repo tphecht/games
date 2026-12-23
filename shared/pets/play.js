@@ -80,6 +80,7 @@ const Activities = (() => {
     next();
   }
 
+  const SCRUB = 200; // how many pixels of rubbing clean one spot
   // level: { spots, bubbles, speed (seconds a bubble stays) }
   function wash(game, pet, level, done) {
     game.tell(`${game.name(pet)} is muddy! Rub every spot clean.`);
@@ -111,7 +112,7 @@ const Activities = (() => {
         const r = spot.el.getBoundingClientRect();
         const reach = Math.max(r.width, 44) * 0.8;
         if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) > reach) continue;
-        spot.dirt -= moved / 110;
+        spot.dirt -= moved / SCRUB;
         spot.el.style.opacity = Math.max(0, spot.dirt);
         if (spot.dirt <= 0) { spot.el.remove(); Sound.play('pop'); }
       }
@@ -136,7 +137,7 @@ const Activities = (() => {
           b.type = 'button';
           b.className = 'bubble';
           b.setAttribute('aria-label', 'Bubble');
-          b.style.cssText = `left:${8 + Math.random() * 78}%;--size:${52 + Math.random() * 34}px;animation-duration:${level.speed}s`;
+          b.style.cssText = `left:calc((100% - var(--size)) * ${Math.random()});--size:${80 + Math.random() * 40}px;animation-duration:${level.speed}s`;
           let over = false;
           const end = hit => {
             if (over) return;
