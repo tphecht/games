@@ -56,6 +56,14 @@ const Sound = (() => {
     key: () => tone(520, 0, 0.05, 'triangle', 0.05),
     miss: () => { tone(210, 0, 0.14, 'triangle', 0.1); tone(170, 0.09, 0.16, 'triangle', 0.09); },
     fire: whoosh,
+    pop: () => tone(760, 0, 0.08, 'sine', 0.1),
+    munch: () => [0, 0.13, 0.26].forEach(t => tone(150, t, 0.07, 'square', 0.05)),
+    coin: () => { tone(988, 0, 0.08, 'triangle', 0.1); tone(1319, 0.08, 0.3, 'triangle', 0.1); },
+    purr: () => { for (let i = 0; i < 9; i++) tone(62, i * 0.06, 0.05, 'sawtooth', 0.06); },
+    note0: () => tone(392, 0, 0.5, 'sine', 0.14),
+    note1: () => tone(494, 0, 0.5, 'sine', 0.14),
+    note2: () => tone(587, 0, 0.5, 'sine', 0.14),
+    note3: () => tone(784, 0, 0.5, 'sine', 0.14),
     good: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.08, 0.25, 'triangle', 0.11)),
     win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.32, 'triangle', 0.12))
   };

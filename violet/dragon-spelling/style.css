@@ -188,26 +188,6 @@ button.gem:hover svg { transform: scale(1.12); }
 .story .at { background: var(--gold); border-radius: 5px; box-shadow: 0 4px 0 var(--ink); }
 .story .past { color: #6b3fd0; }
 
-/* Keyboard */
-#keyboard { background: #cfc0ee; padding: .5rem .4rem max(.4rem, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; touch-action: none; }
-.row { display: flex; justify-content: center; gap: clamp(3px, .6vw, 7px); margin-bottom: clamp(3px, .6vw, 7px); }
-.key {
-  flex: 0 1 62px; min-width: 0; height: clamp(36px, 6.6dvh, 56px); padding: 0; font: 700 1.35rem/1 Andika, sans-serif; color: var(--ink);
-  background: #fff; border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 9px; cursor: pointer; touch-action: none;
-}
-.key.wide { flex-basis: 98px; font-size: 1rem; background: var(--paper); }
-.key.space { flex-basis: 340px; font-size: 1rem; }
-.bump { text-decoration: underline; text-underline-offset: 5px; }
-.f0, .f7 { background: #ffd3dc; } .f1, .f6 { background: #ffe6b3; } .f2, .f5 { background: #d3f0c8; } .f3 { background: #c9e8fb; } .f4 { background: #e3d6ff; }
-.key.down { transform: translateY(3px); border-bottom-width: 2px; }
-.key.next { background: var(--gold); box-shadow: 0 0 0 4px var(--flame); position: relative; z-index: 1; }
-.shifted .key { text-transform: uppercase; }
-.shifted [data-key=Shift] { background: var(--gold); }
-.key.wide, .key.space { text-transform: none !important; }
-.finger { text-align: center; font-size: 1rem; }
-.finger:empty { display: none; }
-@media (pointer: coarse) { .finger { display: none; } }
-
 @keyframes bob { 50% { transform: translateY(-9px); } }
 @keyframes flap { from { rotate: 9deg; } to { rotate: -16deg; } }
 .d-wing { transform-origin: 0 0; }
@@ -225,8 +205,6 @@ button.gem:hover svg { transform: scale(1.12); }
   .den { flex-direction: column; align-items: center; gap: .4rem; }
   .steps { grid-auto-flow: row; }
   .sentence { font-size: 1.15rem; }
-  .key { font-size: 1.2rem; }
-  .key.wide { font-size: .85rem; flex-basis: 70px; flex-shrink: .4; }
   .bar { gap: .4rem; } #where { font-size: 1.05rem; }
 }
 /* A phone or small tablet on its side */
@@ -237,9 +215,7 @@ button.gem:hover svg { transform: scale(1.12); }
   .sentence, .story { font-size: 1.05rem; line-height: 1.2; }
   .slot { --w: min(40px, calc((60vw - 2rem) / var(--n) - 5px)); }
   .tools .btn { min-height: 40px; padding: .2em .8em; }
-  .key { height: 34px; border-bottom-width: 3px; }
   .bar { padding-block: .15rem; }
-  #keyboard { padding-block: .3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

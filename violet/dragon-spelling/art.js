@@ -49,6 +49,7 @@ function dragonArt(color, grow) {
           <ellipse cx="154" cy="76" rx="8" ry="11" fill="${INK}" stroke="none"/>
           <circle cx="157" cy="71" r="3.6" fill="#fff" stroke="none"/>
         </g>
+        <path class="lids" visibility="hidden" d="M137 76 q13 11 27 0" fill="none"/>
         <ellipse cx="134" cy="100" rx="9" ry="6" fill="${c.wing}" opacity=".45" stroke="none"/>
       </g>
     </g>
@@ -87,15 +88,17 @@ function catArt(look) {
     calico: `<path d="M28 34 C36 20 52 20 58 24 C60 38 48 50 28 50Z" fill="${c.mark}" stroke="none"/><path d="M94 40 C88 24 78 20 72 22 C70 34 78 44 94 50Z" fill="#4a4262" stroke="none"/><path d="M34 122 C32 104 40 96 48 98 C54 112 46 128 36 130Z" fill="#4a4262" stroke="none"/><path d="M88 128 C90 112 84 104 78 106 C74 116 78 128 84 131Z" fill="${c.mark}" stroke="none"/>`,
     siamese: `<path d="M60 40 C76 40 82 54 80 68 C76 80 44 80 40 68 C38 54 44 40 60 40Z" fill="${c.mark}" opacity=".85" stroke="none"/>`,
     gray: '', tuxedo: '', black: ''
-  }[look];
+  }[look] || c.marks || '';
+  const ears = c.round
+    ? `<circle cx="30" cy="26" r="15" fill="${point}"/><circle cx="90" cy="26" r="15" fill="${point}"/><circle cx="30" cy="26" r="6" fill="#f7a8a8" stroke="none"/><circle cx="90" cy="26" r="6" fill="#f7a8a8" stroke="none"/>`
+    : `<path d="M24 44 L20 10 L46 22Z M96 44 L100 10 L74 22Z" fill="${point}"/><path d="M27 32 L26 19 L37 25Z M93 32 L94 19 L83 25Z" fill="#f7a8a8" stroke="none"/>`;
   return `
 <svg class="cat-svg" viewBox="0 0 130 144" aria-hidden="true">
   <g stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
     <path class="c-tail" d="M88 128 C112 130 122 112 114 94 C111 87 102 90 104 97 C108 108 100 114 86 112Z" fill="${point}"/>
     <path d="M36 132 C24 104 38 78 60 78 C82 78 96 104 84 132 C80 138 40 138 36 132Z" fill="${c.fur}"/>
     <path d="M60 84 C74 86 74 112 60 116 C46 112 46 86 60 84Z" fill="${c.light}" stroke="none"/>
-    <path d="M24 44 L20 10 L46 22Z M96 44 L100 10 L74 22Z" fill="${point}"/>
-    <path d="M27 32 L26 19 L37 25Z M93 32 L94 19 L83 25Z" fill="#f7a8a8" stroke="none"/>
+    ${ears}
     <path d="M60 18 C86 18 102 34 100 56 C98 76 82 86 60 86 C38 86 22 76 20 56 C18 34 34 18 60 18Z" fill="${c.fur}"/>
     ${marks}
     ${look === 'siamese' ? '' : `<path d="M60 60 C76 58 80 70 74 77 C68 83 52 83 46 77 C40 70 44 58 60 60Z" fill="${c.light}" stroke="none"/>`}
@@ -104,6 +107,7 @@ function catArt(look) {
       <ellipse cx="43" cy="54" rx="3.6" ry="7.6" fill="${INK}" stroke="none"/><ellipse cx="77" cy="54" rx="3.6" ry="7.6" fill="${INK}" stroke="none"/>
       <circle cx="45" cy="50" r="2.4" fill="#fff" stroke="none"/><circle cx="79" cy="50" r="2.4" fill="#fff" stroke="none"/>
     </g>
+    <path class="lids" visibility="hidden" d="M33 55 q9 8 18 0 M69 55 q9 8 18 0" fill="none"/>
     <path d="M55 65 h10 l-5 5.5Z" fill="#f28c98" stroke-width="2.5"/>
     <path d="M60 71 C59 77 53 77 51 74 M60 71 C61 77 67 77 69 74" fill="none" stroke-width="3"/>
     <path d="M28 66 L8 62 M28 72 L9 75 M92 66 L112 62 M92 72 L111 75" fill="none" stroke-width="2.5"/>
