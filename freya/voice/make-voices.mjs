@@ -16,7 +16,8 @@ const [part, parts] = (process.argv[3] || '1/1').split('/').map(Number);
 // Who speaks with which Kokoro voice, and how fast
 const VOICES = {
   narrator: ['af_heart', 0.9], luna: ['af_bella', 0.95], giraffe: ['bf_emma', 0.95], frog: ['am_puck', 0.95],
-  owl: ['bm_george', 0.92], bunny: ['af_nicole', 1.1], turtle: ['am_michael', 0.75], pet: ['af_bella', 1]
+  owl: ['bm_george', 0.92], bunny: ['af_nicole', 1.1], turtle: ['am_michael', 0.75], pet: ['af_bella', 1],
+  pip: ['af_sky', 1], mama: ['bf_isabella', 0.88], beaver: ['am_fenrir', 0.95]
 };
 
 // Every line as [file, who, text]

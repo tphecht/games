@@ -6,7 +6,7 @@ window.Sound = (() => {
   // ---------- voice ----------
   const synth = window.speechSynthesis;
   // [pitch, speed] gives each character their own sound
-  const CAST = { narrator: [1.08, .88], luna: [1.45, .92], giraffe: [1.2, .86], frog: [.75, .95], owl: [.62, .82], bunny: [1.8, 1.05], turtle: [.55, .68] };
+  const CAST = { narrator: [1.08, .88], luna: [1.45, .92], giraffe: [1.2, .86], frog: [.75, .95], owl: [.62, .82], bunny: [1.8, 1.05], turtle: [.55, .68], pip: [1.7, 1], mama: [.95, .82], beaver: [.8, .95] };
   const LIKED = [/(ava|samantha|allison|susan|zoe|joelle).*(enhanced|premium)/i, /(aria|jenny|ana|michelle).*natural/i, /google us english/i, /^samantha/i, /^ava/i, /natural/i, /zira/i];
   let voice, utter;
   const chooseVoice = () => {
@@ -103,6 +103,7 @@ window.Sound = (() => {
     boing: () => play([[60, 0, .3, 14]], 'sine', .14),
     splash: () => play([[84, 0, .25, -30], [76, .06, .3, -24], [90, .1, .2, -36]], 'sine', .1),
     open: () => play([[60, 0, .3], [64, .12, .3], [67, .24, .3], [72, .36, .6]], 'triangle', .14),
+    knock: () => play([[55, 0, .14, -12], [67, 0, .07, -12]], 'triangle', .3),
     boom: () => play([[50, 0, .4, -14], [88, .12, .5], [93, .2, .5], [97, .26, .6]], 'sine', .08),
   };
   document.addEventListener('visibilitychange', () => {

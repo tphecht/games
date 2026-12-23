@@ -1,22 +1,33 @@
 (() => {
   const A = Art, FX = Sound.fx, $ = s => document.querySelector(s);
   const stage = $('#stage'), caption = $('#caption'), bag = $('#bag'), point = $('#point'), starBar = $('#stars');
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // Leaving a scene moves the era on. Whatever the old scene was still waiting for then never
+  // comes back, so its script simply stops.
+  let era = 0;
+  const here = async promise => { const mine = era, got = await promise; return mine === era ? got : new Promise(() => {}); };
+  const wait = ms => here(new Promise(r => setTimeout(r, ms)));
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const mix = a => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- progress ----------
-  // chapter: 0 = new game, 1-5 = the scene to pick up from. princess / unicorn: which look was chosen.
-  const fresh = () => ({ v: 1, chapter: 0, princess: 0, unicorn: 0, finished: 0 });
-  let me = fresh();
+  // chapter: the one to play next, 0 = has never played. done: the chapters finished so far.
+  // princess / unicorn: which look was chosen. finished: how many times a story reached its end.
+  const LAST = 10, TITLES = [, 'The Locked Gate', 'The Tall Tree', 'The River', 'The Dark Cave', 'The Rainbow Party', 'The Surprise Egg', 'The Footprints', 'The Broken Bridge', 'The Snowy Mountain', 'Mama Dragon'];
+  let me = { v: 1, chapter: 0, done: [], princess: 0, unicorn: 0, finished: 0 };
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
+  const upTo = n => Array.from({ length: n }, (_, i) => i + 1);
   const load = async () => {
     try {
       const d = await Promise.race([window.GameProgress?.load('freya', 'unicorn-adventure'), wait(4000)]);
-      if (d && d.v === 1) me = { v: 1, chapter: whole(d.chapter, 5), princess: whole(d.princess, 2), unicorn: whole(d.unicorn, 2), finished: whole(d.finished, 9999) };
+      if (!d || d.v !== 1) return;
+      me = { v: 1, chapter: whole(d.chapter, LAST), princess: whole(d.princess, 2), unicorn: whole(d.unicorn, 2), finished: whole(d.finished, 9999) };
+      // Saves from when the story had five chapters have no list of finished ones.
+      me.done = Array.isArray(d.done) ? upTo(LAST).filter(n => d.done.includes(n)) : upTo(me.finished ? 5 : Math.max(0, me.chapter - 1));
+      if (!me.chapter && me.finished) me.chapter = 6;
     } catch { /* play on without saved progress */ }
   };
+  const finished = n => { if (!me.done.includes(n)) me.done.push(n); me.chapter = n % LAST + 1; save(); };
   const save = async () => { try { await window.GameProgress?.save('freya', 'unicorn-adventure', { ...me }); } catch { /* play on */ } };
 
   // ---------- talking ----------
@@ -24,7 +35,8 @@
   const say = (...ids) => talk(ids, false);
   // Like say, but taps work again as soon as the last line, the question, begins.
   const ask = (...ids) => talk(ids, true);
-  const talk = async (ids, question) => {
+  const talk = (ids, question) => here(tell(ids, question));
+  const tell = async (ids, question) => {
     const mine = ++talkId;
     lastSaid = ids;
     clearTimeout(idle);
@@ -33,7 +45,7 @@
       if (mine !== talkId) return false;
       const [who, text] = LINES[id];
       if (question && id === ids[ids.length - 1]) busy = false;
-      const name = { luna: 'Luna', giraffe: 'Gigi', frog: 'Freddy', owl: 'Oliver', bunny: 'Bunny', turtle: 'Turtle' }[who];
+      const name = { luna: 'Luna', giraffe: 'Gigi', frog: 'Freddy', owl: 'Oliver', bunny: 'Bunny', turtle: 'Turtle', pip: 'Pip', mama: 'Mama Dragon', beaver: 'Benny' }[who];
       caption.textContent = '';
       if (name) { const b = document.createElement('b'); b.textContent = name + ': '; caption.append(b); }
       caption.append(text);
@@ -107,7 +119,7 @@
   addEventListener('pointercancel', endDrag);
 
   // ---------- scenes ----------
-  let scene = {}, busy = true, lockId = 0;
+  let scene = {}, current = 0, busy = true, lockId = 0;
   // hot spot with a generous invisible pad so small fingers don't miss
   const hot = (id, label, x, y, r, inner, dy = 0) =>
     `<g data-h="${id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})"><ellipse cy="${dy}" rx="${r}" ry="${r}" fill="#fff" opacity="0"/>${inner}</g>`;
@@ -115,18 +127,22 @@
   const scenes = {};
   const go = async n => {
     const mine = ++lockId;
-    busy = true;
+    era++; talkId++; busy = true;
+    Sound.hush(); Sound.party(false); clearTimeout(idle);
+    document.querySelectorAll('.fly').forEach(f => f.remove());
     step(); emptyBag(); caption.textContent = '';
     stage.classList.add('fade');
     await wait(360);
-    if (n >= 1 && n <= 5) { me.chapter = n; save(); }
+    const chapter = n >= 1;
+    if (chapter) { me.chapter = current = n; save(); }
     scene = scenes[n]();
     draw(scene.art);
-    drawStars(n === 0 ? -1 : n === 5 ? 3 : Math.max(0, n - 2));
-    $('#again').hidden = n === 0;
+    drawStars(!chapter || n > 5 ? -1 : n === 5 ? 3 : Math.max(0, n - 2));
+    $('#again').hidden = n === 'title';
+    $('#book').hidden = !chapter;
     stage.classList.remove('fade');
-    if (me.finished) busy = false;      // she knows the story by now, so let her tap straight away
-    await scene.start();
+    if (me.done.includes(n)) busy = false;      // she knows this chapter, so let her tap straight away
+    if (!chapter || await say(`t${n}`)) await scene.start();
     if (mine !== lockId) return;
     busy = false;
     restIdle();
@@ -141,7 +157,7 @@
     pointAt(null);
     restIdle();
     if (id === 'luna' && !scene.ownLuna) { FX.boing(); bounce('luna'); hint(); return; }
-    if (id === 'freya') { FX.boing(); bounce('freya'); return; }
+    if (id === 'freya' || id === 'pip') { FX.boing(); bounce(id); return; }
     if (chosen && scene.use && scene.use(chosen, id) !== false) return;
     scene.tap(id);
   };
@@ -153,7 +169,7 @@
   const anim = (node, frames, ms, easing = 'ease-in-out', keep = true) => {
     if (!node) return Promise.resolve();
     const a = node.animate(frames, { duration: calm ? 1 : ms, easing, fill: keep ? 'forwards' : 'none' });
-    return Promise.race([a.finished.catch(() => {}), wait(ms + 400)]);
+    return here(Promise.race([a.finished.catch(() => {}), wait(ms + 400)]));
   };
   const inner = id => el(id)?.querySelector('.body');
   const bounce = id => anim(inner(id), [{ transform: 'none' }, { transform: 'translateY(-46px)' }, { transform: 'none' }], 480, 'ease-out', false);
@@ -180,36 +196,69 @@
   const luna = (x, y, s = 1, shiny = false) => hot('luna', 'Luna the unicorn. Tap for help', x, y, 130, `<g class="walk">${body(`<g transform="scale(${s})"><g class="breathe">${A.unicorn(me.unicorn, shiny)}</g></g>`)}</g>`, -170);
   const still = (x, y, s, art) => `<g transform="translate(${x} ${y}) scale(${s})">${art}</g>`;
   const arrow = (x, y) => `<g class="exit" style="display:none">${hot('next', 'Go on', x, y, 95, A.arrow())}</g>`;
-  const showArrow = () => { stage.querySelector('.exit').style.display = ''; step(); };
+  const showArrow = () => { stage.querySelector('.exit').style.display = ''; step(); finished(current); };
+  const finish = () => { showArrow(); return ask('goPath'); };
 
-  // ----- 0. title and choosing -----
-  scenes[0] = () => {
-    const starting = me.chapter > 0;
-    let mode = 'title';
-    const backdrop = A.sky('title') + `<circle cx="1330" cy="180" r="66" fill="#fff4c4"/>` + A.cloud(260, 250, 1.3, .8) + A.cloud(1180, 330, 1, .7) +
-      A.hill(300, 960, 760, 300, '#9d7be0') + A.hill(1400, 980, 800, 330, '#8a68d2') + still(800, 700, 1.02, A.castle()) +
-      A.ground(690, '#8fdc86', '#5dbb6b') + `<path d="M752 696C740 760 620 800 560 1000L200 3400H1500L1080 1000C1000 820 850 770 848 696Z" fill="#ffe2ae"/>`;
-    const title = backdrop + still(330, 850, 1.05, A.princess(me.princess)) + still(1240, 850, 1.05, A.unicorn(me.unicorn, true)) +
+  // Fireworks, wherever the scene has a .sparks group
+  const boom = (x, y) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), col = pick(['#ff7fb6', '#ffd24a', '#7cc8ff', '#c98bff', '#7be495']);
+    g.setAttribute('transform', `translate(${x} ${y})`);
+    g.innerHTML = `<g>${Array.from({ length: 12 }, (_, i) => `<g transform="rotate(${i * 30})"><path d="M0-60V-104" stroke="${col}" stroke-width="11" stroke-linecap="round"/><circle cy="-128" r="8" fill="#fff"/></g>`).join('')}</g>`;
+    $('.sparks').append(g); FX.boom();
+    anim(g.firstChild, [{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: .5 }, { transform: 'scale(1.5)', opacity: 0 }], 1100, 'ease-out').then(() => setTimeout(() => g.remove(), calm ? 500 : 0));
+  };
+  const boomAt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(stage.getScreenCTM().inverse()); boom(p.x, p.y); restIdle(); };
+
+  // ----- the title, the chapter page, and choosing a princess and a unicorn -----
+  const backdrop = () => A.sky('title') + `<circle cx="1330" cy="180" r="66" fill="#fff4c4"/>` + A.cloud(260, 250, 1.3, .8) + A.cloud(1180, 330, 1, .7) +
+    A.hill(300, 960, 760, 300, '#9d7be0') + A.hill(1400, 980, 800, 330, '#8a68d2') + still(800, 700, 1.02, A.castle()) +
+    A.ground(690, '#8fdc86', '#5dbb6b') + `<path d="M752 696C740 760 620 800 560 1000L200 3400H1500L1080 1000C1000 820 850 770 848 696Z" fill="#ffe2ae"/>`;
+  scenes.title = () => ({
+    ownLuna: true,
+    art: backdrop() + still(330, 850, 1.05, A.princess(me.princess)) + still(1240, 850, 1.05, A.unicorn(me.unicorn, true)) +
       A.flowers([[110, 780, 1.2, '#ff8fc4'], [560, 850, 1.2, '#fff'], [1080, 780, 1, '#ffd24a'], [1500, 800, 1.3, '#ff8fc4']]) +
       `<text x="800" y="215" text-anchor="middle" font-size="138" fill="#fff" stroke="#5a35b0" stroke-width="22" paint-order="stroke" stroke-linejoin="round">Unicorn</text>
        <text x="800" y="335" text-anchor="middle" font-size="112" fill="#ffe066" stroke="#5a35b0" stroke-width="22" paint-order="stroke" stroke-linejoin="round">Adventure</text>` +
-      hot('play', 'Play', 800, 610, 125, `<g class="breathe"><circle cy="8" r="106" fill="#c9307c"/><circle r="106" fill="#ff5b9d" stroke="#fff" stroke-width="12"/><path d="M-30-52Q-34-58-26-56L56-6Q62 0 56 6L-26 56Q-34 58-30 52Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/></g>`) +
-      (starting ? hot('restart', 'Start a new story', 1010, 660, 65, `<circle cy="6" r="54" fill="#5a35b0"/><circle r="54" fill="#8f6be8" stroke="#fff" stroke-width="8"/><path d="M22-15A27 27 0 1 0 27 6" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M30-34V-8H4Z" fill="#fff"/>`) : '');
-    const trio = (kind, art, s) => backdrop + [0, 1, 2].map(i => `<ellipse cx="${360 + i * 440}" cy="800" rx="170" ry="44" fill="#fff" opacity=".55"/>` +
-      hot(kind + i, `${kind === 'p' ? 'Princess' : 'Unicorn'} ${i + 1}`, 360 + i * 440, 800, 200, body(`<g transform="scale(${s})"><g class="breathe">${art(i)}</g></g>`), -200)).join('');
+      hot('play', 'Play', 800, 610, 125, `<g class="breathe"><circle cy="8" r="106" fill="#c9307c"/><circle r="106" fill="#ff5b9d" stroke="#fff" stroke-width="12"/><path d="M-30-52Q-34-58-26-56L56-6Q62 0 56 6L-26 56Q-34 58-30 52Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/></g>`),
+    start: async () => {},
+    tap: () => { FX.open(); go(me.chapter ? 'menu' : 'princess'); },
+  });
+
+  // Every chapter is open. The next one glows, and finished ones have a gold star.
+  scenes.menu = () => {
+    const W = 240, H = 186, next = me.chapter || 1;
+    const card = n => {
+      const x = 142 + (n - 1) % 5 * 276, y = n > 5 ? 690 : 330;
+      return hot(`ch${n}`, `Chapter ${n}: ${TITLES[n]}`, x, y, 1, `${n === next ? `<rect class="glow" x="${-W / 2 - 22}" y="${-H / 2 - 22}" width="${W + 44}" height="${H + 104}" rx="38" fill="#ffd24a"/>` : ''}
+        ${body(`<rect x="${-W / 2 - 10}" y="${-H / 2 - 10}" width="${W + 20}" height="${H + 80}" rx="28" fill="#fff"/><svg x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" viewBox="0 0 300 225" preserveAspectRatio="xMidYMid slice">${A.covers[n]()}</svg>
+        <text y="${H / 2 + 43}" text-anchor="middle" font-size="25" fill="#4b3192">${TITLES[n]}</text>
+        <circle cx="${-W / 2 + 14}" cy="${-H / 2 + 12}" r="33" fill="#ff5b9d" stroke="#fff" stroke-width="7"/><text x="${-W / 2 + 14}" y="${-H / 2 + 25}" text-anchor="middle" font-size="37" fill="#fff">${n}</text>
+        ${me.done.includes(n) ? `<g transform="translate(${W / 2 - 14} ${-H / 2 + 12})" fill="url(#gold)" stroke="#fff" stroke-width="7">${A.shape.star(38)}</g>` : ''}`)}`);
+    };
     return {
-      ownLuna: true, art: title,
-      start: async () => {},
-      hint: () => mode === 'title' ? null : { say: [mode], show: null },
+      ownLuna: true,
+      art: A.sky('title') + A.cloud(200, 60, 1.2, .3) + A.cloud(1300, 500, 1.4, .3) + A.ground(860, '#8fdc86', '#5dbb6b') + upTo(LAST).map(card).join('') +
+        hot('looks', 'Change your princess and unicorn', 1492, 505, 88, body(`<circle cy="6" r="84" fill="#5a35b0"/><circle r="84" fill="#ffc3dc" stroke="#fff" stroke-width="9"/><svg x="-76" y="-76" width="152" height="152" viewBox="-76 -76 152 152"><g transform="translate(-26 214) scale(.92)">${A.princess(me.princess)}</g><g transform="translate(-52 212) scale(.62)">${A.unicorn(me.unicorn, true)}</g></svg>`)),
+      start: () => ask('menu'),
+      hint: () => ({ say: ['menu'], show: () => inner(`ch${next}`) }),
       tap: id => {
-        if (id === 'play' && starting) { FX.open(); return go(me.chapter); }
-        if (id === 'play' || id === 'restart') { FX.open(); mode = 'pickPrincess'; draw(trio('p', A.princess, 1.45)); say(mode); return; }
-        const n = +id[1];
-        if (id[0] === 'p') { me.princess = n; act(async () => { FX.yes(); await bounce(id); mode = 'pickUnicorn'; draw(trio('u', i => still(-10, 0, 1, A.unicorn(i)), 1.2)); }).then(() => say(mode)); }
-        else { me.unicorn = n; act(async () => { FX.yes(); await bounce(id); await go(1); }); }
+        FX.open();
+        if (id === 'looks') return go('princess');
+        bounce(id); go(+id.slice(2));
       },
     };
   };
+
+  const chooser = (kind, line, draw1, scale, chosen) => () => ({
+    ownLuna: true,
+    art: backdrop() + [0, 1, 2].map(i => `<ellipse cx="${360 + i * 440}" cy="800" rx="170" ry="44" fill="#fff" opacity=".55"/>` +
+      hot(kind + i, `${kind === 'p' ? 'Princess' : 'Unicorn'} ${i + 1}`, 360 + i * 440, 800, 200, body(`<g transform="scale(${scale})"><g class="breathe">${draw1(i)}</g></g>`), -200)).join(''),
+    start: () => ask(line),
+    hint: () => ({ say: [line], show: null }),
+    tap: id => act(async () => { FX.yes(); chosen(+id[1]); await bounce(id); await go(kind === 'p' ? 'unicorn' : 'menu'); }),
+  });
+  scenes.princess = chooser('p', 'pickPrincess', i => A.princess(i), 1.45, n => { me.princess = n; });
+  scenes.unicorn = chooser('u', 'pickUnicorn', i => still(-10, 0, 1, A.unicorn(i)), 1.2, n => { me.unicorn = n; me.chapter ||= 1; save(); });
 
   // ----- 1. the garden gate: match the shape -----
   scenes[1] = () => {
@@ -263,7 +312,7 @@
           await anim(el('gate').querySelector('.bars'), [{ transform: 'none', opacity: 1 }, { transform: 'scaleX(.06)', opacity: 0 }], 900);
           el('gate').style.display = 'none';
           bounce('luna'); await say('gateOpen');
-          showArrow(); await ask('goPath');
+          await finish();
         });
       },
     };
@@ -313,7 +362,7 @@
           anim(g.querySelector('.neck'), [{ transform: 'scaleY(2.1) skewX(-10deg)' }, { transform: 'none' }], 900);
           await anim(g.querySelector('.ghead'), [{ transform: 'translate(40px,-254px)' }, { transform: 'none' }], 900);
           await say('star1');
-          showArrow(); await ask('goPath');
+          await finish();
         });
       },
     };
@@ -382,7 +431,7 @@
           await Promise.all([hopOver('freya', 130, 820, 90), wait(700).then(() => hopOver('luna', 330, 700, -30))]);
           await winStar('star', 2);
           await say('star2');
-          showArrow(); await ask('goPath');
+          await finish();
         });
       },
     };
@@ -437,7 +486,7 @@
           await anim(out, [{ transform: 'translate(0,-60px)' }, { transform: 'translate(0,-190px)' }], 900);
           await winStar('star', 3);
           await say('star3', 'luna4');
-          showArrow(); await ask('goPath');
+          await finish();
         });
       },
       use: (item, id) => {
@@ -476,22 +525,15 @@
       `<g class="guests">${guests()}</g>` + princess(210, 850, 1) + `<g class="lunaBox">${luna(560, 850, 1.05)}</g><g class="hornStars"></g>` +
       `<g class="tray">${sizes.map((r, i) => hot(`s_${r}`, `${{ 24: 'Small', 40: 'Medium', 60: 'Big' }[r]} star`, 780 + i * 172, 400, 85, `<circle r="84" fill="#ffffff22"/>${A.magicStar(r * .9)}`)).join('')}</g>` +
       `<g class="crown" style="display:none" transform="translate(830 500)"><circle cy="-20" r="92" fill="#ffffff2e"/>${A.crown(1.5)}</g><g class="sparks"></g>` +
-      `<g class="end" style="display:none">${hot('replay', 'Play again', 870, 420, 105, `<circle cy="8" r="86" fill="#c9307c"/><circle r="86" fill="#ff5b9d" stroke="#fff" stroke-width="10"/><path d="M34-24A42 42 0 1 0 42 10" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M47-54V-12H5Z" fill="#fff"/>`)}</g>`;
-    const boom = (x, y) => {
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), col = pick(['#ff7fb6', '#ffd24a', '#7cc8ff', '#c98bff', '#7be495']);
-      g.setAttribute('transform', `translate(${x} ${y})`);
-      g.innerHTML = `<g>${Array.from({ length: 12 }, (_, i) => `<g transform="rotate(${i * 30})"><path d="M0-60V-104" stroke="${col}" stroke-width="11" stroke-linecap="round"/><circle cy="-128" r="8" fill="#fff"/></g>`).join('')}</g>`;
-      $('.sparks').append(g); FX.boom();
-      anim(g.firstChild, [{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: .5 }, { transform: 'scale(1.5)', opacity: 0 }], 1100, 'ease-out').then(() => setTimeout(() => g.remove(), calm ? 500 : 0));
-    };
+arrow(1000, 430);
     const smallest = () => el(`s_${ordered[n]}`);
     return {
       art,
       start: () => ask('party1', 'party2'),
-      hint: () => part === 'stars' ? { say: [['party2', 'party3', 'party4'][n]], show: smallest } : part === 'crowns' ? { say: [`who_${who[n]}`], show: () => el(who[n]) } : { say: ['end2'], show: null },
-      sky: e => { if (part !== 'dance' || busy) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(stage.getScreenCTM().inverse()); boom(p.x, p.y); restIdle(); },
+      hint: () => part === 'stars' ? { say: [['party2', 'party3', 'party4'][n]], show: smallest } : part === 'crowns' ? { say: [`who_${who[n]}`], show: () => el(who[n]) } : { say: ['end3'], show: () => el('next') },
+      sky: e => { if (part === 'dance' && !busy) boomAt(e); },
       tap: id => {
-        if (id === 'replay') { Sound.party(false); return go(0); }
+        if (id === 'next') return go(6);
         if (part === 'dance') { FX.boing(); bounce(id); return; }
         if (part === 'stars') {
           if (!id.startsWith('s_')) { FX.boing(); bounce(id); return; }
@@ -527,20 +569,332 @@
           await say('crownYes');
           part = 'dance'; Sound.party(true);
           stage.querySelectorAll('.g, .breathe').forEach((g, i) => { g.setAttribute('class', 'dance'); g.style.animationDelay = -i * .19 + 's'; });
-          me.finished++; me.chapter = 0; save();
+          me.finished++; save();
           for (const [x, y] of [[300, 260], [1080, 240], [700, 180]]) { boom(x, y); await wait(280); }
           await say('end1');
-          $('.end').style.display = '';
-          await say('end2');
+          showArrow();
+          await ask('end2', 'end3');
+        });
+      },
+    };
+  };
+
+  // ---------- the second half: Pip the baby dragon ----------
+  const pip = (x, y, s, mood) => hot('pip', 'Pip the baby dragon', x, y, 70, `<g class="walk">${body(still(0, 0, s, A.pip(mood)))}</g>`, -80);
+  // Everyone hops along to somewhere new: [id, how far right, how far down]
+  const walkTo = moves => Promise.all(moves.map(async ([id, dx, dy], i) => {
+    await wait(i * 260);
+    const hops = 5;
+    for (let k = 0; k < hops; k++) {
+      const p = [dx * k / hops, dy * k / hops], q = [dx * (k + 1) / hops, dy * (k + 1) / hops];
+      if (i === 0) FX.boing();
+      await anim(el(id).querySelector('.walk'), [{ transform: `translate(${p[0]}px,${p[1]}px)` }, { transform: `translate(${(p[0] + q[0]) / 2}px,${Math.min(p[1], q[1]) - 46}px)` }, { transform: `translate(${q[0]}px,${q[1]}px)` }], 330, 'linear');
+    }
+  }));
+
+  // ----- 6. the egg: count the knocks, then how does Pip feel? -----
+  scenes[6] = () => {
+    const rounds = [2, pick([3, 4]), pick([4, 5])];
+    let part = 'egg', n = 0, count = 0, ready = false, turn = 0;
+    const faces = mix(['happy', 'sad', 'angry']);
+    const art = A.sky('day') + `<circle cx="1420" cy="230" r="70" fill="#fff0a0"/>` + A.cloud(300, 260, 1.2) + A.cloud(1150, 230, .9) + A.hill(300, 660, 700, 200, '#a9e3a4') + A.hill(1500, 670, 700, 210, '#b4e8a8') +
+      still(1270, 585, .8, A.castle()) + A.ground(570, '#9be48c', '#68c46c') + A.roundTree(90, 600, .8) + A.roundTree(1560, 640, .9) +
+      `<g transform="translate(860 760)">${A.shadow(230)}${A.nest(200)}</g>` +
+      hot('egg', 'A giant egg', 860, 768, 165, body(`<g class="shellArt">${still(0, 0, 1.25, A.egg(0))}</g>`), -150) + `<g transform="translate(860 760)" pointer-events="none">${A.nestFront(200)}</g>` +
+      `<g class="dots" transform="translate(860 400)"></g>` +
+      luna(420, 830, .9) + princess(170, 870, .95) +
+      `<g class="faces" style="display:none">${faces.map((f, i) => hot(`f_${f}`, `A ${f} face`, 1130 + i * 170, 790, 80, body(A.face(f)))).join('')}</g>` +
+      A.flowers([[70, 740, 1.2, '#ff8fc4'], [600, 870, 1.2, '#fff'], [1080, 880, 1.2, '#ffd24a'], [1540, 860, 1.2, '#ff8fc4']]) + arrow(1450, 500);
+    const dots = (full, all = full) => { $('.dots').innerHTML = Array.from({ length: Math.max(full, all) }, (_, i) => `<g transform="translate(${(i - (Math.max(full, all) - 1) / 2) * 84} 0)" fill="${i < full ? '#ff5b9d' : '#ffffff66'}" stroke="#fff" stroke-width="7">${A.shape.heart(32)}</g>`).join(''); };
+    // The egg knocks while the hearts count along
+    const listen = async (...before) => {
+      ready = false; count = 0; turn++; dots(0);
+      if (before.length && !await say(...before)) return;
+      await wait(350);
+      for (let i = 1; i <= rounds[n]; i++) { FX.knock(); wiggle('egg'); dots(i); if (!await say(`n${i}`)) return; await wait(260); }
+      await wait(500);
+      dots(0, hintLevel ? rounds[n] : 0);
+      ready = true; lastSaid = ['egg4'];
+      await ask('egg4');
+    };
+    const crack = () => act(async () => {
+      n++; step(); FX.yes(); ready = false;
+      $('.shellArt').innerHTML = still(0, 0, 1.25, A.egg(n)); wiggle('egg');
+      if (n < 3) { await say('eggCrack'); return listen('egg3'); }
+      dots(0); FX.open();
+      await wait(500);
+      el('egg').style.display = 'none';
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      p.innerHTML = pip(860, 770, 1.25, 'sad');
+      el('egg').before(p);
+      const shell = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      shell.setAttribute('transform', 'translate(860 800) scale(1.1)'); shell.setAttribute('pointer-events', 'none');
+      shell.innerHTML = A.shell(); el('egg').after(shell);
+      bounce('pip'); FX.star();
+      anim(shell, [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], 2600);
+      await say('hatch', 'pip1');
+      part = 'feel'; $('.faces').style.display = '';
+      await ask('feel');
+    });
+    // She stops knocking when she thinks it is enough, so give her a moment before checking.
+    const check = async () => {
+      const mine = ++turn;
+      await wait(count === rounds[n] ? 1500 : 4200);
+      if (mine !== turn || busy || !ready) return;
+      if (count === rounds[n]) crack(); else { miss(); act(() => listen('eggMore')); }
+    };
+    return {
+      art,
+      start: async () => { if (await say('egg1', 'egg2')) await listen('egg3'); },
+      hint: () => part === 'done' ? { say: ['goPath'], show: () => el('next') } : part === 'feel' ? { say: ['feel'], show: () => el('f_sad') } : { say: ['egg4'], show: () => el('egg') },
+      tap: id => {
+        if (id === 'next') return go(7);
+        if (id === 'egg') {
+          if (!ready) { act(() => listen('egg3')); return; }
+          count++; FX.knock(); wiggle('egg'); dots(count, hintLevel ? rounds[n] : 0);
+          if (count > rounds[n]) { miss(); turn++; act(() => listen('eggLess')); return; }
+          say(`n${count}`); lastSaid = ['egg4']; check();
+          return;
+        }
+        if (part !== 'feel') { FX.boing(); return; }
+        if (id !== 'f_sad') { miss(); wiggle(id); say(`no_${id.slice(2)}`, 'feel'); return; }
+        act(async () => {
+          part = 'done'; FX.yes(); step();
+          await say('yes_sad');
+          $('.faces').style.display = 'none';
+          bounce('luna'); await say('egg5');
+          el('pip').querySelector('.body').innerHTML = still(0, 0, 1.25, A.pip()); bounce('pip');
+          await finish();
+        });
+      },
+    };
+  };
+
+  // ----- 7. the forest: which footprints are a dragon's? -----
+  scenes[7] = () => {
+    const forks = [mix(['dragon', 'bunny', 'hoof']), mix(['dragon', 'bird', 'paw']), mix(['dragon', 'small', 'five'])];
+    let n = 0, done = false;
+    const lanes = [[700, 860, 610, 500], [1010, 860, 1000, 480], [1310, 860, 1390, 500]];
+    const label = { dragon: 'Big footprints with three toes', bunny: 'Long and round footprints', hoof: 'Hoof prints', bird: 'Skinny footprints', paw: 'Round paw prints', small: 'Tiny footprints', five: 'Footprints with five toes' };
+    const tree = (x, y, s, i) => A.roundTree(x, y, s, i % 2 ? '#3f8f58' : '#4a9d5c', i % 2 ? '#5bb06a' : '#6cc07a');
+    const fork = () => lanes.map(([x, y, X, Y], i) => {
+      const at = t => [x + (X - x) * t, y + (Y - y) * t];
+      const kind = forks[n][i], tilt = Math.atan2(X - x, y - Y) * 180 / Math.PI;
+      const w = [92, 62], path = `M${x - w[0]} ${y + 90}L${X - w[1]} ${Y}H${X + w[1]}L${x + w[0]} ${y + 90}Z`;
+      const mx = (x + X) / 2, my = (y + Y) / 2;
+      return hot(`way${i}`, label[kind], mx, my, 1, `<g transform="translate(${-mx} ${-my})"><path d="${path}" fill="#e8cf98" stroke="#d3b375" stroke-width="8" stroke-linejoin="round"/><g class="body">${[.04, .34, .62, .88].map((t, k) => { const [a, b] = at(t); return `<g transform="translate(${a + (k % 2 ? 22 : -22) * (1 - t * .3)} ${b}) rotate(${tilt}) scale(${1.12 - t * .4})" fill="#7a4f2a">${A.print[kind]()}</g>`; }).join('')}</g></g>`);
+    }).join('');
+    const art = A.sky('river') + A.hill(300, 640, 900, 260, '#7fc48a') + A.hill(1400, 640, 900, 280, '#72b87f') +
+      [[-60, 470, 1.1], [120, 450, 1], [300, 460, 1.2], [480, 440, .95], [800, 440, 1.05], [1190, 445, 1.1], [1570, 460, 1.2], [1700, 480, 1.2]].map(([x, y, s], i) => tree(x, y, s, i)).join('') +
+      A.ground(440, '#8ed27c', '#62b465') + `<g class="fork">${fork()}</g>` +
+      tree(815, 640, .62, 1) + tree(1205, 640, .62, 0) + tree(1560, 700, .8, 1) + tree(-20, 640, .9, 0) +
+      luna(150, 690, .7) + princess(110, 860, .9) + pip(350, 875, .82) +
+      `<g pointer-events="none"><circle cx="380" cy="668" r="9" fill="#fff"/><circle cx="396" cy="642" r="14" fill="#fff"/></g>` +
+      hot('foot', 'Pip’s foot', 440, 545, 92, `<circle r="88" fill="#fff"/><circle r="76" fill="#ffe3b0"/><g fill="#e0643f" transform="translate(0 2) scale(1.15)">${A.print.dragon()}</g>`) +
+      arrow(1490, 300);
+    const lines = ['foot3', 'footNext', 'footLast'];
+    const right = () => el(`way${forks[n].indexOf('dragon')}`);
+    return {
+      art,
+      start: () => ask('foot1', 'foot2', 'foot3'),
+      hint: () => done ? { say: ['goPath'], show: () => el('next') } : { say: hintLevel ? ['foot2', 'foot3'] : ['foot3'], show: () => right().querySelector('.body') },
+      tap: id => {
+        if (id === 'next') return go(8);
+        if (done) { FX.boing(); return; }
+        if (id === 'foot') { FX.tap(); say('foot2', 'foot3'); return; }
+        if (!id.startsWith('way')) return;
+        const kind = forks[n][+id[3]];
+        if (kind !== 'dragon') { miss(); wiggle(id); say(`is_${kind}`, 'foot3'); return; }
+        act(async () => {
+          FX.yes(); step(); bounce(id); bounce('pip');
+          await wait(600);
+          n++;
+          if (n < 3) {
+            for (const w of ['pip', 'freya', 'luna']) bounce(w);
+            await anim($('.fork'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(120px)' }], 600);
+            $('.fork').innerHTML = fork();
+            await anim($('.fork'), [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 1, transform: 'none' }], 600);
+            return void await ask(lines[n]);
+          }
+          done = true;
+          await say('footYes');
+          await finish();
+        });
+      },
+    };
+  };
+
+  // ----- 8. the bridge: which log is just the right size? -----
+  scenes[8] = () => {
+    const sizes = [90, 150, 210], gaps = mix(sizes), logs = mix([...sizes, 280]);
+    let n = 0, done = false;
+    const Y = 520, x0 = 425, plank = 88;
+    const gapX = i => x0 + plank * (i + 1) + gaps.slice(0, i).reduce((a, b) => a + b, 0) + gaps[i] / 2;
+    const end = x0 + plank * 4 + 450;
+    const deck = [0, 1, 2, 3].map(i => { const x = x0 + plank * i + gaps.slice(0, i).reduce((a, b) => a + b, 0); return `<rect x="${x}" y="${Y - 17}" width="${plank}" height="34" rx="6" fill="#c08a4e"/><path d="M${x + 30} ${Y - 15}v30M${x + 60} ${Y - 15}v30" stroke="#9a6a38" stroke-width="4"/><path d="M${x + 44} ${Y + 14}V${Y + 150}" stroke="#8a5a30" stroke-width="17"/>`; }).join('');
+    const holes = () => gaps.map((g, i) => i < n ? `<g transform="translate(${gapX(i)} ${Y})">${A.log(g)}</g>`
+      : `<g class="${i === n ? 'glow' : ''}"><rect data-gap="${i}" x="${gapX(i) - g / 2 + 5}" y="${Y - 21}" width="${g - 10}" height="42" rx="12" fill="${i === n ? '#fff3a8' : '#ffffff33'}" stroke="${i === n ? '#ffae1f' : '#fff'}" stroke-width="6" stroke-dasharray="14 10"/></g>`).join('');
+    const at = [[600, 800], [860, 860], [1090, 790], [1360, 860]];
+    const art = A.sky('river') + A.cloud(330, 240, 1.1) + A.cloud(1200, 230, 1.2) + A.hill(260, 560, 760, 240, '#8fd39a') + still(1330, 520, 1, `<path d="M-330 60L-30-330L280 60Z" fill="#94a4d6"/><path d="M-30-330L50-229Q10-250-26-216Q-60-246-108-229Z" fill="#fff"/>`) + A.hill(1500, 570, 700, 160, '#7cc78c') +
+      `<rect x="-2500" y="560" width="6600" height="2800" fill="url(#water)"/><g stroke="#bfeaff" stroke-width="7" stroke-linecap="round" opacity=".6" class="drift"><path d="M520 640h70M760 610h60M980 660h80M1130 615h50"/></g>` +
+      `<path d="M-2500 ${Y - 14}H${x0 - 20}Q${x0 + 18} ${Y - 10} ${x0 + 6} ${Y + 40}Q${x0 - 20} 640 ${x0 - 40} 740H-2500Z" fill="#6fbd5e"/><path d="M-2500 ${Y - 14}H${x0 - 20}Q${x0 + 18} ${Y - 10} ${x0 + 6} ${Y + 12}H-2500Z" fill="#93dc7c"/>
+       <path d="M4100 ${Y - 14}H${end + 20}Q${end - 18} ${Y - 10} ${end - 6} ${Y + 40}Q${end + 20} 640 ${end + 40} 740H4100Z" fill="#6fbd5e"/><path d="M4100 ${Y - 14}H${end + 20}Q${end - 18} ${Y - 10} ${end - 6} ${Y + 12}H4100Z" fill="#93dc7c"/>` +
+      deck + `<g class="holes">${holes()}</g>` +
+      `<path d="M${x0} ${Y - 90}Q${(x0 + end) / 2} ${Y - 40} ${end} ${Y - 90}M${x0} ${Y - 94}V${Y}M${end} ${Y - 94}V${Y}" stroke="#8a5a30" stroke-width="11" fill="none" stroke-linecap="round" opacity=".9"/>` +
+      luna(110, 560, .66) + princess(270, 580, .72) + pip(370, 590, .55) +
+      A.ground(720, '#9be48c', '#68c46c') +
+      hot('beaver', 'Benny Beaver', 330, 868, 90, body(still(0, 0, 1.08, A.beaver())), -90) +
+      logs.map((w, i) => hot(`log${w}`, `${{ 90: 'Short', 150: 'Medium', 210: 'Long', 280: 'Very long' }[w]} log`, at[i][0], at[i][1], 60, `<rect x="${-w / 2 - 14}" y="-44" width="${w + 28}" height="88" fill="#fff" opacity="0"/>` + body(A.log(w - 6)))).join('') +
+      A.flowers([[60, 800, 1.2, '#ff8fc4'], [150, 880, 1.1, '#fff'], [1540, 800, 1.2, '#ffd24a']]) + `<g class="flying"></g>` + arrow(1470, 340);
+    return {
+      art,
+      start: () => ask('bridge1', 'bridge2', 'bridge3'),
+      hint: () => done ? { say: ['goPath'], show: () => el('next') } : { say: ['bridge3'], show: () => el(`log${gaps[n]}`) },
+      tap: id => {
+        if (id === 'next') return go(9);
+        if (id === 'beaver') { FX.boing(); bounce(id); if (!done) say('bridge3'); return; }
+        if (!id.startsWith('log') || done) return;
+        const w = +id.slice(3), e = el(id), [x, y] = at[logs.indexOf(w)], g = gaps[n], dx = gapX(n) - x, dy = Y - y;
+        act(async () => {
+          FX.tap();
+          stage.querySelector('.flying').append(e);   // in front of the bridge while it moves
+          const b = e.querySelector('.body');
+          const go1 = [{ transform: 'none' }, { transform: `translate(${dx}px,${dy - 120}px)` }];
+          await anim(b, go1, 650);
+          if (w === g) {
+            await anim(b, [go1[1], { transform: `translate(${dx}px,${dy}px)` }], 260, 'ease-in');
+            FX.yes(); n++; step();
+            e.style.display = 'none'; $('.holes').innerHTML = holes();
+            if (n < 3) return void await ask('bridgeNext');
+            done = true; bounce('beaver');
+            await say('bridgeYes');
+            await walkTo([['pip', 960, -20], ['freya', 1140, -10], ['luna', 1400, 0]]);
+            await say('bridgeOver');
+            return void await finish();
+          }
+          if (w < g) {
+            await anim(b, [go1[1], { transform: `translate(${dx}px,${dy + 130}px) rotate(16deg)` }], 480, 'ease-in');
+            FX.splash();
+          } else {
+            await anim(b, [go1[1], { transform: `translate(${dx}px,${dy - 38}px)` }, { transform: `translate(${dx}px,${dy - 80}px) rotate(-6deg)` }, { transform: `translate(${dx}px,${dy - 38}px)` }], 600);
+            FX.knock();
+          }
+          miss();
+          const back = say(w < g ? 'short' : 'long');
+          await wait(500);
+          await anim(b, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], 600);
+          b.getAnimations().forEach(a => a.cancel());
+          await back;
+          if (hintLevel >= 2) pointAt(el(`log${g}`));
+        });
+      },
+    };
+  };
+
+  // ----- 9. the mountain: what keeps us warm, and where has the snow melted? -----
+  scenes[9] = () => {
+    const warm = ['hat', 'scarf', 'cape'], things = mix([...warm, 'glasses', 'ring', 'icecream']), worn = new Set();
+    const names = { hat: 'A woolly hat', scarf: 'A scarf', cape: 'A fuzzy cape', glasses: 'Sunglasses', ring: 'A swim ring', icecream: 'Ice cream' };
+    const home = pick([0, 1, 2]);
+    let part = 'dress';
+    const dressed = () => hot('freya', 'Princess', 330, 860, 110, `<g class="walk">${body(still(0, 0, 1.25, `<g class="${worn.size < 3 ? 'shiver' : ''}">${A.princess(me.princess)}${warm.filter(w => worn.has(w)).sort((a, b) => ['cape', 'scarf', 'hat'].indexOf(a) - ['cape', 'scarf', 'hat'].indexOf(b)).map(w => A.wear[w]).join('')}</g>`))}</g>`, -180);
+    const flakes = Array.from({ length: 70 }, (_, i) => { const x = -400 + (i * 397) % 2400, y = -900 + (i * 211) % 900; return [0, 900].map(d => `<circle cx="${x}" cy="${y + d}" r="${4 + i % 4 * 2}"/>`).join(''); }).join('');
+    const art = `<rect x="-2500" y="-2500" width="6600" height="6000" fill="#a9c8f2"/><rect x="-2500" y="0" width="6600" height="700" fill="url(#day)" opacity=".35"/>` +
+      `<path d="M-900 760L-100 240L380 560L900 90L1420 420L1800 190L2700 760Z" fill="#8b98c8"/><path d="M900 90L1068 197Q1000 190 950 240Q900 180 836 240Q800 196 732 242ZM-100 240L50 340Q-10 320-60 370Q-120 320-190 360L-235 328ZM1800 190L1890 250Q1810 240 1770 290Q1730 250 1650 290Z" fill="#fff"/>` +
+      `<path d="M-2500 600Q200 520 700 520T1700 500T4100 560V3400H-2500Z" fill="#e6f0fd"/>` +
+      A.pine(480, 600, .7) + A.pine(60, 640, .9) + A.pine(1590, 620, .85) +
+      [0, 1, 2].map(i => hot(`den${i}`, 'A cave', 740 + i * 300, [600, 580, 600][i], 115, body(still(0, 0, 1.12, A.den(i === home))), -90)).join('') +
+      `<path d="M-2500 700Q300 640 800 672T1900 660T4100 690V3400H-2500Z" fill="#fff"/>` +
+      `<g fill="#fff" class="snow" pointer-events="none">${flakes}</g>` +
+      luna(120, 760, .72) + `<g class="freyaBox">${dressed()}</g>` + pip(500, 870, .75) +
+      `<g class="things">${things.map((t, i) => hot(t, names[t], 680 + i * 160, 800, 74, `<circle r="70" fill="#d6e4fa"/>` + body(A.clothes[t]()))).join('')}</g>` + arrow(1480, 330);
+    return {
+      art,
+      start: () => ask('snow1', 'snow2', 'snow3'),
+      hint: () => part === 'done' ? { say: ['goPath'], show: () => el('next') } : part === 'den' ? { say: ['den2', 'den3'], show: () => el(`den${home}`) }
+        : { say: [worn.size ? 'snowMore' : 'snow3'], show: () => el(warm.find(w => !worn.has(w))) },
+      tap: id => {
+        if (id === 'next') return go(10);
+        if (id.startsWith('den')) {
+          if (part === 'dress') { FX.tap(); say('snow3'); return; }
+          if (part === 'done') { FX.boing(); return; }
+          if (id !== `den${home}`) { miss(); wiggle(id); say('denNo'); return; }
+          act(async () => { part = 'done'; FX.yes(); step(); bounce('pip'); await say('denYes'); await finish(); });
+          return;
+        }
+        if (part !== 'dress' || !names[id]) return;
+        if (!warm.includes(id)) { miss(); wiggle(id); say(`no_${id}`); return; }
+        act(async () => {
+          FX.pick(); step();
+          await anim(inner(id), [{ transform: 'none', opacity: 1 }, { transform: `translate(${330 - (680 + things.indexOf(id) * 160)}px,-160px)`, opacity: .3 }], 600);
+          el(id).style.display = 'none';
+          worn.add(id); $('.freyaBox').innerHTML = dressed(); FX.yes(); bounce('freya');
+          if (worn.size < 3) return void await ask(`got_${id}`, 'snowMore');
+          await say(`got_${id}`);
+          $('.things').style.display = 'none';
+          part = 'den';
+          await ask('den1', 'den2', 'den3');
+        });
+      },
+    };
+  };
+
+  // ----- 10. Mama Dragon: tell the story in order, then fly -----
+  scenes[10] = () => {
+    const story = ['egg', 'prints', 'bridge', 'snow'], cards = mix(story), cover = { egg: 6, prints: 7, bridge: 8, snow: 9 };
+    const names = { egg: 'The egg', prints: 'The footprints', bridge: 'The bridge', snow: 'The snowy mountain' };
+    let n = 0, part = 'story';
+    const W = 220, H = 165;
+    const picture = s => `<rect x="${-W / 2 - 9}" y="${-H / 2 - 9}" width="${W + 18}" height="${H + 18}" rx="18" fill="#fff"/><svg x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" viewBox="0 0 300 225">${A.covers[cover[s]]()}</svg>`;
+    const slotX = i => 640 + i * 254, cardX = i => 640 + i * 254;
+    const art = `<rect x="-2500" y="-2500" width="6600" height="6000" fill="#7a4a5e"/><ellipse cx="500" cy="420" rx="1300" ry="700" fill="url(#warm)"/>` +
+      `<path d="M-2500-2500H4100V120Q1500 60 1200 150T600 110T0 150T-2500 100Z" fill="#5e3850"/><path d="M200 128l30 90 34-96M1000 140l26 74 34-78M1360 120l26 90 36-94" fill="#5e3850"/>` +
+      A.ground(640, '#a8705f', '#8a5a5e', 14) + `<g transform="translate(270 690)">${A.nest(230)}</g>` +
+      hot('mama', 'Mama Dragon', 265, 700, 170, body(still(0, 0, .9, A.mama())), -190) + `<g transform="translate(270 690)" pointer-events="none">${A.nestFront(230)}</g>` +
+      pip(520, 880, .75) + princess(110, 885, .78) + luna(330, 890, .5) +
+      `<g class="cards">${story.map((_, i) => `<g transform="translate(${slotX(i)} 350)"><rect x="${-W / 2 - 9}" y="${-H / 2 - 9}" width="${W + 18}" height="${H + 18}" rx="18" fill="#ffffff2b" stroke="#fff" stroke-width="5" stroke-dasharray="16 12"/><text y="28" text-anchor="middle" font-size="80" fill="#fff">${i + 1}</text></g>`).join('')}
+        ${cards.map((s, i) => hot(`p_${s}`, names[s], cardX(i), 590, 60, body(picture(s)))).join('')}</g>`;
+    const flight = () => A.sky('night') + [[90, 130], [300, 330], [560, 170], [1100, 150], [1420, 200], [1550, 420], [60, 480], [-250, 240], [1850, 260]].map(([x, y], i) => `<g transform="translate(${x} ${y})" fill="#fff" opacity=".85">${A.shape.star(8 + i % 3 * 3)}</g>`).join('') +
+      `<g transform="translate(1390 240)" fill="#fff4c4">${A.shape.moon(70)}</g>` + A.hill(200, 940, 700, 230, '#4a3a8c') + A.hill(1400, 950, 800, 260, '#4a3a8c') + still(330, 860, .5, A.castle(true)) + A.ground(840, '#5aa67e', '#3f8268') + A.cloud(250, 640, 1.2, .35) + A.cloud(1250, 720, 1.4, .35) +
+      `<g fill="none" stroke-width="17" opacity=".9">${['#ff6b8f', '#ffa64d', '#ffe066', '#6fdc8c', '#5fb8ff', '#a77bff'].map((c, i) => `<path d="M-1500 ${760 + i * 17}Q-200 ${880 + i * 17} 420 ${700 + i * 17}" stroke="${c}"/>`).join('')}</g>` +
+      `<g class="soar">${hot('mama', 'Mama Dragon', 800, 480, 230, `<g class="body">${A.flying(still(-20, -44, .62, A.princess(me.princess)) + still(110, -50, .56, A.pip()))}</g>`, -60)}</g>` +
+      `<g class="soar" style="animation-delay:-1.2s">${luna(470, 850, .72, true)}</g><g class="sparks"></g>`;
+    return {
+      art,
+      start: () => ask('mama1', 'mama2', 'mama3'),
+      hint: () => part === 'fly' ? { say: ['fly3'], show: () => $('#book') } : { say: [`order${n + 1}`], show: () => el(`p_${story[n]}`) },
+      sky: e => { if (part === 'fly' && !busy) boomAt(e); },
+      tap: id => {
+        if (part === 'fly') { FX.boing(); bounce(id); return; }
+        if (id === 'mama') { FX.boing(); bounce(id); say(`order${n + 1}`); return; }
+        const s = id.slice(2), i = story.indexOf(s);
+        if (i < 0 || i < n) return;
+        if (i !== n) { miss(); wiggle(id); say('notYet'); return; }
+        act(async () => {
+          FX.yes(); step();
+          const dx = slotX(n) - cardX(cards.indexOf(s));
+          n++;
+          anim(inner(id), [{ transform: 'none' }, { transform: `translate(${dx}px,-240px)` }], 700);
+          await say(`did_${s}`);
+          if (n < 4) return void await ask(`order${n + 1}`);
+          await say('mama4', 'mama5');
+          stage.classList.add('fade'); await wait(380);
+          draw(flight()); part = 'fly'; stage.classList.remove('fade'); Sound.party(true);
+          me.finished++; finished(10);
+          for (const [x, y] of [[300, 300], [1080, 230], [1300, 560]]) { boom(x, y); await wait(280); }
+          await say('fly1');
+          await ask('fly2', 'fly3');
+          pointAt($('#book'));
         });
       },
     };
   };
 
   // ---------- buttons ----------
+  $('#book').addEventListener('click', () => { Sound.wake(); FX.tap(); go('menu'); });
   $('#again').addEventListener('click', () => { Sound.wake(); if (!busy && lastSaid.length) say(...lastSaid); });
   $('#music').addEventListener('click', e => { Sound.wake(); const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); Sound.setMusic(on); });
   document.addEventListener('contextmenu', e => e.preventDefault());
 
-  load().then(() => go(0));
+  load().then(() => go('title'));
 })();

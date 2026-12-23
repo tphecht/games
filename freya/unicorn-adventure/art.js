@@ -201,5 +201,5 @@ window.Art = (() => {
       `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="-200" x2="0" y2="700"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}
     <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5cc3ee"/><stop offset=".12" stop-color="#2f8fd0"/><stop offset="1" stop-color="#2468a8"/></linearGradient></defs>`;
 
-  return { at, shadow, shape, magicStar, crown, princess, unicorn, giraffe, frog, owl, bunny, turtle, butterfly, item, sky, ground, cloud, hill, flower, flowers, roundTree, castle, chest, stone, arrow, defs };
+  return { at, shadow, eye, cheek, shape, magicStar, crown, princess, unicorn, giraffe, frog, owl, bunny, turtle, butterfly, item, sky, ground, cloud, hill, flower, flowers, roundTree, castle, chest, stone, arrow, defs };
 })();
