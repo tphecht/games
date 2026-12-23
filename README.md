@@ -12,4 +12,4 @@ To add a game, put it in its own folder under `violet/` or `freya/`, then copy t
 
 To run it on a computer: `npx wrangler dev`
 
-To put it online: push to `main`. Cloudflare deploys it.
+To put it online: push to `main`. Cloudflare deploys it, and the result shows as the "Workers Builds" check on the commit. The GitHub Pages copy cannot save progress online.
