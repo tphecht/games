@@ -236,7 +236,7 @@
     const right = `key_${lock}`;
     return {
       ownLuna: true, art,
-      start: async () => { await ask('garden1', 'garden2', 'garden3', `lock_${lock}`); },
+      start: async () => { await ask('garden1', 'garden2', 'garden3', `lock_${lock}`, 'gardenLook'); },
       hint: () => open ? { say: ['goPath'], show: () => el('next') }
         : held.some(h => h.id === right) ? { say: [`lock_${lock}`, 'useKey'], show: () => chosen === right ? el('gate') : bag.querySelector(`[data-i=${right}]`) }
         : { say: [`lock_${lock}`, 'gardenLook'], show: () => el(spots.find(s => hidden[s] === lock)) },
@@ -256,7 +256,7 @@
       use: (item, id) => {
         if (id !== 'gate' && id !== 'luna') return false;
         if (open) return false;
-        if (item !== right) { choose(null); miss(); say('wrongKey'); return; }
+        if (item !== right) { choose(null); miss(); say(held.some(h => h.id === right) ? 'wrongKey' : 'wrongKeySearch'); return; }
         open = true;
         act(async () => {
           emptyBag(); FX.open();
