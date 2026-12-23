@@ -39,11 +39,11 @@ Object.assign(Art, (() => {
   const flying = riders => `
     <path d="M-150-10C-260 30-330-10-390-60" stroke="${D.skin}" stroke-width="44" fill="none" stroke-linecap="round"/><path d="M-440-110L-420-30L-364-84Z" fill="${D.wing}"/>
     <g class="beat"><path d="M-20-40C-60-190-10-300 90-340C84-300 110-280 140-262C116-246 120-216 134-190C104-180 96-120 96-40Z" fill="${D.wing2}"/></g>
-    ${riders}
     <path d="M-190-10C-190-90 100-90 150-60C200-90 220-140 236-190L310-150C300-80 260 0 190 30C80 80-190 70-190-10Z" fill="${D.skin}"/><path d="M-150 22C-40 76 120 66 190 22C240-14 270-70 290-120L304-140C300-80 260 0 190 30C100 72-80 70-150 22Z" fill="${D.light}"/>
     <path d="M-110 46q-10 34 24 34h20M80 50q-10 34 24 34h20" stroke="${D.deep}" stroke-width="26" fill="none" stroke-linecap="round"/>
     <g transform="translate(280 -210) scale(1.15)">${head('happy', true)}</g>
-    <g class="beat"><path d="M-70 0C-150-120-140-240-50-320C-40-280-10-270 26-262C10-236 20-210 44-186C16-160 40-60 30 0Z" fill="${D.wing}"/><path d="M-50-300C-80-200-60-90-20-6M20-256C-20-180-20-90 6-6" stroke="${D.wing2}" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
+    <g transform="translate(-60 0)"><g class="beat"><path d="M-70 0C-150-120-140-240-50-320C-40-280-10-270 26-262C10-236 20-210 44-186C16-160 40-60 30 0Z" fill="${D.wing}"/><path d="M-50-300C-80-200-60-90-20-6M20-256C-20-180-20-90 6-6" stroke="${D.wing2}" stroke-width="7" fill="none" stroke-linecap="round"/></g></g>
+    ${riders}`;
 
   const nest = (w = 150) => `<ellipse cy="0" rx="${w}" ry="${w * .22}" fill="#a8703f"/><ellipse cy="${-w * .06}" rx="${w * .86}" ry="${w * .14}" fill="#7a4a2b"/>`;
   const nestFront = (w = 150) => `<path d="M${-w} 0Q0 ${w * .34} ${w} 0Q${w * .9} ${w * .42} 0 ${w * .42}Q${-w * .9} ${w * .42} ${-w} 0Z" fill="#c08a4e"/><path d="M${-w * .8} ${w * .12}l${w * .4} ${w * .16}M${-w * .3} ${w * .3}l${w * .5}-${w * .1}M${w * .3} ${w * .28}l${w * .45}-${w * .16}M${-w * .55} ${w * .3}l${w * .3}-${w * .12}" stroke="#8a5a30" stroke-width="7" stroke-linecap="round"/>`;

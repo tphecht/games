@@ -604,7 +604,7 @@ arrow(1000, 430);
       `<g class="dots" transform="translate(860 400)"></g>` +
       luna(420, 830, .9) + princess(170, 870, .95) +
       `<g class="faces" style="display:none">${faces.map((f, i) => hot(`f_${f}`, `A ${f} face`, 1130 + i * 170, 790, 80, body(A.face(f)))).join('')}</g>` +
-      A.flowers([[70, 740, 1.2, '#ff8fc4'], [600, 870, 1.2, '#fff'], [1080, 880, 1.2, '#ffd24a'], [1540, 860, 1.2, '#ff8fc4']]) + arrow(1450, 500);
+      A.flowers([[70, 740, 1.2, '#ff8fc4'], [600, 870, 1.2, '#fff'], [290, 885, 1.2, '#ffd24a'], [1450, 660, 1, '#ff8fc4']]) + arrow(1450, 500);
     const dots = (full, all = full) => { $('.dots').innerHTML = Array.from({ length: Math.max(full, all) }, (_, i) => `<g transform="translate(${(i - (Math.max(full, all) - 1) / 2) * 84} 0)" fill="${i < full ? '#ff5b9d' : '#ffffff66'}" stroke="#fff" stroke-width="7">${A.shape.heart(32)}</g>`).join(''); };
     // The egg knocks while the hearts count along
     const listen = async (...before) => {
@@ -780,11 +780,10 @@ arrow(1000, 430);
             FX.knock();
           }
           miss();
-          const back = say(w < g ? 'short' : 'long');
+          say(w < g ? 'short' : 'long');
           await wait(500);
           await anim(b, [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], 600);
           b.getAnimations().forEach(a => a.cancel());
-          await back;
           if (hintLevel >= 2) pointAt(el(`log${g}`));
         });
       },
@@ -857,7 +856,7 @@ arrow(1000, 430);
     const flight = () => A.sky('night') + [[90, 130], [300, 330], [560, 170], [1100, 150], [1420, 200], [1550, 420], [60, 480], [-250, 240], [1850, 260]].map(([x, y], i) => `<g transform="translate(${x} ${y})" fill="#fff" opacity=".85">${A.shape.star(8 + i % 3 * 3)}</g>`).join('') +
       `<g transform="translate(1390 240)" fill="#fff4c4">${A.shape.moon(70)}</g>` + A.hill(200, 940, 700, 230, '#4a3a8c') + A.hill(1400, 950, 800, 260, '#4a3a8c') + still(330, 860, .5, A.castle(true)) + A.ground(840, '#5aa67e', '#3f8268') + A.cloud(250, 640, 1.2, .35) + A.cloud(1250, 720, 1.4, .35) +
       `<g fill="none" stroke-width="17" opacity=".9">${['#ff6b8f', '#ffa64d', '#ffe066', '#6fdc8c', '#5fb8ff', '#a77bff'].map((c, i) => `<path d="M-1500 ${760 + i * 17}Q-200 ${880 + i * 17} 420 ${700 + i * 17}" stroke="${c}"/>`).join('')}</g>` +
-      `<g class="soar">${hot('mama', 'Mama Dragon', 800, 480, 230, `<g class="body">${A.flying(still(-20, -44, .62, A.princess(me.princess)) + still(110, -50, .56, A.pip()))}</g>`, -60)}</g>` +
+      `<g class="soar">${hot('mama', 'Mama Dragon', 800, 480, 230, `<g class="body">${A.flying(still(140, -36, .5, A.pip()) + still(48, -22, .62, A.princess(me.princess)))}</g>`, -60)}</g>` +
       `<g class="soar" style="animation-delay:-1.2s">${luna(470, 850, .72, true)}</g><g class="sparks"></g>`;
     return {
       art,
