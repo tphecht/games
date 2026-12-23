@@ -60,7 +60,7 @@ function dragonArt(look, grow = 1) {
   <g transform="translate(214 92) scale(${head}) translate(-214 -92)"><g class="d-head">
     <path d="M206 58 C188 46 160 42 132 52 C156 54 180 66 200 78Z" transform="translate(206 62) scale(${horn}) translate(-206 -62)" fill="${c.low}"/>
     <path d="M206 92 L186 98 L204 100 L192 112 L212 106 L206 118 L224 108Z" fill="${c.wing}"/>
-    <path d="M232 100 C256 102 284 96 306 84 C304 94 290 101 272 106 C256 112 238 114 228 107Z" fill="${c.pale}"/>
+    <path d="M228 98 C256 94 288 82 311 74 C311 88 292 96 273 101 C257 107 238 112 224 104Z" fill="${c.pale}"/>
     <path d="M196 66 C202 44 224 34 246 38 C264 42 284 54 306 57 C317 59 321 67 316 75 C311 83 298 85 286 88 C268 93 252 101 234 104 C212 107 192 92 196 66Z" fill="url(#${id}b)"/>
     <path d="M196 66 C202 44 224 34 246 38 C240 50 236 60 238 72 C230 90 216 98 206 94 C198 86 194 76 196 66Z" fill="url(#${id}s)" opacity=".45"/>
     <path d="M238 84 C262 88 292 84 316 74" stroke="${c.low}" stroke-width="2.5" fill="none"/>

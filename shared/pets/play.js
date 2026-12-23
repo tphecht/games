@@ -139,7 +139,7 @@ const Activities = (() => {
           b.type = 'button';
           b.className = 'bubble';
           b.setAttribute('aria-label', 'Bubble');
-          b.style.cssText = `left:calc((100% - var(--size)) * ${Math.random()});--size:${80 + Math.random() * 40}px;animation-duration:${level.speed}s`;
+          b.style.cssText = `left:calc((100% - var(--size)) * ${Math.random()});--size:${106 + Math.random() * 44}px;animation-duration:${level.speed}s`;
           let over = false;
           const end = hit => {
             if (over) return;
