@@ -16,7 +16,7 @@ const PetGame = (() => {
   const SLOTS = ['head', 'neck'];           // worn by a pet
   const DECOR = ['rug', 'corner', 'room'];  // shared by all the pets
 
-  let cfg, data, timers = [], keyHandler = null;
+  let cfg, data, timers = [], keyHandler = null, tapHandler = null;
 
   const icon = body => `<svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
   const coin = '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#ffc53d" stroke="var(--ink)" stroke-width="3.5"/><path d="M20 11 L22.7 17 L29 17.5 L24 21.7 L25.8 28 L20 24.5 L14.2 28 L16 21.7 L11 17.5 L17.3 17Z" fill="var(--ink)"/></svg>';
@@ -34,6 +34,15 @@ const PetGame = (() => {
     no: '<path d="M14 14 L46 46 M46 14 L14 46" fill="none" stroke-width="9"/>',
     gift: '<path d="M8 26 H52 V54 H8Z" fill="#f4769b"/><path d="M5 16 H55 V28 H5Z" fill="#ffb3cc"/><path d="M30 16 V54 M30 16 C10 14 14 2 22 4 Q29 6 30 16 C50 14 46 2 38 4 Q31 6 30 16" fill="#ffc53d"/>'
   };
+  // A game can swap the wording of a line with cfg.lines[id]. NAME becomes the pet's name.
+  function line(id, usual) {
+    const text = cfg.lines?.[id] || usual;
+    return (Array.isArray(text) ? text[Math.floor(Math.random() * text.length)] : text).replace('NAME', name(pet()));
+  }
+  const careLabel = id => cfg.careLabels?.[id] || CARE[id].label;
+  const careIcon = id => icon(cfg.careIcons?.[id] || CARE[id].icon);
+  // Names before this position still work for pets that have them, but are no longer offered.
+  const offered = i => cfg.namesFrom?.[i] || 0;
   const label = (pic, word) => cfg.icons ? `<span class="pic-icon">${icon(PICS[pic])}</span><span class="word">${word}</span>` : word;
   const starRow = n => `<div class="stars" role="img" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<svg viewBox="0 0 60 60" class="${i < n ? 'won' : ''}" style="animation-delay:${0.15 + i * 0.25}s"><path d="M30 5 L37 22 L55 23 L41 35 L46 53 L30 43 L14 53 L19 35 L5 23 L23 22Z"/></svg>`).join('')}</div>`;
 
@@ -129,7 +138,7 @@ const PetGame = (() => {
   function screen(id, title, html) {
     timers.forEach(clearTimeout);
     timers = [];
-    keyHandler = null;
+    keyHandler = tapHandler = null;
     Sound.hush();
     if (typeof Keyboard !== 'undefined') Keyboard.hide?.(); // browsers have a Keyboard of their own
     closeCard();
@@ -179,7 +188,7 @@ const PetGame = (() => {
   function adopt() {
     screen('adopt', 'Pick a pet', `<section class="chooser"><h1 id="tell"></h1>
       <div class="picks">${cfg.kinds.map(k => `<button type="button" class="pick" data-id="${k.id}"><span class="pick-art">${k.art(Object.keys(k.looks)[0], 0)}</span><b>${k.name}</b></button>`).join('')}</div></section>`);
-    tell(data.pets.length ? 'Who is joining the family?' : 'Who would you like to take care of?');
+    tell(data.pets.length ? 'Who is joining the family?' : cfg.lines?.choose || 'Who would you like to take care of?');
     $('.picks').onclick = e => { const b = e.target.closest('.pick'); if (b) adoptLook(cfg.kinds.find(k => k.id === b.dataset.id)); };
   }
 
@@ -193,9 +202,9 @@ const PetGame = (() => {
   }
 
   function adoptName(k, look) {
-    const p = { kind: k.id, look, name: cfg.names.map(list => Math.floor(Math.random() * list.length)), stars: 0, needs: { food: 0.45, clean: 0.55, fun: 0.6, rest: 0.7 }, wear: { head: null, neck: null }, tricks: [], at: Date.now() };
+    const p = { kind: k.id, look, name: cfg.names.map((list, i) => offered(i) + Math.floor(Math.random() * (list.length - offered(i)))), stars: 0, needs: { food: 0.45, clean: 0.55, fun: 0.6, rest: 0.7 }, wear: { head: null, neck: null }, tricks: [], at: Date.now() };
     screen('adopt', 'Pick a name', `<section class="chooser"><div class="name-pet">${petHTML(p)}</div><h1 id="tell"></h1>
-      ${cfg.names.map((list, i) => `<div class="chips" data-part="${i}">${list.map((n, j) => `<button type="button" class="chip" data-j="${j}">${n}</button>`).join('')}</div>`).join('')}
+      ${cfg.names.map((list, i) => `<div class="chips" data-part="${i}">${list.map((n, j) => j < offered(i) ? '' : `<button type="button" class="chip" data-j="${j}">${n}</button>`).join('')}</div>`).join('')}
       <button type="button" class="btn big" id="keep">${label('home', 'Take me home')}</button></section>`);
     const paint = () => {
       document.querySelectorAll('.chips').forEach(row => row.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', +c.dataset.j === p.name[row.dataset.part])));
@@ -225,11 +234,11 @@ const PetGame = (() => {
   const giftRow = () => `<span class="gift-row" role="img" aria-label="Do all four to get a gift">${Object.keys(CARE).filter(c => CARE[c].need).map(c =>
     `<span class="${data.day.done.includes(c) ? 'done' : ''}">${icon(CARE[c].icon)}${data.day.done.includes(c) ? `<i>${icon(PICS.yes)}</i>` : ''}</span>`).join('')}<b>=</b><span class="${data.day.gift ? 'done' : ''}">${icon(PICS.gift)}${data.day.gift ? `<i>${icon(PICS.yes)}</i>` : ''}</span></span>`;
 
-  const WANTS = { food: "I'm hungry.", clean: 'I need a bath.', fun: "Let's play!", rest: "I'm sleepy." };
+  const WANTS = { food: "I'm hungry.", clean: 'I need a bath.', fun: "Let's play!", rest: "I'm sleepy." }; // cfg.lines: food, clean, fun, rest
 
   function mood(p) {
     const low = [...NEEDS].sort((a, b) => p.needs[a] - p.needs[b])[0];
-    return p.needs[low] < 0.6 ? WANTS[low] : ['I love you!', 'This is the best day.', 'I feel great!'][Math.floor(Math.random() * 3)];
+    return p.needs[low] < 0.6 ? line(low, WANTS[low]) : line('happy', ['I love you!', 'This is the best day.', 'I feel great!']);
   }
 
   function home(line) {
@@ -250,10 +259,10 @@ const PetGame = (() => {
           const v = c.need ? p.needs[c.need] : p.tricks.length / Object.keys(Activities.TRICKS).length;
           const text = c.need ? `${Math.round(v * 100)}%` : `${p.tricks.length} learned`;
           return `<button type="button" class="care-btn ${c.need && v < 0.6 ? 'wants' : ''}" data-id="${id}">
-            ${icon(c.icon)}<b>${c.label}</b><span class="meter" role="img" aria-label="${text}"><i style="width:${Math.max(4, v * 100)}%"></i></span></button>`;
+            ${careIcon(id)}<b>${careLabel(id)}</b><span class="meter" role="img" aria-label="${text}"><i style="width:${Math.max(4, v * 100)}%"></i></span></button>`;
         }).join('')}
       </div>
-      <p class="today">${cfg.icons ? giftRow() : data.day.gift ? 'You got your gift today. Come back tomorrow for another one.' : `${left.map(c => CARE[c].label).join(', ')}: do ${left.length === 4 ? 'all four' : left.length === 1 ? 'this' : 'these'} today to get a gift.`}</p>`);
+      <p class="today">${cfg.icons ? giftRow() : data.day.gift ? 'You got your gift today. Come back tomorrow for another one.' : `${left.map(careLabel).join(', ')}: do ${left.length === 4 ? 'all four' : left.length === 1 ? 'this' : 'these'} today to get a gift.`}</p>`);
     tell(line || mood(p));
     $('.care').onclick = e => { const b = e.target.closest('.care-btn'); if (b) start(b.dataset.id); };
     $('#shop').onclick = () => shop();
@@ -288,16 +297,17 @@ const PetGame = (() => {
 
   function start(id) {
     const p = pet();
-    screen('activity', CARE[id].label, `<div class="main">${roomHTML(p)}</div><div class="board"><p class="line" id="tell" role="status"></p><div id="board"></div></div>`);
+    screen('activity', careLabel(id), `<div class="main">${roomHTML(p)}</div><div class="board"><p class="line" id="tell" role="status"></p><div id="board"></div></div>`);
     document.body.dataset.activity = id;
     $('#pet').disabled = true;
     Activities[id]({
-      name, kind, act, tell, speak, label,
+      name, kind, act, tell, speak, label, line,
       board: html => { $('#board').innerHTML = html; },
       scene: () => $('#scene'),
       petBox: () => $('#pet .pet'),
       later: (fn, ms) => timers.push(setTimeout(fn, ms)),
-      onKey: fn => { keyHandler = fn; }
+      onKey: fn => { keyHandler = fn; },
+      onTap: fn => { tapHandler = fn; } // a tap anywhere below the top bar
     }, p, cfg.levels[id], stars => finish(id, stars));
   }
 
@@ -341,7 +351,7 @@ const PetGame = (() => {
   const has = it => !it.cost || data.owned.includes(it.id);
 
   function shop(greet = true) {
-    const groups = [['To wear', SLOTS], ['For the room', ['rug', 'corner']], ['New rooms', ['room']]];
+    const groups = [['To wear', SLOTS], ['For the room', ['rug', 'corner']], ['New rooms', ['room']]].map(([t, s], i) => [cfg.shelfNames?.[i] || t, s]);
     screen('shop', 'Shop', `<div class="shop">
       <div class="shop-pet">${petHTML(pet())}</div>
       <div class="shelves">${groups.map(([title, slots]) => `<h2>${title}</h2><div class="shelf">${cfg.items.filter(i => slots.includes(i.slot)).map(it => `
@@ -386,7 +396,7 @@ const PetGame = (() => {
   function family() {
     if (data.pets.length === 1 && canAdopt()) { adopt(); return; }
     screen('family', 'Your pets', `<section class="chooser"><h1 id="tell"></h1>
-      <div class="picks">${data.pets.map((p, i) => `<button type="button" class="pick" data-i="${i}"><span class="pick-art">${petHTML(p)}</span><b>${name(p)}</b><span>${STAGES[stageOf(p)].name}</span></button>`).join('')}
+      <div class="picks">${data.pets.map((p, i) => `<button type="button" class="pick" data-i="${i}"><span class="pick-art">${petHTML(p)}</span><b>${name(p)}</b><span>${cfg.stageNames?.[stageOf(p)] || STAGES[stageOf(p)].name}</span></button>`).join('')}
       ${canAdopt() ? '<button type="button" class="pick new" data-new="1"><span class="pick-art plus">+</span><b>New pet</b></button>' : ''}</div>
       ${canAdopt() || data.pets.length >= MOST_PETS ? '' : '<p>Help your newest pet grow up to make room for another one.</p>'}</section>`);
     tell(data.pets.length > 1 ? 'Who do you want to look after?' : 'Your family');
@@ -429,12 +439,15 @@ const PetGame = (() => {
       if (e.key === ' ' || e.key.startsWith('Arrow') || e.key === 'Enter') e.preventDefault();
       keyHandler(e.key);
     });
+    document.addEventListener('pointerdown', e => {
+      if (tapHandler && $('#overlay').hidden && !e.target.closest('.bar')) tapHandler(e);
+    });
     data = fresh();
     await load();
     if (!data.pets.length) { adopt(); return; }
     const away = passTime();
     save();
-    home(away > 20 ? 'You came back! I missed you.' : undefined);
+    home(away > 20 ? line('back', 'You came back! I missed you.') : undefined);
   }
 
   return { start: begin };

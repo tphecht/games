@@ -14,6 +14,8 @@ Load in this order: `../../shared/progress.js`, `../../shared/sound.js`, `../../
 | `say(text)` | Optional. Gets every line the game says, for your own voice |
 | `readAloud` | `true` reads every line with the device's voice, if there is no `say` |
 | `countCoins` | `true` draws prices as coins to count. Keep costs to about 10 |
+| `lines`, `careLabels`, `careIcons`, `stageNames`, `shelfNames` | Optional. Swap the usual wording or button pictures for your own. The usual lines and their ids are in `line(id, usual)` calls |
+| `namesFrom` | Optional. First position offered in each list of `names`, to retire older names without renaming pets that have them |
 | `icons` | `true` puts pictures on the buttons, adds a "say it again" button and shows the day's gift as pictures, for a child who can't read yet |
 
 For sleeping pets, give the open eyes the class `c-eyes` or `d-eye`, and draw closed eyes as `<path class="lids" visibility="hidden">`.

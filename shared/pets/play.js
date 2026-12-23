@@ -73,7 +73,7 @@ const Activities = (() => {
       round++;
       Sound.play('munch');
       game.act('munch');
-      game.tell(pick(['Yum! Just right.', 'Perfect! Munch, munch.', 'Exactly right!']));
+      game.tell(game.line('fed', ['Yum! Just right.', 'Perfect! Munch, munch.', 'Exactly right!']));
       find('.bowl-food').classList.add('eaten');
       game.later(() => round < level.rounds.length ? next() : done(misses === 0 ? 3 : misses <= 2 ? 2 : 1), 1700);
     }
@@ -83,7 +83,7 @@ const Activities = (() => {
   const SCRUB = 200; // how many pixels of rubbing clean one spot
   // level: { spots, bubbles, speed (seconds a bubble stays) }
   function wash(game, pet, level, done) {
-    game.tell(`${game.name(pet)} is muddy! Rub every spot clean.`);
+    game.tell(game.line('muddy', 'NAME is muddy! Rub every spot clean.'));
     const box = game.petBox();
     const scene = game.scene();
     const spots = [];
@@ -130,7 +130,7 @@ const Activities = (() => {
 
     function rinse() {
       let popped = 0, gone = 0;
-      game.tell('All clean! Now pop the bubbles before they float away.');
+      game.tell(game.line('rinse', 'All clean! Now pop the bubbles before they float away.'));
       for (let i = 0; i < level.bubbles; i++) {
         game.later(() => {
           const b = document.createElement('button');
@@ -157,22 +157,36 @@ const Activities = (() => {
   }
 
   // level: { throws, seconds (time in the air), window (0 to 1, how generous the catch is) }
+  // Tapping anywhere catches. The ring moves to a new place for every throw.
   function play(game, pet, level, done) {
     let round = 0, caught = 0, flying = false, t = 0, frame = 0, last = 0;
-    game.board('<button type="button" class="btn big" id="catch">Catch!</button>');
-    game.tell(`Press Catch when the ball is inside the ring.`);
+    game.board('<button type="button" class="btn big" id="catch">' + game.line('catchButton', 'Catch!') + '</button>');
+    game.tell(game.line('catch', 'Tap when the ball is inside the ring.'));
     const scene = game.scene();
     const ball = document.createElement('div');
     ball.className = 'ball';
     const ring = document.createElement('div');
     ring.className = 'ring';
+    ring.style.setProperty('--size', `${64 + level.window * 220}px`); // an easier catch gets a bigger ring
     scene.append(ring, ball);
-    // The ball flies in from the right, over the top, and down to the ring.
-    const at = p => ({ x: 104 - p * 50, y: 62 - Math.sin(Math.min(1, p) * Math.PI * 0.82) * 44 });
-    const GOAL = 0.8;
-    const goal = at(GOAL);
-    ring.style.cssText = `left:${goal.x}%;top:${goal.y}%`;
+    const GOAL = 0.8; // how far through its flight the ball meets the ring
     const half = level.window / 2;
+    let goal = { x: 54, y: 34 }, from = 104;
+
+    function moveRing() {
+      const old = goal;
+      do goal = { x: 22 + Math.random() * 56, y: 26 + Math.random() * 40 };
+      while (Math.hypot(goal.x - old.x, goal.y - old.y) < 22);
+      from = goal.x > 50 ? -4 : 104; // thrown from the far side, so there is always time to watch it
+      ring.style.left = `${goal.x}%`;
+      ring.style.top = `${goal.y}%`;
+    }
+    // Up and over from one side, down through the ring, and on to the floor
+    function at(p) {
+      const u = p / GOAL - 1;
+      const q = 1 + u * (0.35 + 0.65 * Math.min(1, Math.abs(u) / 0.4)); // hangs in the air near the ring
+      return { x: from + (goal.x - from) * q, y: 60 + (goal.y - 60) * Math.min(1, q) - Math.sin(q * Math.PI) * Math.min(26, goal.y - 12) };
+    }
 
     function launch() {
       t = 0;
@@ -199,17 +213,18 @@ const Activities = (() => {
       ring.classList.remove('now');
       ball.hidden = true;
       if (hit) { caught++; Sound.play('good'); game.act('jump'); } else Sound.play('miss');
-      game.tell(`${hit ? pick(['Great catch!', 'Got it!', 'Wow, what a catch!']) : pick(['So close! It bounced away.', 'Oops, it rolled under the bed.'])} ${caught} of ${level.throws}`);
+      game.tell(`${hit ? game.line('caught', ['Great catch!', 'Got it!', 'Wow, what a catch!']) : game.line('missed', ['So close! It bounced away.', 'Oops, it rolled under the bed.'])} ${caught} of ${level.throws}`);
+      if (round < level.throws) game.later(moveRing, 600);
       game.later(() => {
         if (round < level.throws) launch();
         else done(caught === level.throws ? 3 : caught >= level.throws / 2 ? 2 : 1);
-      }, 1300);
+      }, 1600);
     }
-    const grab = () => { if (flying && t > 0.25) settle(Math.abs(t - GOAL) <= half); };
-    find('#catch').addEventListener('pointerdown', e => { e.preventDefault(); grab(); });
-    ball.addEventListener('pointerdown', grab); // tapping the ball itself works too
-    ring.addEventListener('pointerdown', grab);
+    // Taps just after a throw are left alone, so an eager one does not waste it.
+    const grab = () => { if (flying && t > 0.4) settle(Math.abs(t - GOAL) <= half); };
+    game.onTap(grab);
     game.onKey(k => { if (k === ' ' || k === 'Enter') grab(); });
+    moveRing();
     game.later(launch, 1800);
   }
 
@@ -252,16 +267,16 @@ const Activities = (() => {
       listening = true;
       length++;
       if (length <= level.to) {
-        game.tell(`Lovely! ${game.name(pet)} is getting sleepy.`);
+        game.tell(game.line('sleepy', 'Lovely! NAME is getting sleepy.'));
         game.later(sing, 1000);
         return;
       }
-      game.tell(`Shhh. ${game.name(pet)} is asleep.`);
+      game.tell(game.line('asleep', 'Shhh. NAME is asleep.'));
       game.petBox().classList.add('asleep');
       game.scene().classList.add('night');
       game.later(() => done(misses === 0 ? 3 : misses <= 2 ? 2 : 1), 2600);
     });
-    game.tell(`Listen to the lullaby, then play it back.`);
+    game.tell(game.line('lullaby', 'Listen to the lullaby, then play it back.'));
     game.later(sing, 900);
   }
 
