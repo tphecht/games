@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a5be0">
+<title>Unicorn Adventure</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6l13 29 32 4-24 22 7 32-28-16-28 16 7-32L5 39l32-4z' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Unicorn Adventure"></svg>
+<div id="point" hidden><i></i></div>
+<header>
+  <a id="home" class="btn" href="../" aria-label="Back to Freya's games"><svg viewBox="0 0 48 48"><path d="M24 7L5 24h6v16h10V29h6v11h10V24h6z"/></svg></a>
+  <p id="caption" aria-live="polite"></p>
+  <div id="stars" aria-label="Magic stars" hidden></div>
+  <button id="again" class="btn" aria-label="Say it again" hidden><svg viewBox="0 0 48 48"><path d="M6 18v12h8l11 9V9L14 18z"/><path d="M31 17q6 7 0 14M36 11q12 13 0 26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  <button id="music" class="btn" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 48 48"><path d="M18 9l22-4v27a7 6 0 1 1-5-6V15l-12 2v19a7 6 0 1 1-5-6z"/><path class="off" d="M7 7l34 34" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+</header>
+<div id="bag" aria-label="Things you are carrying" hidden></div>
+<noscript>This game needs JavaScript turned on.</noscript>
+<script src="../../shared/progress.js"></script>
+<script src="lines.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
