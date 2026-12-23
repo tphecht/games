@@ -337,7 +337,7 @@ The full moon stands exactly over the Starwell. The egg is shaking. The cracks a
 
 *It's time,* says the voice, and it is frightened. *It's time, it's time. What do I do? {name}? What do I do?*
 
-Vesper looks at you. {peace?Four armies look at you.} {cat?{four?Four|Three} looks at you.} Whatever happens to the world next, it is going to begin right here, with what you say.
+Vesper looks at you. {peace?Four armies look at you.} {cat?Even the cat has stopped washing to look at you.} Whatever happens to the world next, it is going to begin right here, with what you say.
 * "All of you! Every flight! Give her your fire!" -> end_sun | need: peace | lock: All four flights would have to be here | pic: e_sun
 * "Vesper and I will share our fire. It will have to be enough." -> end_winter | pic: e_winter
 * "Take mine, Aurel. All of it. I'm not afraid." -> end_heart | need: bold>3 | lock: You need to be bolder | pic: e_heart
