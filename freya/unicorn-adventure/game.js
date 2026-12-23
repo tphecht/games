@@ -228,8 +228,8 @@
   scenes.menu = () => {
     const W = 240, H = 186, next = me.chapter || 1;
     const card = n => {
-      const x = 142 + (n - 1) % 5 * 276, y = n > 5 ? 690 : 330;
-      return hot(`ch${n}`, `Chapter ${n}: ${TITLES[n]}`, x, y, 1, `${n === next ? `<rect class="glow" x="${-W / 2 - 22}" y="${-H / 2 - 22}" width="${W + 44}" height="${H + 104}" rx="38" fill="#ffd24a"/>` : ''}
+      const x = 158 + (n - 1) % 5 * 274, y = n > 5 ? 690 : 330;
+      return hot(`ch${n}`, `Chapter ${n}: ${TITLES[n]}`, x, y, 1, `${n === next ? `<rect class="glow" x="${-W / 2 - 22}" y="${-H / 2 - 22}" width="${W + 44}" height="${H + 104}" rx="38" fill="#ffe94a"/>` : ''}
         ${body(`<rect x="${-W / 2 - 10}" y="${-H / 2 - 10}" width="${W + 20}" height="${H + 80}" rx="28" fill="#fff"/><svg x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" viewBox="0 0 300 225" preserveAspectRatio="xMidYMid slice">${A.covers[n]()}</svg>
         <text y="${H / 2 + 43}" text-anchor="middle" font-size="25" fill="#4b3192">${TITLES[n]}</text>
         <circle cx="${-W / 2 + 14}" cy="${-H / 2 + 12}" r="33" fill="#ff5b9d" stroke="#fff" stroke-width="7"/><text x="${-W / 2 + 14}" y="${-H / 2 + 25}" text-anchor="middle" font-size="37" fill="#fff">${n}</text>
@@ -237,8 +237,8 @@
     };
     return {
       ownLuna: true,
-      art: A.sky('title') + A.cloud(200, 60, 1.2, .3) + A.cloud(1300, 500, 1.4, .3) + A.ground(860, '#8fdc86', '#5dbb6b') + upTo(LAST).map(card).join('') +
-        hot('looks', 'Change your princess and unicorn', 1492, 505, 88, body(`<circle cy="6" r="84" fill="#5a35b0"/><circle r="84" fill="#ffc3dc" stroke="#fff" stroke-width="9"/><svg x="-76" y="-76" width="152" height="152" viewBox="-76 -76 152 152"><g transform="translate(-26 214) scale(.92)">${A.princess(me.princess)}</g><g transform="translate(-52 212) scale(.62)">${A.unicorn(me.unicorn, true)}</g></svg>`)),
+      art: A.sky('title') + A.cloud(200, 60, 1.2, .3) + A.cloud(1300, 500, 1.4, .3) + A.ground(790, '#8fdc86', '#5dbb6b') + upTo(LAST).map(card).join('') +
+        hot('looks', 'Change your princess and unicorn', 1498, 505, 88, body(`<circle cy="6" r="84" fill="#5a35b0"/><circle r="84" fill="#ffc3dc" stroke="#fff" stroke-width="9"/><clipPath id="round"><circle r="78"/></clipPath><g clip-path="url(#round)"><g transform="translate(-26 214) scale(.92)">${A.princess(me.princess)}</g><g transform="translate(-52 212) scale(.62)">${A.unicorn(me.unicorn, true)}</g></g>`)),
       start: () => ask('menu'),
       hint: () => ({ say: ['menu'], show: () => inner(`ch${next}`) }),
       tap: id => {
