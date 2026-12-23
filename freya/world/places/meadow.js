@@ -108,7 +108,8 @@ const p = {
   fixtures: [balloon(205, 940), sky(860, 150), rainCloud, stable, appleTree, hive, swingTree, owlHole, swing('swing', 1420, 412, 330, '#ff6fae', 782), trampoline('trampoline', 1580, 900, '#ff8b3d'), canopy, pond, house, campfire, log('log', 660), plot(1, 2360), plot(2, 2470), plot(3, 2650), plot(4, 2760), veg('carrots', 2420, 'carrot', many(3, i => L(`M${-22 + i * 22}-6l-6-22m6 22v-28m0 28l7-22`, '#5fbf58', 5))), veg('pumpkins', 2560, 'pumpkin', G('scale(.5)', L('M-60-10Q0-70 60-10', '#5fa84a', 10) + O(-30, -20, 22, '#ff9f45') + O(28, -18, 18, '#ff9f45'))), playSlide],
   stuff: [['marshmallow', '0', 640, 968], ['marshmallow', '0', 960, 968], ['carrot', '', 520, 900], ['wagon', '6', 380, 965], ['wateringcan', '', 2330, 975], ['seeds', '0', 2690, 970], ['seeds', '3', 2740, 975], ['seeds', '1', 2640, 975], ['fishingrod', '', 1780, 965], ['ball', '1', 1330, 960], ['book', '1', 470, 582], ['lantern', '', 640, 582], ['strawhat', '0', 560, 582],
     ['tray', '', 1080, 975], ['pizza', '', 1050, 962], ['watermelon', '', 1110, 962], ['balloon', '4', 1240, 230], ['balloon', '0', 2000, 230], ['egg', '', 1174, 620], ['skateboard', '2', 1720, 970], ['cupcake', '1', 2560, 806], ['teapot', '', 2600, 806], ['shovel', '3', 2860, 975], ['parasol', '0', 1180, 965], ['drum', '4', 560, 975], ['flowercrown', '', 2990, 965]],
-  folk: [['p', '26224210', 0, 0, 'log'], ['gir', '0', 1700, 900], ['uni', '1', 470, 900], ['bunny', '', 2530, 806], ['puppy', '', 1240, 940], ['p', '14385111', 2960, 940], ['owl', '', 1174, 620], ['frog', '', 2212, 885, 'pond']],
+  folk: [['p', '26224210', 0, 0, 'log'], ['gir', '0', 1700, 900], ['bunny', '', 2530, 806], ['puppy', '', 1240, 940], ['owl', '', 1174, 620]],
+  waiting: [['uni', '1', 470, 900], ['p', '14385111', 2960, 940], ['frog', '', 2212, 885, 'pond']],
 };
 rainCloud.bowNow = () => rainCloud.bow > 0 ? Math.min(1, rainCloud.bow / 3) : 0;
 const twinkle = stars(p);

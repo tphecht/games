@@ -87,5 +87,6 @@ export default {
   fixtures: [balloon(205, 945), windowPane('window', 570, 420, 130, 190, '#ff9fc9'), iceCream, cakeMaker, till, shelf('jars1', 1690, 360, 220, '#ff9fc9'), shelf('jars2', 1690, 500, 220, '#ff9fc9'), belt, shelf('sweets', 2060, 420, 330, '#ff9fc9'), capsules, popcorn, jukebox, table('table', 1390, 965, 250, 104, '#ff9fc9'), table('table2', 930, 970, 230, 100, '#8fe3da')],
   stuff: [['lollipop', '0', 1610, 362], ['lollipop', '2', 1660, 362], ['lollipop', '4', 1710, 362], ['lollipop', '5', 1760, 362], ['heartcookie', '0', 1620, 502], ['heartcookie', '3', 1680, 502], ['cookie', '', 1735, 502], ['cookie', '', 1775, 502], ['cupcake', '0', 1930, 422], ['cupcake', '1', 1985, 422], ['cupcake', '3', 2040, 422], ['pie', '0', 2110, 422], ['cake', '24', 2185, 422],
     ['donut', '0', 1370, 744], ['popsicle', '1', 1670, 744], ['cone', '03', 860, 750], ['plate', '1', 1340, 867], ['plate', '3', 1440, 867], ['smoothie', '5', 900, 876], ['smoothie', '2', 965, 876], ['stool', '0', 1240, 975], ['stool', '2', 1560, 978], ['stool', '4', 790, 975], ['coin', '', 1790, 960], ['coin', '', 1840, 975], ['chefhat', '', 1590, 744], ['balloon', '6', 1880, 300], ['teddy', '3', 2700, 975]],
-  folk: [['p', '05b05201', 580, 950], ['p', '25a92111', 1655, 950], ['bear', '', 2260, 950], ['p', '6a666060', 2060, 960], ['penguin', '', 2500, 950]],
+  folk: [['p', '25a92111', 1655, 950], ['bear', '', 2260, 950]],
+  waiting: [['p', '05b05201', 580, 950], ['p', '6a666060', 2060, 960], ['penguin', '', 2500, 950]],
 };

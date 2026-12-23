@@ -8,7 +8,7 @@ export function wake() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    out = ctx.createGain(); out.gain.value = on ? .9 : 0;
+    out = ctx.createGain(); out.gain.value = on ? hush ? .3 : .9 : 0;
     const press = ctx.createDynamicsCompressor();
     out.connect(press).connect(ctx.destination);
     musicOut = ctx.createGain(); musicOut.gain.value = musicOn ? .5 : 0; musicOut.connect(out);
@@ -41,7 +41,7 @@ const often = (name, gap) => { const t = performance.now(); if (t - (last[name] 
 
 // A short burst of happy nonsense. pitch is a note number: high for babies, low for kings.
 function talk(pitch = 67, len = 4) {
-  if (!ctx || ctx.state !== 'running' || often('talk', 180)) return;
+  if (!ctx || ctx.state !== 'running' || hush || often('talk', 180)) return;
   const VOWELS = [[800, 1200], [400, 2200], [500, 900], [350, 700], [600, 1800]];
   for (let i = 0; i < len; i++) {
     const t = now() + i * r(.12, .15), o = ctx.createOscillator(), g = ctx.createGain(), [a, b] = VOWELS[Math.floor(r(0, 5))], n = pitch + r(-2, 4) + (i === len - 1 ? 3 : 0), k = 2 ** ((pitch - 60) / 40);
@@ -86,7 +86,7 @@ const PARTS = {
   maraca: (k, c, i) => (hiss(0, .05, i % 2 ? .14 : .08, 6500, 6000, 1.5), i % 4 === 0),
   piano: (k, c, i) => (note(k + c[[0, 1, 2, 1][i % 4] % c.length], 0, .7, .1, 'triangle'), i % 4 === 0 && note(k - 12 + c[0], 0, 1, .1, 'triangle'), i % 2 === 0),
   xylophone: (k, c, i) => (sound.xylo(k + 12 + c[[0, 2, 1, 2, 0, 1, 2, 1][i % 8] % c.length]), i % 2 === 0),
-  sing: (k, c, i) => i % 2 === 0 && (vowel(k + c[(i * 3 >> 1) % c.length], .42), true),
+  sing: (k, c, i) => i % 2 === 0 && !hush && (vowel(k + c[(i * 3 >> 1) % c.length], .42), true),
 };
 const played = {};
 sound.band = (kind, i) => {
@@ -129,5 +129,7 @@ export const setTune = name => { if (tune !== name) { tune = name; beat = 0; see
 export const setDancing = yes => { if (dancing !== yes) { dancing = yes; beat = 0; level(); } };
 export const setMusic = yes => { musicOn = yes; level(); };
 export const setSound = yes => { on = yes; if (ctx) out.gain.setTargetAtTime(yes ? .9 : 0, now(), .03); };
-export const quieter = yes => { if (ctx) musicOut.gain.setTargetAtTime(yes ? .12 : musicOn || dancing ? .5 : 0, now(), .15); };
+// While the narrator speaks everything else is soft, and the friends don't chatter
+let hush = false;
+export const quieter = yes => { hush = yes; if (ctx) out.gain.setTargetAtTime(on ? yes ? .3 : .9 : 0, now(), .12); };
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });

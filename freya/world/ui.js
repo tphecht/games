@@ -10,23 +10,33 @@ import { sound, wake, setMusic, quieter } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
-let town, bagBtn, tray;
+let town, bagBtn, friendsBtn, tray, showing = 'bag';
 const CHECK = '<svg viewBox="0 0 48 48"><path d="M9 25l11 11 20-24"/></svg>', CROSS = '<svg viewBox="0 0 48 48"><path d="M12 12l24 24M36 12L12 36"/></svg>', CLOSE = `<button class="btn close" aria-label="Close"><svg viewBox="0 0 48 48"><path d="M12 12l24 24M36 12L12 36" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></button>`;
 
 // ---------- the narrator ----------
 const synth = window.speechSynthesis;
-let turn = 0;
-export async function say(id) {
+let turn = 0, quietAt = 0, talking = false;
+const pause = seconds => new Promise(done => setTimeout(done, seconds * 1000));
+// Only ever one line at a time: a new one stops the one before it. Give it a moment when a fanfare comes first.
+export async function say(id, wait = 0) {
   const text = window.WORLD_LINES[id], mine = ++turn;
-  synth?.cancel();
-  quieter(true);
-  if (await Clips.play([`audio/${id}.mp3`]) === 'failed' && mine === turn && synth) {
-    const voices = synth.getVoices().filter(v => /^en/i.test(v.lang)), u = new SpeechSynthesisUtterance(text);
-    u.voice = voices.find(v => /samantha|google us english|natural|ava/i.test(v.name)) || voices[0] || null; u.lang = 'en-US'; u.rate = .9; u.pitch = 1.1;
-    synth.speak(u);
-  }
-  if (mine === turn) setTimeout(() => mine === turn && quieter(false), 400);
+  synth?.cancel(); Clips.stop();
+  talking = true; quieter(true);
+  if (wait) { await pause(wait); if (mine !== turn) return; }
+  if (await Clips.play([`audio/${id}.mp3`]) === 'failed' && mine === turn && synth) await aloud(text);
+  if (mine !== turn) return;
+  talking = false; quietAt = performance.now();
+  quieter(false);
 }
+// The device's own voice, for a line that has no recording
+const aloud = text => new Promise(done => {
+  const voices = synth.getVoices().filter(v => /^en/i.test(v.lang)), u = new SpeechSynthesisUtterance(text);
+  u.voice = voices.find(v => /samantha|google us english|natural|ava/i.test(v.name)) || voices[0] || null; u.lang = 'en-US'; u.rate = .9; u.pitch = 1.1;
+  u.onend = u.onerror = done; setTimeout(done, 1500 + text.length * 110);
+  synth.speak(u);
+});
+// Has the narrator been silent for a while, with nothing open and nobody in the air?
+export const calm = seconds => !talking && performance.now() - quietAt > seconds * 1000 && !isOpen() && tray.hidden && !W.all.some(o => o.drag);
 
 // ---------- little portraits ----------
 async function portrait(o, canvas, zoom) {
@@ -51,7 +61,7 @@ const isWide = o => o.k === 'uni' || o.k === 'gir';
 
 // ---------- the bag: things to carry between places, and every friend who is somewhere else ----------
 export const overBag = p => {
-  const r = bagBtn.getBoundingClientRect(), x = p[0] / W.dpr, y = p[1] / W.dpr, on = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) < r.width * .8 || (!tray.hidden && y > tray.getBoundingClientRect().top + 10);
+  const x = p[0] / W.dpr, y = p[1] / W.dpr, on = [bagBtn, friendsBtn].some(b => { const r = b.getBoundingClientRect(); return Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) < r.width * .75; }) || (!tray.hidden && y > tray.getBoundingClientRect().top + 10);
   bagBtn.classList.toggle('over', on);
   return on;
 };
@@ -62,19 +72,27 @@ export function stow(o) {
   sound.puff(); sound.sparkle(); changed();
   if (!tray.hidden) fillTray();
 }
-export function toggleBag(open = tray.hidden) {
-  tray.hidden = !open;
-  bagBtn.setAttribute('aria-expanded', open);
-  if (open) { fillTray(); sound.open(); if (!W.told) { W.told = true; say('bag'); } } else sound.close();
+// One tray, two buttons: the friends button puts friends first, the bag puts things first
+export function toggleBag(open = tray.hidden, first = showing) {
+  if (!tray.hidden && open === false && first !== showing) open = true;
+  tray.hidden = !open; showing = first;
+  bagBtn.setAttribute('aria-expanded', open && first === 'bag'); friendsBtn.setAttribute('aria-expanded', open && first === 'friends');
+  if (!open) return sound.close();
+  tray.scrollLeft = 0; fillTray(); sound.open();
+  if (!told.has(first)) { told.add(first); say(first, .25); }
 }
+const told = new Set();
+// Friends nobody has fetched yet come first, starting with the ones who belong here
+const rank = o => place(o) ? 2 : W.place.waiting.some(q => q[0] === o.k && q[1] === o.v) ? 0 : 1;
 function fillTray() {
-  const x = tray.scrollLeft, friends = W.all.filter(o => isBeing(o) && place(o) !== W.place), things = W.all.filter(o => !isBeing(o) && !o.at && !o.place);
+  const x = tray.scrollLeft, friends = W.all.filter(o => isBeing(o) && place(o) !== W.place).sort((a, b) => rank(a) - rank(b)), things = W.all.filter(o => !isBeing(o) && !o.at && !o.place);
   const plus = el('<button class="new" aria-label="Make a new friend"><svg viewBox="0 0 48 48"><path d="M19 6h10v13h13v10H29v13H19V29H6V19h13z"/></svg></button>');
   plus.addEventListener('click', () => openMaker());
   tray.replaceChildren(plus);
   const things2 = things.map(o => { const b = el('<button></button>'), img = new Image(); img.src = picture(pictureOf(o).svg); img.alt = o.k; b.append(img); return pull(b, o); });
   const friends2 = friends.map(o => { const b = el('<button aria-label="Friend"></button>'), c = document.createElement('canvas'); c.width = 208; c.height = 244; b.append(c); portrait(o, c); return pull(b, o); });
-  tray.append(...things2, ...(things2.length ? [el('<i class="rule"></i>')] : []), ...friends2);
+  const [one, two] = showing === 'friends' ? [friends2, things2] : [things2, friends2];
+  tray.append(...one, ...(one.length && two.length ? [el('<i class="rule"></i>')] : []), ...two);
   tray.scrollLeft = x;
 }
 // Dragging up out of the tray picks something up. Sideways scrolls. A plain tap drops it into the scene.
@@ -169,7 +187,7 @@ export function openMaker(o, done) {
   yes.addEventListener('click', () => {
     shut();
     let p = o;
-    if (o) redress(o, People.write(who)); else { p = make('p', People.write(who), W.cam + W.viewW / 2, 330); release(p, 0, 0); say('hello'); }
+    if (o) redress(o, People.write(who)); else { p = make('p', People.write(who), W.cam + W.viewW / 2, 330); release(p, 0, 0); say('hello', .9); }
     p.cheer = 1.6; feel(p, 'star', 2.5); burst('confetti', ...(o ? spotOf(p) : [p.x, p.y - 100]), 30); sound.tada(); changed(); done?.(p);
   });
   foot.append(no, dice, yes);
@@ -209,8 +227,10 @@ function askTidy() {
   box.replaceChildren(card); box.hidden = false; letGo(); say('tidy');
 }
 export function setup(parts) {
-  town = parts; bagBtn = $('bag-btn'); tray = $('tray');
-  bagBtn.addEventListener('click', () => { wake(); toggleBag(); });
+  town = parts; bagBtn = $('bag-btn'); friendsBtn = $('friends-btn');
+  friendsBtn.addEventListener('click', () => { wake(); toggleBag(tray.hidden, 'friends'); });
+  tray = $('tray');
+  bagBtn.addEventListener('click', () => { wake(); toggleBag(tray.hidden, 'bag'); });
   $('map-btn').addEventListener('click', () => { wake(); openMap(); });
   $('tidy-btn').addEventListener('click', askTidy);
   const music = $('music-btn');
@@ -219,7 +239,6 @@ export function setup(parts) {
     wake(); Clips.unlock();
     $('title').hidden = true; $('bar').hidden = false;
     W.started = true; setMusic(W.music); music.setAttribute('aria-pressed', W.music);
-    sound.tada(); say('welcome');
-    town.present();
+    sound.tada(); say('welcome', 1);
   });
 }
