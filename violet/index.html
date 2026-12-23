@@ -56,7 +56,8 @@
 {
   const beast = (art, width) => `<div class="beast" style="width:${width}%">${art}</div>`;
   const pictures = {
-    spelling: placeArt('mountain', { key: 'card' }) + beast(dragonArt('violet'), 66),
+    // The far mountains lose their snow here, because a cap behind the dragon's jaw looks like fangs.
+    spelling: placeArt('mountain', { key: 'card', box: '45 0 640 400' }).replaceAll('#8896ba', '#39436b') + beast(dragonArt('violet'), 56),
     pets: roomArt('hollow') + beast(catArt('gray'), 40) + beast(dragonArt('teal', 0), 44),
   };
   for (const pic of document.querySelectorAll('.pic[data-game]')) {

@@ -30,6 +30,7 @@
 .violet .home{border:2px solid var(--edge);border-radius:10px;background:#101b1a;color:var(--bone);box-shadow:none}
 .violet .game,.violet .secret{border:2px solid var(--edge);border-radius:10px;background:linear-gradient(#f6ebd3,#e6d3aa);color:var(--ink);box-shadow:0 12px 34px #000a}
 .violet .game .pic{gap:0;isolation:isolate;padding:0 4% 3%;border-bottom:2px solid var(--edge)}
+.violet .pic[data-game=spelling]{justify-content:flex-start;padding-left:1%}
 .violet .game .info{background:none}
 .violet .game h2{font-family:Almendra,Georgia,serif;font-weight:700}
 .violet .game p,.violet .secret .note{color:#4d3b2a}
