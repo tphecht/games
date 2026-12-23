@@ -17,10 +17,18 @@
   const synth = window.speechSynthesis;
   const LIKED = [/(ava|samantha|allison|susan|zoe|joelle).*(enhanced|premium)/i, /(aria|jenny|ana|michelle).*natural/i, /google us english/i, /^samantha/i, /^ava/i, /natural/i];
   let spoken, timer;
-  function say(text) {
+  function hush() {
     clearTimeout(timer);
-    if (!synth || !Sound.on) return;
-    synth.cancel();
+    Clips.stop();
+    if (synth) synth.cancel();
+  }
+  // Plays the recording. The device's own voice steps in if it can't be played.
+  async function say(text) {
+    hush();
+    if (Sound.on && await Clips.play([`audio/${DrawingLines.file(text)}.mp3`]) === 'failed' && Sound.on) deviceSay(text);
+  }
+  function deviceSay(text) {
+    if (!synth) return;
     const voices = synth.getVoices().filter(v => /^en/i.test(v.lang));
     spoken = new SpeechSynthesisUtterance(text); // kept, so Safari does not drop it half way
     const voice = LIKED.map(re => voices.find(v => re.test(v.name))).find(Boolean) || voices.find(v => /en[-_]US/i.test(v.lang)) || voices[0];
@@ -51,7 +59,7 @@
     const sound = button('tool', 'Sound', Sound.on ? ICONS.loud : ICONS.quiet, () => {
       Sound.on = !Sound.on;
       sound.innerHTML = Sound.on ? ICONS.loud : ICONS.quiet;
-      if (Sound.on) Sound.play('good');
+      if (Sound.on) Sound.play('good'); else hush();
     });
     top.append(sound);
     return top;
@@ -67,7 +75,7 @@
 
     const fill = list => {
       const plus = button('card new', 'New drawing', `<span>${ICONS.plus}</span>`, () => {
-        if (list.length >= Drawings.MAX) return say('Your album is full! Tap a drawing you don’t need, and throw it away.');
+        if (list.length >= Drawings.MAX) return say(LINES.full);
         Sound.play('pop');
         choosePage();
       });
@@ -80,7 +88,7 @@
       if (!GameProgress.getWord('freya') && list.length) note.innerHTML = 'To open these on another device too, set a secret word on <a href="../">Freya’s page</a>.';
     };
     fill(drawings);
-    if (!fresh) say(drawings.length ? 'These are your drawings! Tap the plus to make a new one.' : 'Tap the plus to make a drawing!');
+    if (!fresh) say(drawings.length ? LINES.album : LINES.first);
 
     const online = await Drawings.sync();
     if (!on(grid)) return;
@@ -100,20 +108,20 @@
         const image = await Drawings.image(d.id);
         if (!on(view)) return;
         if (image) draw(d, image);
-        else { say('I can’t get this drawing right now. Try again a little later!'); Sound.play('miss'); }
+        else { say(LINES.noDrawing); Sound.play('miss'); }
       }),
       button('choice', 'Throw away', `${ICONS.trash}<b>Trash</b>`, () => {
         Sound.play('pop');
-        say('Throw this drawing away? Tap the trash to throw it away, or the heart to keep it.');
+        say(LINES.throwAway);
         choices.replaceChildren(
-          button('choice go', 'Keep it', `${ICONS.keep}<b>Keep</b>`, () => { Sound.play('good'); say('Yay! We’ll keep it.'); main(); }),
+          button('choice go', 'Keep it', `${ICONS.keep}<b>Keep</b>`, () => { Sound.play('good'); say(LINES.kept); main(); }),
           button('choice bin', 'Yes, throw it away', `${ICONS.trash}<b>Trash</b>`, async () => { Sound.play('munch'); await Drawings.remove(d.id); album(); })
         );
       })
     );
     main();
     show('look', bar('My Drawings', back), view);
-    say('Do you want to draw some more?');
+    say(LINES.more);
   }
 
   // ---------- Picking a page ----------
@@ -125,7 +133,7 @@
       draw({ id: Drawings.newId(), made: Date.now(), page: page.id });
     })));
     show('pages', bar('Pick a page', back), grid);
-    say('Pick a page!');
+    say(LINES.page);
   }
 
   // ---------- Saving ----------
@@ -165,7 +173,7 @@
     });
   }
   const send = () => { clearTimeout(sendSoon); return save().then(() => Drawings.push()); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Paint.lift(); if (open) send(); if (synth) synth.cancel(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Paint.lift(); if (open) send(); hush(); } });
   addEventListener('pagehide', () => { if (open) send(); });
 
   // ---------- Drawing ----------
@@ -178,7 +186,7 @@
       page.id === 'blank' ? null : loadImage(pageUrl(page.id)).catch(() => undefined),
       painted ? loadImage(painted) : null
     ]);
-    if (lines === undefined) return say('I can’t get that page right now. Try plain paper!');
+    if (lines === undefined) return say(LINES.noPage);
 
     const view = el(`<section class="easel">
       <div class="tools"></div><div class="stage"><div class="paper"><p class="idea" aria-live="polite"></p></div></div><div class="side"></div><div class="tray"></div>
@@ -249,7 +257,7 @@
       clearTimeout(sendSoon);
       if (!saved) {
         done.disabled = false;
-        idea.textContent = 'This device is out of room, so the drawing isn’t saved. Ask a grown-up for help.';
+        idea.textContent = LINES.noRoom;
         idea.classList.remove('gone');
         return say(idea.textContent);
       }
@@ -258,7 +266,7 @@
       const mine = await Drawings.list();
       if (mine.some(d => d.id === id)) {
         Sound.play('win');
-        say(pick(['Beautiful! It’s in your album.', 'Wow, I love it! It’s in your album.', 'What a great drawing! It’s in your album.']));
+        say(pick(PRAISE));
         GameProgress.save('freya', 'drawing', { drawings: mine.length }); // so her secret word is known to have something saved
       }
       Drawings.push();
@@ -275,6 +283,7 @@
     ${crayon(655, 850, -14, '#ff4fa0', .8)}${crayon(940, 850, 12, '#2f9be0', .8)}
     <text x="800" y="200" text-anchor="middle" font-size="140" fill="#fff" stroke="#5a35b0" stroke-width="24" paint-order="stroke" stroke-linejoin="round">Magic Crayons</text>
     <g transform="translate(800 560)"><g class="go"><circle cy="8" r="112" fill="#c9307c"/><circle r="112" fill="#ff5b9d" stroke="#fff" stroke-width="12"/><path d="M-30-52Q-34-58-26-56L56-6Q62 0 56 6L-26 56Q-34 58-30 52Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/></g></g></svg>`, () => {
+    Clips.unlock();
     if (synth) synth.speak(new SpeechSynthesisUtterance(' ')); // lets iPads speak from here on
     Sound.play('good');
     album();
