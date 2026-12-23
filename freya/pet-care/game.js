@@ -65,10 +65,11 @@
       icons: true,
       countCoins: true,
       levels: {
-        feed: { rounds: [{ scoops: [1], pieces: [2, 4] }, { scoops: [1], pieces: [4, 7] }], showTotal: true, showWant: true, countAloud: true },
-        wash: { spots: 5, bubbles: 10, speed: 8.5 },
-        play: { throws: 4, seconds: 2.6, window: .38 },
-        bed: { from: 2, to: 3 },
+        // Lists hold different versions, and each visit gets the next one.
+        feed: [{ rounds: [{ scoops: [1], pieces: [2, 4] }, { scoops: [1], pieces: [4, 7] }], showTotal: true, showWant: true, countAloud: true }, { game: 'recipe', lengths: [2, 3, 4], foods: 3 }],
+        wash: [{ spots: 5, bubbles: 10, speed: 8.5 }, { game: 'sort', things: 5 }],
+        play: [{ throws: 4, seconds: 2.6, window: .38 }, { game: 'leap', logs: 6, seconds: 3.4 }, { game: 'cups', rounds: [1, 2, 3], pace: 850 }, { game: 'pairs', pairs: 3 }],
+        bed: [{ from: 2, to: 3 }, { game: 'stars', rounds: 1, by: [1], countAloud: true }],
         tricks: { mode: 'arrows', lengths: [2, 3, 3] }
       }
     });

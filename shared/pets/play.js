@@ -9,6 +9,8 @@ const Activities = (() => {
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const find = sel => document.querySelector(sel);
 
+  const MUD = [[36, 30], [58, 24], [50, 54], [38, 74], [60, 72], [48, 40], [66, 50], [30, 52]]; // percents of the pet
+
   function replay(el, cls) {
     el.classList.remove(cls);
     void el.offsetWidth;
@@ -87,7 +89,7 @@ const Activities = (() => {
     const box = game.petBox();
     const scene = game.scene();
     const spots = [];
-    const PLACES = game.kind(pet).mud || [[36, 30], [58, 24], [50, 54], [38, 74], [60, 72], [48, 40], [66, 50], [30, 52]];
+    const PLACES = game.kind(pet).mud || MUD;
     for (const [x, y] of PLACES.slice(0, level.spots)) {
       const el = document.createElement('i');
       el.className = 'mud';
@@ -291,7 +293,8 @@ const Activities = (() => {
   };
 
   // level: { mode: 'type' } types the command (needs keyboard.js on the page)
-  //        { mode: 'arrows', lengths: [2, 3, 4] } copies a row of arrows
+  //        { mode: 'arrows', lengths: [2, 3, 4], hide } copies a row of arrows. With hide, they are
+  //        covered after that many milliseconds an arrow, to be copied from memory.
   function tricks(game, pet, level, done) {
     const fresh = Object.keys(TRICKS).filter(t => !pet.tricks.includes(t));
     const id = fresh[0] || pick(Object.keys(TRICKS));
@@ -349,17 +352,24 @@ const Activities = (() => {
       const ARROWS = [['Left', 180], ['Up', 270], ['Down', 90], ['Right', 0]];
       const arrow = d => `<svg viewBox="0 0 60 60" aria-hidden="true"><path transform="rotate(${ARROWS[d][1]} 30 30)" d="M8 22 H30 V8 L54 30 L30 52 V38 H8Z"/></svg>`;
       game.board(`<div class="signals" id="signals"></div><div class="tool-row">${ARROWS.map((a, i) => `<button type="button" class="arrow a${i}" data-d="${i}" aria-label="${a[0]}">${arrow(i)}</button>`).join('')}</div>`);
-      let row = [], at = 0, busy = true;
-      const paint = () => { find('#signals').innerHTML = row.map((d, i) => `<span class="signal a${d} ${i < at ? 'ok' : i === at ? 'at' : ''}">${arrow(d)}</span>`).join(''); };
+      let row = [], at = 0, busy = true, covered = false, covers = 0;
+      const paint = () => { find('#signals').innerHTML = row.map((d, i) => `<span class="signal ${covered && i >= at ? 'covered' : `a${d}`} ${i < at ? 'ok' : i === at && !busy ? 'at' : ''}">${covered && i >= at ? '?' : arrow(d)}</span>`).join(''); };
+      const show = () => {
+        covered = false;
+        busy = !!level.hide;
+        paint();
+        if (!level.hide) return;
+        const mine = ++covers;
+        game.later(() => { if (mine === covers) { covered = true; busy = false; paint(); } }, level.hide * row.length);
+      };
       next = () => {
         row = Array.from({ length: level.lengths[round] }, () => Math.floor(Math.random() * 4));
         at = 0;
-        busy = false;
-        paint();
+        show();
       };
       const press = d => {
         if (busy) return;
-        if (d !== row[at]) { slips++; Sound.play('miss'); replay(find('#signals .at'), 'nope'); return; }
+        if (d !== row[at]) { slips++; Sound.play('miss'); replay(find('#signals .at'), 'nope'); if (level.hide) game.later(show, 350); return; }
         Sound.play('key');
         at++;
         paint();
@@ -367,10 +377,10 @@ const Activities = (() => {
       };
       find('.tool-row').onclick = e => { const b = e.target.closest('.arrow'); if (b) press(+b.dataset.d); };
       game.onKey(k => { const d = ARROWS.findIndex(a => `Arrow${a[0]}` === k); if (d >= 0) press(d); });
-      game.tell(`Teach ${game.name(pet)} to ${trick.name.toLowerCase()}. Copy the arrows.`);
+      game.tell(`Teach ${game.name(pet)} to ${trick.name.toLowerCase()}. ${level.hide ? 'Remember the arrows, then copy them.' : 'Copy the arrows.'}`);
     }
     next();
   }
 
-  return { feed, wash, play, bed, tricks, TRICKS };
+  return { feed, wash, play, bed, tricks, TRICKS, tools: { pick, find, replay, MUD } };
 })();

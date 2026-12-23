@@ -295,20 +295,30 @@ const PetGame = (() => {
 
   // ---------- Activities ----------
 
+  // A level can be a list of versions. Each visit gets the next one, starting anywhere.
+  const turns = {};
+  function version(id) {
+    const list = [].concat(cfg.levels[id]);
+    turns[id] = ((turns[id] ?? Math.floor(Math.random() * list.length)) + 1) % list.length;
+    return list[turns[id]];
+  }
+
   function start(id) {
-    const p = pet();
+    const p = pet(), level = version(id);
     screen('activity', careLabel(id), `<div class="main">${roomHTML(p)}</div><div class="board"><p class="line" id="tell" role="status"></p><div id="board"></div></div>`);
     document.body.dataset.activity = id;
     $('#pet').disabled = true;
-    Activities[id]({
+    (level.game ? PetGames[level.game] : Activities[id])({
       name, kind, act, tell, speak, label, line,
+      foods: cfg.kinds.map(k => k.food),
+      pictures: [...cfg.kinds.map(k => k.food), ...cfg.items.filter(i => !DECOR.includes(i.slot))].map(x => x.art),
       board: html => { $('#board').innerHTML = html; },
       scene: () => $('#scene'),
       petBox: () => $('#pet .pet'),
       later: (fn, ms) => timers.push(setTimeout(fn, ms)),
       onKey: fn => { keyHandler = fn; },
       onTap: fn => { tapHandler = fn; } // a tap anywhere below the top bar
-    }, p, cfg.levels[id], stars => finish(id, stars));
+    }, p, level, stars => finish(id, stars));
   }
 
   function finish(id, stars) {
