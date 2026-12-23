@@ -42,12 +42,13 @@ a:active .go{transform:translateY(4px)}
 .home:focus-visible{outline-color:#ffb938;outline-offset:3px}
 .home svg{width:42px}
 .games{flex:1;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:center;padding:12px max(16px,4vw) 40px}
-.game{width:min(560px,100%);border-radius:36px;overflow:hidden;background:#fff;color:#2a1259;text-align:center;border:8px solid #fff;box-shadow:0 12px 0 #0004}
+.game{flex:1 1 340px;max-width:560px;border-radius:36px;overflow:hidden;background:#fff;color:#2a1259;text-align:center;border:8px solid #fff;box-shadow:0 12px 0 #0004}
 .game:focus-visible{outline-color:#ffb938;outline-offset:4px}
 .game .pic{position:relative;height:clamp(200px,38vh,320px);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;gap:4%;padding:0 5% 10px}
 .game .pic img{height:88%;max-width:46%;object-fit:contain;object-position:bottom}
+.game .pic .bowl{height:44%;max-width:26%}
 .game .info{padding:20px 20px 30px;background:#fff}
-.game h2{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:900}
+.game h2{font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:900}
 .game p{margin:6px 0 18px;color:#4a3b66}
 .freya .game h2{color:#c2227c}
 .game.soon{cursor:default}
@@ -59,7 +60,7 @@ a:active .go{transform:translateY(4px)}
 
 /* Secret word box */
 [hidden]{display:none!important}
-.secret{width:min(400px,100%);padding:26px 24px 20px;border-radius:36px;background:#fff;color:#2a1259;text-align:center;box-shadow:0 12px 0 #0004}
+.secret{flex:0 1 340px;padding:26px 24px 20px;border-radius:36px;background:#fff;color:#2a1259;text-align:center;box-shadow:0 12px 0 #0004}
 .secret label{display:block;font-size:24px;line-height:1.2;font-weight:800}
 .secret b{font-size:26px;overflow-wrap:anywhere}
 .secret .row{display:flex;gap:10px;justify-content:center;margin-top:16px}
