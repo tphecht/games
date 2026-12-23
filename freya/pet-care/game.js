@@ -5,10 +5,25 @@
   document.body.insertAdjacentHTML('afterbegin', `<svg id="gradients" aria-hidden="true">${Art.defs}</svg>`);
 
   // ---------- Voice ----------
+  // Recorded lines, or the device's own voice for anything without a recording.
+  async function say(text) {
+    clearTimeout(timer);
+    if (synth) synth.cancel();
+    Clips.stop();
+    if (!Sound.on) return;
+    const files = PetLines.find(text);
+    if (!files || await Clips.play(files.map(f => `audio/${f}.mp3`)) === 'failed') read(text);
+  }
+  const hush = Sound.hush;
+  Sound.hush = () => { hush(); clearTimeout(timer); Clips.stop(); };
+  addEventListener('pagehide', Sound.hush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.hush(); });
+  document.addEventListener('click', e => { if (e.target.closest?.('#sound') && !Sound.on) Sound.hush(); });
+
   const synth = window.speechSynthesis;
   const LIKED = [/(ava|samantha|allison|susan|zoe|joelle).*(enhanced|premium)/i, /(aria|jenny|ana|michelle).*natural/i, /google us english/i, /^samantha/i, /^ava/i, /natural/i];
   let line, timer;
-  function say(text) {
+  function read(text) {
     clearTimeout(timer);
     if (!synth || !Sound.on) return;
     synth.cancel();
@@ -36,13 +51,14 @@
   document.body.append(welcome);
   welcome.focus({ preventScroll: true });
   welcome.addEventListener('click', () => {
+    Clips.unlock();
     if (synth) synth.speak(new SpeechSynthesisUtterance(' ')); // lets iPads speak from here on
     Sound.play('good');
     welcome.remove();
     PetGame.start({
       section: 'freya',
       gameId: 'pet-care',
-      names: [['Sparkle', 'Daisy', 'Twinkle', 'Cupcake', 'Buttons', 'Honey', 'Clover', 'Bubbles', 'Poppy', 'Marshmallow']],
+      names: [PetLines.NAMES],
       kinds: Pets,
       items: ITEMS,
       say,

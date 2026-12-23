@@ -1,4 +1,5 @@
-/* Voice (the device's own), sound effects and the music box tune. */
+/* Voice, sound effects and the music box tune. The voice is a recording of each line,
+   or the device's own voice if a recording won't play. */
 window.Sound = (() => {
   let ctx, music, musicOn = true, timer, step = 0, next = 0, fast = false;
 
@@ -17,9 +18,23 @@ window.Sound = (() => {
   if (synth) { chooseVoice(); synth.addEventListener?.('voiceschanged', chooseVoice); }
 
   let finish = null;
-  const hush = () => { if (synth) synth.cancel(); if (finish) finish(); };
+  const hush = () => { Clips.stop(); if (synth) synth.cancel(); if (finish) finish(); };
   // Resolves when the line has been said, was interrupted, or has clearly had enough time.
-  const speak = (who, text) => new Promise(resolve => {
+  const speak = async (id, who, text) => {
+    hush();
+    duck(true);
+    const how = await Clips.play([`audio/${id}.mp3`]);
+    if (how === 'failed') return read(who, text);
+    if (how === 'done') duck(false);
+  };
+  // Asks for every recording ahead of time, one by one, so lines start without a wait.
+  let fetched = false;
+  const fetchAll = async ids => {
+    if (fetched) return;
+    fetched = true;
+    for (const id of ids) { try { await (await fetch(`audio/${id}.mp3`)).arrayBuffer(); } catch { return; } }
+  };
+  const read = (who, text) => new Promise(resolve => {
     hush();
     const words = text.split(' ').length;
     let done = false, poll, limit;
@@ -41,6 +56,7 @@ window.Sound = (() => {
 
   // ---------- notes ----------
   const wake = () => {
+    Clips.unlock();
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -93,5 +109,5 @@ window.Sound = (() => {
     if (document.hidden) hush(); else if (ctx) ctx.resume();
   });
   addEventListener('pagehide', hush);
-  return { speak, hush, wake, fx, setMusic: on => { musicOn = on; }, party: on => { fast = on; } };
+  return { speak, fetchAll, hush, wake, fx, setMusic: on => { musicOn = on; }, party: on => { fast = on; } };
 })();
