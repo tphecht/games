@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Violet's games</title>
-<link rel="icon" href="../art/dragon.svg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 52'%3E%3Cpath d='M30 0L10 14L6 34L30 52L54 34L50 14Z' fill='%23b8432a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../art/site.css">
+<link rel="stylesheet" href="../art/violet.css">
 </head>
 <body class="room violet">
+<div class="backdrop-slot"></div>
 <header class="top">
   <a class="home" href="../" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 1.8 11.6a1 1 0 0 0 .7 1.8H5V20a1.5 1.5 0 0 0 1.5 1.5H10V15h4v6.5h3.5A1.5 1.5 0 0 0 19 20v-6.6h2.5a1 1 0 0 0 .7-1.8z"/></svg></a>
   <h1 class="name">Violet</h1>
@@ -29,9 +31,9 @@
     </div>
     <p class="note" role="status"></p>
   </section>
-  <!-- To add a game, copy this card and change the link, pictures and words. -->
+  <!-- To add a game, copy this card, change the link and words, and give it a picture in the script below. -->
   <a class="game" href="dragon-spelling/">
-    <div class="pic violet"><div class="tiles" aria-hidden="true"><span>S</span><span>P</span><span>E</span><span>L</span><span>L</span></div><img src="../art/dragon.svg" alt="" style="height:66%"><img src="../art/cat.svg" alt="" style="height:52%"></div>
+    <div class="pic" data-game="spelling"></div>
     <div class="info">
       <h2>Dragon Spelling</h2>
       <p>Type the words to help the dragon.</p>
@@ -39,7 +41,7 @@
     </div>
   </a>
   <a class="game" href="pet-care/">
-    <div class="pic violet"><img src="../art/cat.svg" alt=""><img src="../art/pet-bowl.svg" alt="" class="bowl"><img src="../art/dragon.svg" alt=""></div>
+    <div class="pic" data-game="pets"></div>
     <div class="info">
       <h2>Pet Den</h2>
       <p>Raise a kitten, a dragon, or a bit of both.</p>
@@ -47,6 +49,21 @@
     </div>
   </a>
 </main>
+<script src="look/creatures.js"></script>
+<script src="look/scenes.js"></script>
+<script>
+{
+  const beast = (art, width) => `<div class="beast" style="width:${width}%">${art}</div>`;
+  const pictures = {
+    spelling: placeArt('mountain', { key: 'card' }) + beast(dragonArt('violet'), 66),
+    pets: roomArt('hollow') + beast(catArt('gray'), 40) + beast(dragonArt('teal', 0), 44),
+  };
+  for (const pic of document.querySelectorAll('.pic')) {
+    pic.innerHTML = pictures[pic.dataset.game];
+  }
+  document.querySelector('.backdrop-slot').innerHTML = roomArt('glade');
+}
+</script>
 <script src="../shared/progress.js"></script>
 <script src="../shared/secret-word.js"></script>
 <script src="../art/games.js"></script>
