@@ -20,3 +20,6 @@
   .picks { gap: .5rem; } .pick { width: 118px; padding: .5rem .3rem; } .pick-art { height: 80px; }
   .name-pet { height: 84px; } .chip { min-height: 40px; }
 }
+
+/* The unicorn's tail hangs from its right side */
+.tail { transform-origin: 92% 10%; }

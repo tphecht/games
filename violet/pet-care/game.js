@@ -9,6 +9,15 @@ const dragonWear = grow => {
   const s = 1.3 - grow * 0.3;
   return { head: [214 + 14 * s, 92 - 47 * s, 66 * s, 6], neck: [205, 128, 58, -8] };
 };
+// The same two spots in the walking drawings, where the head is carried lower and further forward.
+const catWalkWear = (grow, down = 0) => {
+  const s = (1.22 - grow * 0.22) * 0.92;
+  return { head: [60 - 4 * s, 124 - 54 * s + down, 74 * s, 4], neck: [66, 142 + down, 68, -14] };
+};
+const dragonWalkWear = grow => {
+  const s = 1.3 - grow * 0.3;
+  return { head: [252 + 14 * s, 110 - 47 * s, 66 * s, 6], neck: [236, 142, 58, -34] };
+};
 const catMud = [[62, 58], [36, 56], [70, 74], [32, 74], [58, 86], [40, 34], [50, 68]];
 
 PetGame.start({
@@ -24,24 +33,24 @@ PetGame.start({
   namesFrom: [8, 10],
   kinds: [
     {
-      id: 'dragon', name: 'Dragon', box: [340, 300], art: dragonArt, wear: dragonWear,
+      id: 'dragon', name: 'Dragon', box: [340, 300], art: dragonArt, wear: dragonWear, walk: { art: dragonWalkArt, wear: dragonWalkWear },
       mud: [[42, 62], [58, 56], [34, 80], [50, 74], [63, 44], [64, 72], [72, 24]],
       looks: Object.fromEntries(Object.entries(DRAGONS).map(([id, d]) => [id, d.name])),
       food: { one: 'fire berry', many: 'fire berries', art: draw('0 0 60 60', '<circle cx="24" cy="36" r="14" fill="#d8452e"/><circle cx="39" cy="40" r="12" fill="#9c1f2a"/><circle cx="34" cy="25" r="11" fill="#ef7a3a"/><circle cx="20" cy="32" r="3.5" fill="#ffd0a0"/><circle cx="31" cy="21" r="3" fill="#ffe2b0"/>' + leaf(36, 18, 30, 0.6, '#6d8f45')) }
     },
     {
-      id: 'cat', name: 'Forest cat', box: [240, 260], art: catArt, faces: 'left', wear: catWear, mud: catMud,
+      id: 'cat', name: 'Forest cat', box: [240, 260], art: catArt, faces: 'left', wear: catWear, walk: { art: catWalkArt, wear: catWalkWear }, mud: catMud,
       looks: { black: 'Night black', gray: 'Smoke gray', tabby: 'Amber tabby', calico: 'Patchwork', tuxedo: 'Black and white', siamese: 'Dusky points' },
       food: { one: 'trout', many: 'trout', art: draw('0 0 60 60', '<path d="M4 32 C14 14 34 14 45 28 L57 17 L54 31 L58 45 L45 35 C34 48 14 48 4 32Z" fill="#7fa6ae"/><path d="M4 32 C16 38 32 38 45 32 L58 45 L45 35 C34 48 14 48 4 32Z" fill="#d8c9a4"/><circle cx="15" cy="28" r="2.6" fill="#14211f"/><g fill="#3f5f68"><circle cx="24" cy="24" r="1.8"/><circle cx="31" cy="26" r="1.8"/><circle cx="37" cy="29" r="1.6"/></g>') }
     },
     {
-      id: 'catdragon', name: 'Winged cat', box: [290, 290], art: catDragonArt, faces: 'left', wear: grow => catWear(grow, 30),
+      id: 'catdragon', name: 'Winged cat', box: [290, 290], art: catDragonArt, faces: 'left', wear: grow => catWear(grow, 30), walk: { art: catDragonWalkArt, wear: grow => catWalkWear(grow, 30) },
       mud: [[50, 62], [30, 62], [56, 76], [27, 78], [48, 88], [33, 42], [41, 70]],
       looks: { moon: 'Moonlight', sunrise: 'Sunfire', sea: 'Sea storm' },
       food: { one: 'moon plum', many: 'moon plums', art: draw('0 0 60 60', '<circle cx="30" cy="36" r="19" fill="#6d5bb0"/><path d="M30 17 a19 19 0 0 1 0 38 a30 30 0 0 0 0 -38Z" fill="#3a2d72"/><circle cx="22" cy="30" r="5" fill="#b9b4e0"/><path d="M30 18 q0 -8 5 -13" stroke="#5a432b" stroke-width="4" fill="none"/>' + leaf(33, 12, 70, 0.6, '#86a857')) }
     },
     {
-      id: 'cub', name: 'Wild cub', box: [240, 260], art: catArt, faces: 'left', wear: catWear, mud: catMud,
+      id: 'cub', name: 'Wild cub', box: [240, 260], art: catArt, faces: 'left', wear: catWear, walk: { art: catWalkArt, wear: catWalkWear }, mud: catMud,
       looks: { snow: 'Snow leopard', tiger: 'Tiger', panther: 'Panther' },
       food: { one: 'drumstick', many: 'drumsticks', art: draw('0 0 60 60', '<path d="M34 34 L50 50" stroke="#efe2c2" stroke-width="7" stroke-linecap="round"/><circle cx="49" cy="54" r="5" fill="#efe2c2"/><circle cx="54" cy="48" r="5" fill="#efe2c2"/><path d="M8 26 C6 10 24 2 36 12 C46 22 44 36 34 40 C20 44 10 38 8 26Z" fill="#b8703a"/><path d="M36 12 C46 22 44 36 34 40 C26 42 18 41 13 36 C28 36 38 26 36 12Z" fill="#7a4020"/>') }
     }
