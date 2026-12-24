@@ -278,7 +278,7 @@ You climb out into the cold air. {shell?You give Quill his sister's shell. He ho
 
 There is ice at the edge of the sea. It creaks, and grows a little as you watch.
 
-{cat?Three has caught four fish and is guarding them. "You smell of books," she says.}{rook?"You were gone an *hour*," says Rook. He has been pacing. There is a groove in the sand.}
+{cat?Three has caught four fish and is guarding them. "You smell of books," she says. }{rook?"You were gone an *hour*," says Rook. He has been pacing. There is a groove in the sand.}
 * Travel on -> next | pic: camp
 `);
 STORY.push(String.raw`

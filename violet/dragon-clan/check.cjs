@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 global.window = globalThis;
 global.HTMLElement = class {}; global.customElements = { define() {} }; global.document = { currentScript: { src: 'http://x/looks.js' } };
-for (const f of ['looks.js', 'missions-1.js', 'missions-2.js', 'missions-3.js', 'quests.js', 'moons.js', 'clan.js']) (0, eval)(fs.readFileSync(path.join(__dirname, f), 'utf8'));
+for (const f of ['looks.js', 'missions-1.js', 'missions-2.js', 'missions-3.js', 'quests.js', 'moons.js', 'clan.js', 'audio/clips.js', '../voice/reader.js']) (0, eval)(fs.readFileSync(path.join(__dirname, f), 'utf8'));
 const C = window.Clan, problems = new Set(), say = x => problems.add(x);
 
 // ---------- The writing ----------
@@ -41,13 +41,18 @@ for (const h of Object.keys(C.HOMES)) for (const s of C.SEASONS) missing(`camp_$
 for (const u of Object.keys(C.UPGRADES)) for (const n of [1, 2, 3]) missing(`${u}_${n}`);
 
 // ---------- Playing. good: picks the best dragon and the best choice. poor: taps anything. ----------
+// The narrator: every line needs a recording. When the words change, run ../voice/make-voices.mjs (steps at its top).
+const spoken = new Set(), cast = {};
+window.Reader.setup({ clips: window.VOICE, words: () => cast });
+const hear = t => { if (!spoken.has(t)) { spoken.add(t); for (const m of window.Reader.find(t).missing) say(`Not recorded: ${m}`); } };
 const met = new Set();
 function play(style, moons) {
   const chosen = [];
   while (chosen.length < 5) chosen.push(C.stranger({ ds: [] }, -1, chosen.map(d => d.n)));
   const s = C.newClan([C.rnd(12), C.rnd(12)], C.pick(Object.keys(C.HOMES)), chosen);
   const log = { shards: [], end: 0, tries: 0, wins: 0, size: 0, max: 0, hungry: 0, items: 0, up: 0, level: 0 };
-  const text = t => { if (/\{|undefined|NaN/.test(t)) say(`Bad words: ${t}`); return t; };
+  const text = t => { if (/\{|undefined|NaN/.test(t)) say(`Bad words: ${t}`); hear(t.replace(/^\+(?=\d)/, 'You get ').replace(/^−(?=\d)/, 'You lose ')); return t; };
+  Object.assign(cast, { t: C.TITLES.map(t => t[1]), r: Object.values(C.RIVALS).map(r => r[0]), c: [C.clanName(s)], n: C.NAMES });
   for (let m = 0; m < moons; m++) {
     for (const d of s.ds) {
       if (d.need) { d.t = C.pick(d.need); delete d.need; }

@@ -168,7 +168,7 @@ It is a lake, as smooth as a mirror, and it is full of stars. Not only the ones 
 
 In the middle is a small island. On it sits the night dragon, and beside her, glowing, is the Ember.
 
-{brought?"There it is," breathes Corvane, behind you.}{met?{vesp>1?"You came," says Vesper. Her whole face changes. "You actually came."|"You," says Vesper. She spreads her wings in front of the egg.}|She sees you, and spreads her wings in front of it. "Stay back," she says. Her voice shakes. "I'll fight you. I don't want to. But I will."}
+{brought?"There it is," breathes Corvane, behind you. }{met?{vesp>1?"You came," says Vesper. Her whole face changes. "You actually came."|"You," says Vesper. She spreads her wings in front of the egg.}|She sees you, and spreads her wings in front of it. "Stay back," she says. Her voice shakes. "I'll fight you. I don't want to. But I will."}
 * "I'm not here to fight. Talk to me." -> w_talk | need: !brought | set: kind+1 | pic: vesper_close
 * Ask if you may touch the egg -> w_touch | need: !brought | pic: ember_close
 * Snatch the Ember, and fly it back to Mount Hearth -> w_snatch | need: !brought | pic: e_return

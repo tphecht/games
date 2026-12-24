@@ -204,6 +204,6 @@ const Book = (() => {
         AFTER.map(group => group.find(([need]) => fits(list(need), { ...v, ending }))?.[1]).filter(Boolean),
     };
   }
-  return { make, fits, FLIGHTS, ENDINGS, THINGS, FACTS, FRIENDS, WORDS, VARIED };
+  return { make, fits, FLIGHTS, AFTER, ENDINGS, THINGS, FACTS, FRIENDS, WORDS, VARIED };
 })();
 if (typeof module !== 'undefined') module.exports = Book;

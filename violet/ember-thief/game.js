@@ -38,6 +38,8 @@
   // ---------- drawing ----------
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const pic = name => `pics/${name}.webp`;
+  // Words the narrator reads out loud, if they are not simply the words on the page. See ../voice/reader.js.
+  const said = text => `data-say="${esc(text)}"`;
   function show(html, where, tools) {
     main.innerHTML = html;
     $('where').textContent = where;
@@ -46,6 +48,7 @@
     wordBox.hidden = true;
     scrollTo(0, 0);
     main.focus({ preventScroll: true });
+    Reader.read(main);
   }
 
   // Curly quotes. A quote opens at the start of a word, even behind a * for slanted text.
@@ -58,7 +61,7 @@
       const html = curl(esc(p).replace(/[[\]]/g, ''))
         .replace(known, w => met.has(w) ? w : (met.add(w), `<button class="gloss" data-word="${w}">${w}</button>`))
         .replace(/\*\*\*(.+?)\*\*\*/gs, '<strong>$1</strong>').replace(/\*(.+?)\*/gs, '<em>$1</em>').replace(/\n/g, '<br>');
-      return `<p>${html}</p>`;
+      return `<p ${said(p)}>${html}</p>`;
     }).join('');
   }
   const tidy = s => curl(esc(s)).replace(/\*(.+?)\*/g, '<em>$1</em>');
@@ -68,19 +71,19 @@
     const { run, ends } = save;
     const going = run && !book.pages[run.at].ending;
     show(`<div class="title"><img src="${pic('title')}" alt="A black dragon with stars on it carries a glowing egg past a snowy mountain.">
-      <div><h1>The Ember Thief</h1><p>The fire that keeps the world warm has been stolen. You choose what happens next.</p>
+      <div><h1 data-say>The Ember Thief</h1><p data-say>The fire that keeps the world warm has been stolen. You choose what happens next.</p>
       <div class="row">${going ? `<button class="go" data-do="on">Go on with ${esc(run.v.name)}’s story</button>` : ''}<button class="go ${going ? 'quiet' : ''}" data-do="new">${ends.length || going ? 'Start a new story' : 'Begin'}</button>
       ${ends.length ? '<button class="go quiet" data-do="endings">Endings you found</button>' : ''}</div>
-      <p>${ends.length ? `You have found ${ends.length} of ${ALL.length} endings.` : `There are ${ALL.length} different endings.`}</p></div></div>`, '', false);
+      <p data-say>${ends.length ? `You have found ${ends.length} of ${ALL.length} endings.` : `There are ${ALL.length} different endings.`}</p></div></div>`, '', false);
   }
   function pickFlight() {
-    show(`<div class="pick"><h1>Which dragon are you?</h1><div class="flights">${Object.entries(Book.FLIGHTS).map(([id, f]) =>
-      `<button class="flight" data-flight="${id}"><img src="${pic(id + '_face')}" alt=""><div><h2>${f.name}</h2><p>${f.gift}</p></div></button>`).join('')}</div></div>`, 'The Ember Thief', false);
+    show(`<div class="pick"><h1 data-say>Which dragon are you?</h1><div class="flights">${Object.entries(Book.FLIGHTS).map(([id, f]) =>
+      `<button class="flight" data-flight="${id}" ${said(`${f.name}. ${f.gift}`)}><img src="${pic(id + '_face')}" alt=""><div><h2>${f.name}</h2><p>${f.gift}</p></div></button>`).join('')}</div></div>`, 'The Ember Thief', false);
   }
   function pickName(id) {
     const f = Book.FLIGHTS[id];
-    show(`<div class="pick"><img class="hero" src="${pic(id + '_face')}" alt="A dragon of the ${f.name} Flight"><h1>What is your name?</h1>
-      <div class="names">${f.names.map(n => `<button class="go" data-name="${n}" data-of="${id}">${n}</button>`).join('')}</div>
+    show(`<div class="pick"><img class="hero" src="${pic(id + '_face')}" alt="A dragon of the ${f.name} Flight"><h1 data-say>What is your name?</h1>
+      <div class="names">${f.names.map(n => `<button class="go" data-name="${n}" data-of="${id}" data-say>${n}</button>`).join('')}</div>
       <button class="go quiet" data-do="new">Choose a different dragon</button></div>`, 'The Ember Thief', false);
   }
 
@@ -114,16 +117,16 @@
     if (p.ending) {
       const [name] = Book.ENDINGS[p.ending];
       const after = book.after(p.ending, v);
-      rest = `<div class="end"><p><b>${isNew ? 'You found a new ending!' : 'The end'}</b></p><h2>${name}</h2><p>You have found ${save.ends.length} of ${ALL.length} endings.${save.ends.length === 6 && isNew ? ' Something has changed at the Starwell. Go and see.' : ''}</p></div>
-        ${after.length ? `<h3>And the others?</h3><ul class="after">${after.map(a => `<li>${a}</li>`).join('')}</ul>` : ''}
-        ${marks.length ? `<h3>Go back and choose again</h3><div class="row">${marks.map((m, i) => `<button class="go quiet" data-mark="${i}">${esc(m[0])}</button>`).join('')}</div>` : ''}
+      rest = `<div class="end"><p data-say><b>${isNew ? 'You found a new ending!' : 'The end'}</b></p><h2 data-say>${name}</h2><p data-say>You have found ${save.ends.length} of ${ALL.length} endings.${save.ends.length === 6 && isNew ? ' Something has changed at the Starwell. Go and see.' : ''}</p></div>
+        ${after.length ? `<h3 data-say>And the others?</h3><ul class="after">${after.map(a => `<li data-say>${a}</li>`).join('')}</ul>` : ''}
+        ${marks.length ? `<h3 data-say>Go back and choose again</h3><div class="row">${marks.map((m, i) => `<button class="go quiet" data-mark="${i}">${esc(m[0])}</button>`).join('')}</div>` : ''}
         <div class="row"><button class="go" data-do="new">Start a new story</button><button class="go quiet" data-do="endings">Endings you found</button></div>`;
     } else {
       const open = book.choices(at, v);
-      rest = `${p.ask ? `<form class="ask"><label for="answer">${tidy(p.ask.ask)}</label><input id="answer" maxlength="30" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="go">Say it</button></form>` : ''}
-        <ul class="choices">${open.map((c, i) => `<li><button class="choice" data-choice="${i}" ${c.open ? '' : 'disabled'}><img src="${pic(c.pic)}" alt=""><span>${tidy(c.label)}${c.open ? '' : `<small>${tidy(c.lock)}</small>`}</span></button></li>`).join('')}</ul>`;
+      rest = `${p.ask ? `<form class="ask"><label for="answer" data-say>${tidy(p.ask.ask)}</label><input id="answer" maxlength="30" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="go">Say it</button></form>` : ''}
+        <ul class="choices">${open.map((c, i) => `<li><button class="choice" data-choice="${i}" ${said(c.open ? c.label : `${c.label}. ${c.lock}`)} ${c.open ? '' : 'disabled'}><img src="${pic(c.pic)}" alt=""><span>${tidy(c.label)}${c.open ? '' : `<small>${tidy(c.lock)}</small>`}</span></button></li>`).join('')}</ul>`;
     }
-    show(`<article class="spread${p.ending ? ' last' : ''}">${art}<div class="leaf">${p.chapter ? `<h2>${tidy(p.chapter)}</h2>` : ''}<div class="words">${words}</div>${p.ending ? rest : ''}</div>${p.ending ? '' : `<div class="next">${rest}</div>`}</article>`, 'The Ember Thief', true);
+    show(`<article class="spread${p.ending ? ' last' : ''}">${art}<div class="leaf">${p.chapter ? `<h2 data-say>${tidy(p.chapter)}</h2>` : ''}<div class="words">${words}</div>${p.ending ? rest : ''}</div>${p.ending ? '' : `<div class="next">${rest}</div>`}</article>`, 'The Ember Thief', true);
   }
 
   // ---------- journal ----------
@@ -135,8 +138,10 @@
     main.inert = true;
     document.body.style.overflow = 'hidden';
     over.firstChild.focus();
+    Reader.read(over);
   }
   function shut() {
+    Reader.stop();
     over.hidden = true;
     main.inert = false;
     document.body.style.overflow = '';
@@ -172,8 +177,8 @@
     on: () => page(false),
     new() {
       if (save.run && !book.pages[save.run.at].ending && !over.querySelector('[data-do=sure]')) {
-        return sheet(`<h2>Start again?</h2><p>${esc(save.run.v.name)}’s story will be closed. You keep every ending you have found.</p>
-          <div class="row"><button class="go" data-do="sure">Start a new story</button><button class="go quiet" data-do="shut">Keep reading</button></div>`, true);
+        return sheet(`<h2 data-say>Start again?</h2><p data-say>${esc(save.run.v.name)}’s story will be closed. You keep every ending you have found.</p>
+          <div class="row"><button class="go" data-do="sure" data-say>Start a new story</button><button class="go quiet" data-do="shut" data-say>Keep reading</button></div>`, true);
       }
       DO.sure();
     },
@@ -187,7 +192,7 @@
     if (event.target === over) return shut();
     if (!b) return;
     const d = b.dataset;
-    if (d.word) { wordBox.textContent = `${d.word}: ${Book.WORDS[d.word]}`; wordBox.hidden = false; }
+    if (d.word) { wordBox.textContent = `${d.word}: ${Book.WORDS[d.word]}`; wordBox.hidden = false; Reader.say(wordBox.textContent); }
     else if (d.do) DO[d.do]();
     else if (d.flight) pickName(d.flight);
     else if (d.name) start(d.of, d.name);
@@ -219,6 +224,7 @@
     page(false);
   });
 
+  Reader.setup({ clips: window.VOICE, page: () => over.hidden ? main : over, words: () => ({ n: Object.values(Book.FLIGHTS).flatMap(f => f.names) }) });
   main.innerHTML = '<div class="pick"><p>Opening the book…</p></div>';
   GameProgress.load('violet', 'ember-thief').then(data => { save = clean(data); title(); });
 })();

@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#101b1a">
 <link rel="icon" href="../../art/dragon.svg">
 <link rel="stylesheet" href="../look/theme.css">
+<link rel="stylesheet" href="../voice/reader.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +16,7 @@
   <a class="tool" href="../" aria-label="Back to Violet's games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11.5H5V20h5v-5.5h4V20h5v-8.5h2.5z"/></svg></a>
   <span id="where"></span>
   <button class="tool" id="back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7v-4.5h11v-5H10z"/></svg><span>Turn back</span></button>
+  <button class="tool narrator"></button>
   <button class="tool" id="journal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12a2 2 0 0 1 2 2v16H6.5A2.5 2.5 0 0 1 4 18.5V4a1 1 0 0 1 1-1zm1.5 14a1.5 1.5 0 0 0 0 2H17v-2zM8 7v2h7V7z"/></svg><span>Journal</span></button>
 </header>
 <main id="page" tabindex="-1"></main>
@@ -26,6 +28,8 @@
 <script src="story-1.js"></script>
 <script src="story-2.js"></script>
 <script src="story-3.js"></script>
+<script src="audio/clips.js"></script>
+<script src="../voice/reader.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

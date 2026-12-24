@@ -20,12 +20,17 @@
   const pose = (d, p, extra = '') => `<dragon-pic genes="${d.g}" pose="${p}" ${C.isYoung(d) ? 'young' : ''} ${extra}></dragon-pic>`;
   const face = d => `<span class="face">${pose(d, 'face')}</span>`;
   const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
-  const chip = ([icon, text, extra]) => `<li>${icon === 'item' && extra ? TREASURE[extra] : ICONS[icon] || ICONS.star}<span>${curl(esc(text))}</span></li>`;
+  const chipSaid = t => t.replace(/^\+(?=\d)/, 'You get ').replace(/^−(?=\d)/, 'You lose ');
+  const chip = ([icon, text, extra]) => `<li ${said(chipSaid(text))}>${icon === 'item' && extra ? TREASURE[extra] : ICONS[icon] || ICONS.star}<span>${curl(esc(text))}</span></li>`;
   const age = d => { const y = Math.floor(d.a / 12), m = d.a % 12; return y ? `${many(y, 'year')}${m ? `, ${many(m, 'moon')}` : ''}` : many(d.a, 'moon'); };
   const kind = d => d.i === s?.leader ? 'Leader' : { hatchling: 'Hatchling', fledgling: 'Fledgling', grown: 'Clan dragon', elder: 'Elder' }[C.stage(d)];
   const cap = x => x[0].toUpperCase() + x.slice(1);
 
-  function show(html, where = '', { back = false, stores = false, keep = false } = {}) {
+  // Words the narrator reads out loud, if they are not simply the words on the page. See ../voice/reader.js.
+  const said = text => `data-say="${esc(text)}"`;
+
+  // read: which part of the page the narrator reads. A page that is only drawn again (keep) is not read twice.
+  function show(html, where = '', { back = false, stores = false, keep = false, read = keep ? null : '#page' } = {}) {
     main.innerHTML = html;
     main.className = view;
     $('where').textContent = where;
@@ -33,6 +38,7 @@
     drawStores(stores);
     if (!keep) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
     fit();
+    if (read) Reader.read(document.querySelector(read) || main); else Reader.stop();
   }
   function drawStores(on = !$('stores').hidden) {
     $('stores').hidden = !on;
@@ -50,7 +56,7 @@
   function title() {
     view = 'title';
     show(`<img class="cover" src="pics/title.webp" alt="Dragons gather on a rock in front of a huge full moon.">
-      <div class="words"><h1>Dragonmoon</h1><p>Lead a clan of dragons. Send them on missions, raise their hatchlings, and find what fell from the sky.</p>
+      <div class="words"><h1>Dragonmoon</h1><p data-say>Lead a clan of dragons. Send them on missions, raise their hatchlings, and find what fell from the sky.</p>
       <div class="row">${s ? `<button class="go" data-do="camp">Go on with the ${C.clanName(s)} Clan</button>` : '<button class="go" data-do="begin">Start a clan</button>'}</div></div>`);
   }
   function begin() {
@@ -71,21 +77,21 @@
   function beginStep() {
     draft.turn ??= C.rnd(5);
     const steps = [
-      () => `<div class="tale"><p>Long ago, two moons shone over the Shardlands. The small one was called the Dragonmoon, and it gave every dragon its breath.</p><p>Then it broke. Five shards fell, and nobody has ever found them.</p><p>Tonight, five dragons without a home are standing around one small fire. They need a name. They need a leader. They need you.</p></div>
-        <h1>Name your clan</h1><p class="bigname">The ${C.CLAN_A[draft.name[0]]}${C.CLAN_B[draft.name[1]]} Clan</p>
+      () => `<div class="tale"><p data-say>Long ago, two moons shone over the Shardlands. The small one was called the Dragonmoon, and it gave every dragon its breath.</p><p data-say>Then it broke. Five shards fell, and nobody has ever found them.</p><p data-say>Tonight, five dragons without a home are standing around one small fire. They need a name. They need a leader. They need you.</p></div>
+        <h1 data-say>Name your clan</h1><div class="namebox"><p class="bigname" data-say>The ${C.CLAN_A[draft.name[0]]}${C.CLAN_B[draft.name[1]]} Clan</p></div>
         <div class="halves">${[C.CLAN_A, C.CLAN_B].map((list, half) => `<div role="group" aria-label="${half ? 'Second' : 'First'} half of the name">${list.map((w, i) => `<button class="tag" aria-pressed="${draft.name[half] === i}" data-half="${half}" data-word="${i}">${half ? '-' + w : w}</button>`).join('')}</div>`).join('')}</div>
         <button class="go" data-do="nextstep">That is our name</button>`,
-      () => `<h1>Where will you live?</h1><div class="homes">${Object.entries(C.HOMES).map(([id, [name, text]]) => `<button class="place" data-home="${id}"><img src="pics/camp_${id}_spring.webp" alt=""><b>${name}</b><span>${text}</span></button>`).join('')}</div>`,
-      () => `<h1>Who will lead?</h1><div class="pool">${draft.pool.map((d, i) => dragonPick(d, i)).join('')}</div><button class="go quiet" data-do="reroll">Show me others</button>`,
-      () => `<h1>Choose four more dragons</h1><p>${C.shortName(draft.chosen[0])} looks around the fire. A clan needs all kinds of strengths. ${draft.picked.length ? `You have chosen ${draft.picked.length}.` : ''}</p><div class="pool">${draft.pool.map((d, i) => dragonPick(d, i, draft.picked.includes(i))).join('')}</div>
+      () => `<h1 data-say>Where will you live?</h1><div class="homes">${Object.entries(C.HOMES).map(([id, [name, text]]) => `<button class="place" data-home="${id}" ${said(`${name}. ${text}`)}><img src="pics/camp_${id}_spring.webp" alt=""><b>${name}</b><span>${text}</span></button>`).join('')}</div>`,
+      () => `<h1 data-say>Who will lead?</h1><div class="pool">${draft.pool.map((d, i) => dragonPick(d, i)).join('')}</div><button class="go quiet" data-do="reroll">Show me others</button>`,
+      () => `<h1 data-say>Choose four more dragons</h1><p ${said(`${C.shortName(draft.chosen[0])} looks around the fire. A clan needs all kinds of strengths.`)}>${C.shortName(draft.chosen[0])} looks around the fire. A clan needs all kinds of strengths. ${draft.picked.length ? `You have chosen ${draft.picked.length}.` : ''}</p><div class="pool">${draft.pool.map((d, i) => dragonPick(d, i, draft.picked.includes(i))).join('')}</div>
         <div class="row"><button class="go" data-do="found" ${draft.picked.length === 4 ? '' : 'disabled'}>Start the clan</button><button class="go quiet" data-do="reroll">Show me others</button></div>`,
     ];
-    show(`<div class="wide">${steps[draft.step]()}</div>`, 'A new clan', { keep: draft.stay });
+    show(`<div class="wide">${steps[draft.step]()}</div>`, 'A new clan', { keep: draft.stay, read: draft.stay ? draft.step ? null : '.namebox' : '#page' });
     draft.stay = false;
   }
   const statRow = d => `<span class="stats">${C.STATS.map(k => `<span title="${C.STAT_NAMES[k]}">${ICONS[k]}<b>${C.stat(d, k)}</b></span>`).join('')}</span>`;
   const breathTag = d => `<span class="breath">${ICONS[C.breathOf(d)]}${cap(C.breathOf(d))}</span>`;
-  const dragonPick = (d, i, on) => `<button class="pick" data-pool="${i}" ${on === undefined ? '' : `aria-pressed="${on}"`}><span class="stand">${pose(d, 'sit')}</span><b>${C.fullName(d)}</b><span class="small">${cap(C.trait(d))} ${breathTag(d)}</span>${statRow(d)}</button>`;
+  const dragonPick = (d, i, on) => `<button class="pick" data-pool="${i}" ${said(`${C.fullName(d)}. ${cap(C.trait(d))}. ${cap(C.breathOf(d))} breath.`)} ${on === undefined ? '' : `aria-pressed="${on}"`}><span class="stand">${pose(d, 'sit')}</span><b>${C.fullName(d)}</b><span class="small">${cap(C.trait(d))} ${breathTag(d)}</span>${statRow(d)}</button>`;
 
   // ---------- Camp ----------
   const THINGS = { den: [15, 60, .62], tower: [86, 59, .5], larder: [35, 57, .42], cradle: [66, 58, .5], hearth: [50, 66, .5], ring: [84, 71, .46], garden: [11, 76, .5], vault: [91, 87, .5] };
@@ -129,7 +135,7 @@
     show(`<div class="stage"><div class="world"><img class="bg" src="pics/camp_${s.home}_${season}.webp" alt="">${moonlight}${things}
       ${spots.map(({ d, spot: [x, y], pose: p, flip }) => `<button class="who ${busy.includes(d) ? 'glow' : ''}" aria-label="${C.shortName(d)}" data-who="${d.i}" style="left:${x}%;top:${y}%;z-index:${Math.round(y * 10)};--k:calc(var(--w) * ${(scale(y) * small(d)).toFixed(3)})">${pose(d, p, flip ? 'class="flip"' : '')}</button><span class="name ${busy.includes(d) ? 'lit' : ''}" style="left:${x}%;top:${y}%">${C.shortName(d)}</span>`).join('')}</div></div>
       <div class="people minis">${s.ds.map(d => `<button class="mini ${busy.includes(d) ? 'glow' : ''}" data-who="${d.i}">${face(d)}<span><b>${C.shortName(d)}</b><small>${state(d)}</small></span></button>`).join('')}</div>
-      <div class="deck"><p class="advice">${curl(esc(advice()))}</p><nav>
+      <div class="deck"><p class="advice" data-say>${curl(esc(advice()))}</p><nav>
         <button class="go ${ready && !busy.length ? '' : 'quiet'}" data-do="map">${ICONS.map}<span>Map</span></button>
         <button class="go quiet" data-do="clan">${ICONS.dragon}<span>Clan</span></button>
         <button class="go quiet" data-do="build">${ICONS.build}<span>Build</span></button>
@@ -153,24 +159,24 @@
     if (d.name) {
       d.offer ??= [C.freeName(s), C.freeName(s), C.freeName(s), C.freeName(s)].filter((x, i, a) => a.indexOf(x) === i);
       const from = (d.p || []).map(i => C.byId(s, i)).filter(Boolean);
-      return sheet(`<div class="hello"><span class="stand">${pose(d, 'sit')}</span><h2>What is the little one’s name?</h2>${from.length === 2 ? `<p>${C.shortName(from[0])} and ${C.shortName(from[1])} cannot stop smiling.</p>` : ''}
-        <div class="row">${[d.n, ...d.offer].filter((x, i, a) => a.indexOf(x) === i).map(n => `<button class="go" data-naming="${n}" data-of="${d.i}">${C.NAMES[n]}</button>`).join('')}</div><button class="go quiet" data-do="morenames" data-of="${d.i}">More names</button></div>`, 'Naming');
+      return sheet(`<div class="hello"><span class="stand">${pose(d, 'sit')}</span><h2 data-say>What is the little one’s name?</h2>${from.length === 2 ? `<p data-say>${C.shortName(from[0])} and ${C.shortName(from[1])} cannot stop smiling.</p>` : ''}
+        <div class="row">${[d.n, ...d.offer].filter((x, i, a) => a.indexOf(x) === i).map(n => `<button class="go" data-naming="${n}" data-of="${d.i}" data-say>${C.NAMES[n]}</button>`).join('')}</div><button class="go quiet" data-do="morenames" data-of="${d.i}">More names</button></div>`, 'Naming', true);
     }
     if (d.need) {
-      return sheet(`<div class="hello"><span class="stand">${pose(d, 'proud')}</span><h2>${C.shortName(d)} has earned a second name</h2><p>The whole clan stands in a ring. What will you call out?</p>
-        <div class="row">${d.need.map(t => `<button class="go" data-earn="${t}" data-of="${d.i}">${C.shortName(d)} ${C.TITLES[t][1]}</button>`).join('')}</div></div>`, 'A second name');
+      return sheet(`<div class="hello"><span class="stand">${pose(d, 'proud')}</span><h2 data-say>${C.shortName(d)} has earned a second name</h2><p data-say>The whole clan stands in a ring. What will you call out?</p>
+        <div class="row">${d.need.map(t => `<button class="go" data-earn="${t}" data-of="${d.i}" data-say>${C.shortName(d)} ${C.TITLES[t][1]}</button>`).join('')}</div></div>`, 'A second name', true);
     }
     let up = '';
     if (d.u) {
       const { power, list } = C.growChoices(d);
-      up = `<section class="grow"><h3>${C.shortName(d)} has grown stronger! Choose ${power ? 'a power' : 'what to train'}.</h3><div class="options">${list.map(k => `<button data-grow="${k}" data-of="${d.i}">${power ? `<b>${C.POWERS[k][0]}</b><span>${C.POWERS[k][1]}</span>` : `${ICONS[k]}<b>${C.STAT_NAMES[k]}</b><span>${C.stat(d, k)} to ${C.stat(d, k) + 1}</span>`}</button>`).join('')}</div></section>`;
+      up = `<section class="grow"><h3 data-say>${C.shortName(d)} has grown stronger! Choose ${power ? 'a power' : 'what to train'}.</h3><div class="options">${list.map(k => `<button data-grow="${k}" data-of="${d.i}" ${said(power ? `${C.POWERS[k][0]}. ${C.POWERS[k][1].replace('+', 'Plus ')}` : C.STAT_NAMES[k])}>${power ? `<b>${C.POWERS[k][0]}</b><span>${C.POWERS[k][1]}</span>` : `${ICONS[k]}<b>${C.STAT_NAMES[k]}</b><span>${C.stat(d, k)} to ${C.stat(d, k) + 1}</span>`}</button>`).join('')}</div></section>`;
     }
     const pals = s.ds.filter(o => o !== d).map(o => [o, C.bond(s, d, o)]).filter(x => x[1] >= 4 || x[1] <= -2).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const mate = d.m && C.byId(s, d.m), parents = (d.p || []).map(i => C.byId(s, i)).filter(Boolean), young = s.ds.filter(o => (o.p || []).includes(d.i));
     const family = [mate && ['Shares a nest with', mate], ...parents.map(p => ['Hatched by', p]), ...young.map(y => ['Raised', y])].filter(Boolean);
     const link = (o, text) => `<button class="mini" data-who="${o.i}">${face(o)}<span><b>${C.shortName(o)}</b><small>${text}</small></span></button>`;
     sheet(`${up}<div class="dragoncard"><div class="portrait" style="background-image:url(pics/camp_${s.home}_${C.season(s)}.webp)">${pose(d, 'face')}</div>
-      <div class="about"><p class="line">${kind(d)}. ${age(d)} old. ${cap(C.trait(d))}. ${breathTag(d)} breath.</p><blockquote>${prose(`"${thought(d)}"`)}</blockquote>
+      <div class="about"><p class="line">${kind(d)}. ${age(d)} old. ${cap(C.trait(d))}. ${breathTag(d)} breath.</p><blockquote ${said(thought(d))}>${prose(`"${thought(d)}"`)}</blockquote>
       <div class="bars">${C.STATS.map(k => `<div>${ICONS[k]}<span>${C.STAT_NAMES[k]}</span><i style="--n:${Math.min(100, C.stat(d, k) * 6.5)}%"></i><b>${C.stat(d, k)}</b></div>`).join('')}</div>
       <p class="line">Level ${d.l}${d.l < 12 ? `. ${C.xpNeeded(d) - d.x} more to learn before the next.` : ', as strong as a dragon can be.'}</p>
       ${d.h ? `<p class="line hurtline">${ICONS.hurt} Hurt for ${many(d.h, 'more moon')}. <button class="go quiet" data-do="heal" data-of="${d.i}" ${s.herbs < 3 ? 'disabled' : ''}>Heal with 3 herbs</button></p>` : ''}</div></div>
@@ -183,7 +189,7 @@
   }
   const gives = i => { const g = C.ITEMS[i][1]; return g.breath ? `Gives ${g.breath} breath` : Object.keys(g).length === 4 ? `+${g.might} to everything` : Object.entries(g).map(([k, n]) => `+${n} ${C.STAT_NAMES[k]}`).join(', '); };
   function dress(d) {
-    sheet(`<div class="wares">${s.items.map(i => `<button data-wear="${i}" data-of="${d.i}">${TREASURE[i]}<b>${esc(C.ITEMS[i][0])}</b><span>${gives(i)}</span></button>`).join('')}${d.w ? `<button data-wear="" data-of="${d.i}"><b>Nothing</b><span>Put the ${esc(C.ITEMS[d.w][0].toLowerCase())} back</span></button>` : ''}</div>`, `What will ${C.shortName(d)} wear?`);
+    sheet(`<div class="wares">${s.items.map(i => `<button data-wear="${i}" data-of="${d.i}" ${said(C.ITEMS[i][0])}>${TREASURE[i]}<b>${esc(C.ITEMS[i][0])}</b><span>${gives(i)}</span></button>`).join('')}${d.w ? `<button data-wear="" data-of="${d.i}"><b>Nothing</b><span>Put the ${esc(C.ITEMS[d.w][0].toLowerCase())} back</span></button>` : ''}</div>`, `What will ${C.shortName(d)} wear?`);
   }
 
   // ---------- Clan, building and treasure ----------
@@ -200,23 +206,23 @@
   }
   function build() {
     view = 'build';
-    show(`<div class="wide"><h1>Build up the camp</h1><p>You have ${many(s.gems, 'gem')}.</p><div class="builds">${Object.entries(C.UPGRADES).map(([k, [name, does]]) => {
+    show(`<div class="wide"><h1 data-say>Build up the camp</h1><p data-say>You have ${many(s.gems, 'gem')}.</p><div class="builds">${Object.entries(C.UPGRADES).map(([k, [name, does]]) => {
       const n = s.up[k], cost = C.upgradeCost(s, k), full = cost === undefined;
-      return `<div class="work ${n ? '' : 'none'}"><div class="pic"><img src="pics/${k}_${Math.min(3, n + 1)}.webp" alt=""></div><h3>${name} <span class="pips" aria-label="Level ${n} of 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span></h3>
+      return `<div class="work ${n ? '' : 'none'}" ${said(`${name}. ${full ? 'As good as it gets' : does[n]}.`)}><div class="pic"><img src="pics/${k}_${Math.min(3, n + 1)}.webp" alt=""></div><h3>${name} <span class="pips" aria-label="Level ${n} of 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span></h3>
         ${n ? `<p>Now: ${does[n - 1]}</p>` : ''}${full ? '<p><b>As good as it gets</b></p>' : `<p><b>${n ? 'Next' : 'New'}:</b> ${does[n]}</p><button class="go ${s.gems < cost ? 'quiet' : ''}" data-build="${k}" ${s.gems < cost ? 'disabled' : ''}>${ICONS.gems} ${s.gems < cost ? `Needs ${cost}` : `Build for ${cost}`}</button>`}</div>`;
     }).join('')}</div></div>`, 'Build', { back: true, stores: true });
   }
   function treasure() {
     view = 'treasure';
     const worn = s.ds.filter(d => d.w).map(d => [d.w, d]), all = [...s.items.map(i => [i]), ...worn];
-    show(`<div class="wide"><h1>Moonshards</h1><div class="shards">${C.SHARDS.map(r => { const has = s.shards.includes(r); return `<div class="${has ? 'has' : ''}" style="--c:${{ woods: '#4fae5a', coast: '#3a8ad0', cliffs: '#b8c4d0', glass: '#f0f4ff', rift: '#e0482a' }[r]}">${ICONS.shard}<b>${has ? C.QUESTS[r].shard : '?'}</b><span>${has ? C.REGIONS[r].name : C.open(s, r) ? `Somewhere in ${C.REGIONS[r].name.replace('The', 'the')}` : 'Far away'}</span></div>`; }).join('')}</div>
-      ${s.end ? `<p>The Dragonmoon is whole again. ${{ sky: 'It shines in the sky, where everyone can see it.', clan: 'It lives with you, beside the hearth.', all: 'A piece of it shines in every camp in the Shardlands.' }[s.end]}</p>` : ''}
-      <h1>Treasures</h1><p>${all.length ? `You have found ${all.length} of ${Object.keys(C.ITEMS).length}. Each dragon can wear one.` : 'Nothing yet. Exploring missions are the best way to find treasure.'}</p>
-      <div class="wares">${all.map(([i, d]) => `<button data-give="${i}">${TREASURE[i]}<b>${esc(C.ITEMS[i][0])}</b><span>${gives(i)}</span><small>${d ? `${C.shortName(d)} is wearing it` : 'In the vault'}</small></button>`).join('')}</div></div>`, 'Treasure', { back: true, stores: true });
+    show(`<div class="wide"><h1 data-say>Moonshards</h1><div class="shards">${C.SHARDS.map(r => { const has = s.shards.includes(r); return `<div class="${has ? 'has' : ''}" style="--c:${{ woods: '#4fae5a', coast: '#3a8ad0', cliffs: '#b8c4d0', glass: '#f0f4ff', rift: '#e0482a' }[r]}">${ICONS.shard}<b>${has ? C.QUESTS[r].shard : '?'}</b><span>${has ? C.REGIONS[r].name : C.open(s, r) ? `Somewhere in ${C.REGIONS[r].name.replace('The', 'the')}` : 'Far away'}</span></div>`; }).join('')}</div>
+      ${s.end ? `<p data-say>The Dragonmoon is whole again. ${{ sky: 'It shines in the sky, where everyone can see it.', clan: 'It lives with you, beside the hearth.', all: 'A piece of it shines in every camp in the Shardlands.' }[s.end]}</p>` : ''}
+      <h1 data-say>Treasures</h1><p data-say>${all.length ? `You have found ${all.length} of ${Object.keys(C.ITEMS).length}. Each dragon can wear one.` : 'Nothing yet. Exploring missions are the best way to find treasure.'}</p>
+      <div class="wares">${all.map(([i, d]) => `<button data-give="${i}" ${said(C.ITEMS[i][0])}>${TREASURE[i]}<b>${esc(C.ITEMS[i][0])}</b><span>${gives(i)}</span><small>${d ? `${C.shortName(d)} is wearing it` : 'In the vault'}</small></button>`).join('')}</div></div>`, 'Treasure', { back: true, stores: true });
   }
   function give(i) {
     const list = s.ds.filter(d => !['hatchling', 'elder'].includes(C.stage(d)));
-    sheet(`<p class="line">${gives(i)}.</p><div class="minis">${list.map(d => `<button class="mini" data-wear="${i}" data-of="${d.i}">${face(d)}<span><b>${C.shortName(d)}</b>${statRow(d)}<small>${d.w ? `Wearing: ${esc(C.ITEMS[d.w][0].toLowerCase())}` : 'Wearing nothing'}</small></span></button>`).join('')}</div>`, `Who will wear the ${C.ITEMS[i][0].toLowerCase()}?`);
+    sheet(`<p class="line">${gives(i)}.</p><div class="minis">${list.map(d => `<button class="mini" data-wear="${i}" data-of="${d.i}" ${said(C.shortName(d))}>${face(d)}<span><b>${C.shortName(d)}</b>${statRow(d)}<small>${d.w ? `Wearing: ${esc(C.ITEMS[d.w][0].toLowerCase())}` : 'Wearing nothing'}</small></span></button>`).join('')}</div>`, `Who will wear the ${C.ITEMS[i][0].toLowerCase()}?`);
   }
 
   // ---------- Map ----------
@@ -237,21 +243,21 @@
       return `<button class="pin ${open ? '' : 'shut'} ${quests.includes(r) ? 'glow' : ''}" style="left:${p.at[0]}%;top:${p.at[1]}%" data-region="${r}"><b>${p.name}</b><span>${!open ? `Needs ${p.fame} fame` : n ? many(n, 'mission') : 'Quiet this moon'}</span></button>`;
     }).join('');
     show(`<div class="stage"><div class="world"><img class="bg" src="pics/map.webp" alt="A map of the Shardlands">${pins}</div></div>${fameBar()}
-      <div class="jobs"><h2>This moon’s missions</h2>${ready < 2 ? '<p>A mission needs two dragons, and yours have done enough. More missions will come with the next moon.</p>' : ''}
-      ${jobs.map(j => `<button class="job ${j.k === 'quest' ? 'quest' : ''}" data-job="${j.r} ${j.k}" ${ready < 2 ? 'disabled' : ''}><img src="pics/${j.pic}.webp" alt=""><span><b>${curl(esc(j.name))}</b><small>${C.REGIONS[j.r].name} ${danger(C.REGIONS[j.r].tier)}</small><span>${curl(esc(j.text))}</span></span></button>`).join('') || '<p>Every mission is done. Rest until the next moon.</p>'}
+      <div class="jobs"><h2 data-say>This moon’s missions</h2>${ready < 2 ? '<p data-say>A mission needs two dragons, and yours have done enough. More missions will come with the next moon.</p>' : ''}
+      ${jobs.map(j => `<button class="job ${j.k === 'quest' ? 'quest' : ''}" data-job="${j.r} ${j.k}" ${said(`${j.name}. ${C.REGIONS[j.r].name}. ${j.text}`)} ${ready < 2 ? 'disabled' : ''}><img src="pics/${j.pic}.webp" alt=""><span><b>${curl(esc(j.name))}</b><small>${C.REGIONS[j.r].name} ${danger(C.REGIONS[j.r].tier)}</small><span>${curl(esc(j.text))}</span></span></button>`).join('') || '<p data-say>Every mission is done. Rest until the next moon.</p>'}
       ${ready < 2 || !jobs.length ? `<button class="go" data-do="moon">${ICONS.moon} Next moon</button>` : ''}</div>`, 'Map', { back: true, stores: true });
   }
   function region(r) {
     const p = C.REGIONS[r], quest = C.QUESTS[r];
-    if (!C.open(s, r)) return sheet(`<p>Nobody there has heard of the ${C.clanName(s)} Clan yet. You have ${s.fame} fame, and you need ${p.fame}.</p><p>Every mission brings some fame. Border patrols and rescues bring the most.</p>`, p.name);
+    if (!C.open(s, r)) return sheet(`<p data-say>Nobody there has heard of the ${C.clanName(s)} Clan yet. You have ${s.fame} fame, and you need ${p.fame}.</p><p data-say>Every mission brings some fame. Border patrols and rescues bring the most.</p>`, p.name);
     const has = s.shards.includes(r), n = Math.max(0, 3 - (s.scout[r] || 0));
-    sheet(`<img class="wideimg" src="pics/${p.pic}.webp" alt=""><p>${p.rival ? `The ${C.RIVALS[p.rival][0]} Clan lives here, too. ` : ''}${!quest || r === 'starwell' ? '' : has ? `You found the ${quest.shard.toLowerCase()} here.` : n ? `There are rumors of a moonshard. ${many(n, 'more mission')} here, and you will know where to look.` : 'You know where the moonshard is. It is time to go and get it.'}</p>`, p.name);
+    sheet(`<img class="wideimg" src="pics/${p.pic}.webp" alt=""><p data-say>${p.rival ? `The ${C.RIVALS[p.rival][0]} Clan lives here, too. ` : ''}${!quest || r === 'starwell' ? '' : has ? `You found the ${quest.shard.toLowerCase()} here.` : n ? `There are rumors of a moonshard. ${many(n, 'more mission')} here, and you will know where to look.` : 'You know where the moonshard is. It is time to go and get it.'}</p>`, p.name);
   }
   function gather() {
     view = 'party';
     const { r, k, who } = sending, list = s.ds.filter(d => !['hatchling', 'elder'].includes(C.stage(d))).sort((a, b) => C.canGo(b) - C.canGo(a) || b.l - a.l);
     const name = k === 'quest' ? C.QUESTS[r].name : k === 'games' ? 'The Moon Games' : C.KINDS[k][0];
-    show(`<div class="wide"><h1>Who will go?</h1><p>${curl(name)}, ${C.REGIONS[r].name} ${danger(C.REGIONS[r].tier)} Choose two to four dragons. ${k === 'quest' ? 'This is a dangerous one, so send your best.' : 'Anyone who tries something gets tired, so bring different strengths.'}</p>
+    show(`<div class="wide"><h1 data-say>Who will go?</h1><p ${said(`Choose two to four dragons. ${k === 'quest' ? 'This is a dangerous one, so send your best.' : 'Anyone who tries something gets tired, so bring different strengths.'}`)}>${curl(name)}, ${C.REGIONS[r].name} ${danger(C.REGIONS[r].tier)} Choose two to four dragons. ${k === 'quest' ? 'This is a dangerous one, so send your best.' : 'Anyone who tries something gets tired, so bring different strengths.'}</p>
       <div class="roster">${list.map(d => { const can = C.canGo(d); return `<button class="member" data-join="${d.i}" aria-pressed="${who.includes(d.i)}" ${can ? '' : 'disabled'}>${face(d)}<span><b>${C.fullName(d)}</b>${statRow(d)}<small>${can ? `${breathTag(d)} Level ${d.l}${d.i === s.leader ? '. Leader, who helps everyone' : ''}` : state(d)}</small></span></button>`; }).join('')}</div>
       <div class="deck"><div class="row"><button class="go" data-do="set-off" ${who.length > 1 ? '' : 'disabled'}>Set off${who.length ? ` with ${who.length}` : ''}</button><button class="go quiet" data-do="auto">Choose for me</button><button class="go quiet" data-do="map">Back to the map</button></div></div></div>`, 'Choose a party', { back: true, keep: sending.stay });
     sending.stay = true;
@@ -275,27 +281,28 @@
     const text = x => prose(C.fill(x, s, cast));
     const where = t.k === 'quest' ? C.QUESTS[t.r].name : t.k === 'games' ? 'The Moon Games' : `${C.KINDS[t.k][0]}, ${C.REGIONS[t.r].name}`;
     const steps = `<p class="steps" aria-label="Part ${t.at + 1} of ${t.steps.length}">${t.steps.map((_, i) => `<i class="${i < t.at ? 'done' : i === t.at ? 'now' : ''}"></i>`).join('')}</p>`;
+    const c0 = !done && e.picks[asking];
     let words, next, who = '';
     if (done) {
       const c = e.picks[done.c], a = C.byId(s, done.a), b = C.byId(s, done.b), side = done.won || !c.lose ? c.win : c.lose;
-      words = `<p class="did">${text(c.label)}</p><p>${prose(C.fill(side.text, s, { ...cast, a, b }))}</p>${done.won === 2 ? '' : `<p class="verdict ${done.won ? 'yes' : 'no'}">${done.won ? 'It worked!' : 'It did not work.'}</p>`}${done.lines.length ? `<ul class="chips">${done.lines.map(chip).join('')}</ul>` : ''}`;
+      words = `<p class="did">${text(c.label)}</p><p data-say>${prose(C.fill(side.text, s, { ...cast, a, b }))}</p>${done.won === 2 ? '' : `<p class="verdict ${done.won ? 'yes' : 'no'}" data-say>${done.won ? 'It worked!' : 'It did not work.'}</p>`}${done.lines.length ? `<ul class="chips">${done.lines.map(chip).join('')}</ul>` : ''}`;
       next = `<button class="go" data-do="onward">${t.at + 1 < t.steps.length ? 'Go on' : e.picks[done.c].test === 'end' || t.k === 'games' ? 'Go home' : 'Fly home'}</button>`;
     } else {
-      words = e.text.split('\n').map(p => `<p>${text(p)}</p>`).join('');
-      const c = e.picks[asking];
+      words = e.text.split('\n').map(p => `<p data-say>${text(p)}</p>`).join('');
+      const c = c0;
       if (c) {
         const able = C.BREATHS.includes(c.test) ? all.filter(d => C.hasBreath(d, c.test)) : all;
-        who = `<div class="asking"><p>${ICONS[c.test] || ''}${text(c.label)}</p><b>Who will ${c.test === 'end' ? 'speak' : 'try'}?</b><div class="tryers">${able.map(d => {
+        who = `<div class="asking"><p>${ICONS[c.test] || ''}${text(c.label)}</p><b data-say>Who will ${c.test === 'end' ? 'speak' : 'try'}?</b><div class="tryers">${able.map(d => {
           const o = C.odds(s, d, c), test = C.STATS.includes(c.test);
-          return `<button data-try="${d.i}" data-choice="${asking}">${face(d)}<span><b>${C.shortName(d)}</b>${test ? `<span class="stat">${ICONS[c.test]}${C.stat(d, c.test)} <em class="odds o${Math.round(o.p * 4)}">${C.oddsWord(o.p)}</em></span>${o.why.length ? `<small>${esc(cap(o.why.join(', ')))}</small>` : ''}` : c.test === 'end' ? '' : '<em class="odds o4">Certain</em>'}</span></button>`;
+          return `<button data-try="${d.i}" data-choice="${asking}" ${said([C.shortName(d), ...(c.test === 'end' ? [] : [C.oddsWord(o.p), ...o.why.map(cap)])].join('. '))}>${face(d)}<span><b>${C.shortName(d)}</b>${test ? `<span class="stat">${ICONS[c.test]}${C.stat(d, c.test)} <em class="odds o${Math.round(o.p * 4)}">${C.oddsWord(o.p)}</em></span>${o.why.length ? `<small>${esc(cap(o.why.join(', ')))}</small>` : ''}` : c.test === 'end' ? '' : '<em class="odds o4">Certain</em>'}</span></button>`;
         }).join('')}</div></div>`;
       }
       next = `<ul class="choices">${e.picks.map((c, i) => {
         const breath = C.BREATHS.includes(c.test), able = breath ? all.filter(d => C.hasBreath(d, c.test)) : all;
-        return `<li><button class="choice ${breath ? 'magic' : ''}" aria-pressed="${asking === i}" data-choice="${i}" ${able.length ? '' : 'disabled'}>${ICONS[c.test] || ICONS.star}<span>${text(c.label)}<small>${breath ? `${cap(c.test)} breath${able.length ? '' : ' is needed'}` : c.test === 'go' || c.test === 'end' ? '' : C.STAT_NAMES[c.test]}</small></span></button></li>`;
+        return `<li><button class="choice ${breath ? 'magic' : ''}" aria-pressed="${asking === i}" data-choice="${i}" ${said(C.fill(c.label, s, cast) + (able.length ? '' : `. ${cap(c.test)} breath is needed`))} ${able.length ? '' : 'disabled'}>${ICONS[c.test] || ICONS.star}<span>${text(c.label)}<small>${breath ? `${cap(c.test)} breath${able.length ? '' : ' is needed'}` : c.test === 'go' || c.test === 'end' ? '' : C.STAT_NAMES[c.test]}</small></span></button></li>`;
       }).join('')}</ul>`;
     }
-    show(`<article class="spread">${scenePicture(e, t, done)}<div class="leaf">${steps}<div class="words">${words}</div>${done ? next : who}</div>${done ? '' : `<div class="next">${next}</div>`}</article>`, curl(where), { keep: !fresh });
+    show(`<article class="spread">${scenePicture(e, t, done)}<div class="leaf">${steps}<div class="words">${words}</div>${done ? next : who}</div>${done ? '' : `<div class="next">${next}</div>`}</article>`, curl(where), { keep: !fresh, read: c0 ? '.asking' : '#page' });
   }
   function tripOver() {
     view = 'over';
@@ -304,7 +311,7 @@
     const say = end ? `They will tell stories about the ${C.clanName(s)} Clan for as long as there are dragons. But there are still eggs to hatch, and hills to climb, and somebody has eaten all the honey. The clan goes on.`
       : shard ? (s.shards.length === 5 ? 'All five! The shards begin to hum together, and on the map a new place starts to shine.' : `It is warm to touch, and it hums very quietly. ${many(5 - s.shards.length, 'more shard')} to find.`)
         : t.k === 'quest' ? 'The shard is still there. Rest, train, and try again next moon.' : o.won ? `${o.won} of ${o.of} things went right, and everybody has a story to tell.` : 'Nothing went right at all, and everybody has a story to tell.';
-    show(`<div class="stage dim"><div class="world"><img class="bg" src="pics/${end ? 'moondragon' : shard ? 'hoard' : `camp_${s.home}_${C.season(s)}`}.webp" alt=""></div></div><div class="paper"><h1>${head}</h1><p>${curl(esc(say))}</p><ul class="chips">${o.lines.map(chip).join('')}</ul>
+    show(`<div class="stage dim"><div class="world"><img class="bg" src="pics/${end ? 'moondragon' : shard ? 'hoard' : `camp_${s.home}_${C.season(s)}`}.webp" alt=""></div></div><div class="paper"><h1 data-say>${head}</h1><p data-say>${curl(esc(say))}</p><ul class="chips">${o.lines.map(chip).join('')}</ul>
       <div class="back4">${all.map(d => `<div>${face(d)}<b>${C.shortName(d)}</b><small>${d.u ? 'Has grown stronger!' : d.h ? 'Is hurt' : 'Learned something'}</small></div>`).join('')}</div><button class="go" data-do="home">Back to camp</button></div>`, 'Mission over');
   }
 
@@ -312,29 +319,31 @@
   function moon() {
     view = 'moon';
     const { list, council: q } = s.news, e = q && C.SCENES[q.id], a = q && C.byId(s, q.a), b = q && C.byId(s, q.b), cast = { a, b, v: q?.v };
-    const row = ([icon, text, i]) => { const d = i && C.byId(s, i); return `<li>${d ? face(d) : ICONS[icon]}<span>${curl(esc(text))}</span></li>`; };
+    const row = ([icon, text, i]) => { const d = i && C.byId(s, i); return `<li data-say>${d ? face(d) : ICONS[icon]}<span>${curl(esc(text))}</span></li>`; };
     let ask = '';
     if (q) {
       const text = x => prose(C.fill(x, s, cast));
-      ask = `<section class="council"><h2>The clan needs you to decide</h2><div class="pairpic">${[['a', a], ['b', b]].filter(([k]) => (e.text + e.picks.map(c => c.label + c.win.text).join()).includes(`{${k}}`)).map(([, d]) => face(d)).join('')}</div><p>${text(e.text)}</p>${q.done ? `<p class="did">${text(e.picks[q.done.c].label)}</p><p>${text((q.done.won || !e.picks[q.done.c].lose ? e.picks[q.done.c].win : e.picks[q.done.c].lose).text)}</p><ul class="chips">${q.done.lines.map(chip).join('')}</ul>`
-        : `<ul class="choices">${e.picks.map((c, i) => `<li><button class="choice" data-decide="${i}" ${C.affordable(s, c) ? '' : 'disabled'}>${ICONS[c.test] || ICONS.star}<span>${text(c.label)}${C.STATS.includes(c.test) ? `<small>${C.STAT_NAMES[c.test]} ${C.stat(a, c.test)}. ${C.oddsWord(C.odds(s, a, c).p)}</small>` : ''}</span></button></li>`).join('')}</ul>`}</section>`;
+      ask = `<section class="council"><h2 data-say>The clan needs you to decide</h2><div class="pairpic">${[['a', a], ['b', b]].filter(([k]) => (e.text + e.picks.map(c => c.label + c.win.text).join()).includes(`{${k}}`)).map(([, d]) => face(d)).join('')}</div><p data-say>${text(e.text)}</p>${q.done ? `<div class="result"><p class="did">${text(e.picks[q.done.c].label)}</p><p data-say>${text((q.done.won || !e.picks[q.done.c].lose ? e.picks[q.done.c].win : e.picks[q.done.c].lose).text)}</p><ul class="chips">${q.done.lines.map(chip).join('')}</ul></div>`
+        : `<ul class="choices">${e.picks.map((c, i) => `<li><button class="choice" data-decide="${i}" ${said(C.fill(c.label, s, cast) + (C.STATS.includes(c.test) ? `. ${C.oddsWord(C.odds(s, a, c).p)}` : ''))} ${C.affordable(s, c) ? '' : 'disabled'}>${ICONS[c.test] || ICONS.star}<span>${text(c.label)}${C.STATS.includes(c.test) ? `<small>${C.STAT_NAMES[c.test]} ${C.stat(a, c.test)}. ${C.oddsWord(C.odds(s, a, c).p)}</small>` : ''}</span></button></li>`).join('')}</ul>`}</section>`;
     }
-    show(`<div class="stage dim"><div class="world"><img class="bg" src="pics/camp_${s.home}_${C.season(s)}.webp" alt=""></div></div><div class="paper"><h1>Moon ${s.moon + 1}, ${C.season(s)}</h1><ul class="news">${list.map(row).join('')}</ul>${ask}
-      ${!q || q.done ? '<button class="go" data-do="morning">Good morning, clan</button>' : ''}</div>`, `${C.clanName(s)} Clan`, { stores: true, keep: !!q?.done });
+    show(`<div class="stage dim"><div class="world"><img class="bg" src="pics/camp_${s.home}_${C.season(s)}.webp" alt=""></div></div><div class="paper"><h1 data-say>Moon ${s.moon + 1}, ${C.season(s)}</h1><ul class="news">${list.map(row).join('')}</ul>${ask}
+      ${!q || q.done ? '<button class="go" data-do="morning">Good morning, clan</button>' : ''}</div>`, `${C.clanName(s)} Clan`, { stores: true, keep: !!q?.done, read: q?.done ? '.result' : '#page' });
   }
 
   // ---------- Sheets ----------
   let opener = null;
-  function sheet(html, name) {
+  function sheet(html, name, mute) {
     opener ??= document.activeElement;
-    over.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(name)}" tabindex="-1"><header><h2>${curl(esc(name))}</h2><button class="go quiet" data-do="shut">Close</button></header>${html}</div>`;
+    over.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(name)}" tabindex="-1"><header><h2 ${mute ? '' : 'data-say'}>${curl(esc(name))}</h2><button class="tool narrator"></button><button class="go quiet" data-do="shut">Close</button></header>${html}</div>`;
     over.hidden = false;
     main.inert = true;
     document.body.style.overflow = 'hidden';
     over.firstChild.focus();
+    Reader.read(over);
   }
   function shut() {
     if (over.hidden) return;
+    Reader.stop();
     over.hidden = true; over.innerHTML = '';
     main.inert = false;
     document.body.style.overflow = '';
@@ -355,7 +364,7 @@
       s = C.newClan(draft.name, draft.home, [draft.chosen[0], ...draft.picked.map(i => draft.pool[i])]);
       draft = null; Sound.play('win'); store(); camp();
     },
-    askrestart: () => sheet(`<p>The ${C.clanName(s)} Clan will become a legend, and a new clan will light its first fire. You cannot come back to this one.</p><div class="row"><button class="go" data-do="restart">Start a new clan</button><button class="go quiet" data-do="shut">Stay with this clan</button></div>`, 'Leave this clan?'),
+    askrestart: () => sheet(`<p data-say>The ${C.clanName(s)} Clan will become a legend, and a new clan will light its first fire. You cannot come back to this one.</p><div class="row"><button class="go" data-do="restart">Start a new clan</button><button class="go quiet" data-do="shut">Stay with this clan</button></div>`, 'Leave this clan?'),
     restart() { shut(); begin(); },
     'set-off'() { C.startTrip(s, sending.r, sending.k, sending.who); sending = null; asking = null; Sound.play('fire'); store(); trip(true); },
     auto() {
@@ -372,7 +381,7 @@
     moon() {
       const w = waiting(), ready = s.ds.filter(C.canGo).length;
       if (w.length && !over.querySelector('[data-do=sleep]')) return card(w[0]);
-      if (ready > 1 && s.board.length && over.hidden) return sheet(`<p>${ready} dragons have not been on a mission yet.</p><div class="row"><button class="go" data-do="sleep">Rest anyway</button><button class="go quiet" data-do="shut">Not yet</button></div>`, 'Rest until the next moon?');
+      if (ready > 1 && s.board.length && over.hidden) return sheet(`<p data-say>${ready} dragons have not been on a mission yet.</p><div class="row"><button class="go" data-do="sleep">Rest anyway</button><button class="go quiet" data-do="shut">Not yet</button></div>`, 'Rest until the next moon?');
       DO.sleep();
     },
     sleep() { shut(); C.newMoon(s); Sound.play('note2'); store(); moon(); },
@@ -426,7 +435,16 @@
   function reveal() { const box = main.querySelector('.leaf').getBoundingClientRect(); if (box.top < 60 || box.top > innerHeight * .75) scrollTo(0, 0); }
   document.addEventListener('keydown', event => { if (event.key === 'Escape') shut(); });
   $('back').addEventListener('click', () => camp());
-  $('sound').addEventListener('click', () => { Sound.on = !Sound.on; $('sound').setAttribute('aria-pressed', Sound.on); });
+  $('sound').addEventListener('click', () => { Sound.on = !Sound.on; if (!Sound.on) Reader.stop(); $('sound').setAttribute('aria-pressed', Sound.on); });
+  Reader.setup({
+    clips: window.VOICE, page: () => over.hidden ? main : over,
+    words: () => ({
+      n: [...(s?.ds || []), ...(s?.left || []).map(([n, t]) => ({ n, t })), ...(draft ? [...draft.chosen, ...draft.pool] : [])].flatMap(d => [C.NAMES[d.n], ...(d.offer || []).map(n => C.NAMES[n])]),
+      t: C.TITLES.map(t => t[1]), r: Object.values(C.RIVALS).map(r => r[0]),
+      c: [s && C.clanName(s), draft && C.CLAN_A[draft.name[0]] + C.CLAN_B[draft.name[1]]].filter(Boolean),
+    }),
+    allowed: () => Sound.on, wanted: () => { if (!Sound.on) $('sound').click(); },
+  });
 
   main.innerHTML = '<div class="wide"><p>Waking the dragons…</p></div>';
   GameProgress.load(...SAVE).then(data => {

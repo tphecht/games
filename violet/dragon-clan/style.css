@@ -210,8 +210,8 @@ button.who:hover dragon-pic { filter: brightness(1.18); }
   .shards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  #back span, .bar:has(#stores:not([hidden])) #where { visibility: hidden; } #back span { display: none; } .shards div { font-size: .95rem; padding: 12px 2px; }
-  .bar { gap: 6px; } .tool { min-width: 44px; padding: 0 8px; } #stores { gap: 4px; } #stores > span { padding: 4px 7px; font-size: 1.05rem; gap: 3px; }
+  #back span { display: none; } .shards div { font-size: .95rem; padding: 12px 2px; }
+  .bar { gap: 6px; } .tool { min-width: 44px; padding: 0 8px; } .bar { flex-wrap: wrap; } #stores { gap: 6px; order: 9; width: 100%; justify-content: center; } #stores > span { padding: 4px 7px; font-size: 1.05rem; gap: 3px; }
   .deck nav { gap: 6px; } .deck nav .go { flex: 1; display: grid; justify-items: center; gap: 0; padding: 6px 2px; font-size: 1rem; line-height: 1.1; } .deck nav .icon { width: 26px; height: 26px; }
   .dragoncard { grid-template-columns: 1fr; } .portrait { width: min(100%, 240px); justify-self: center; }
   .pin { padding: 2px 6px; } .pin b { font-size: .8rem; } .pin span { font-size: .72rem; } .options { grid-template-columns: 1fr 1fr; }

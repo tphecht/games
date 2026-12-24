@@ -9,6 +9,11 @@ for (const f of ['story-1.js', 'story-2.js', 'story-3.js']) {
   new Function('window', `with (window) { ${fs.readFileSync(path.join(__dirname, f), 'utf8')} }`)(window);
 }
 const book = Book.make(window.STORY);
+// The narrator: every line needs a recording. When the words change, run ../voice/make-voices.mjs (steps at its top).
+for (const f of ['../voice/reader.js', 'audio/clips.js']) new Function('window', fs.readFileSync(path.join(__dirname, f), 'utf8'))(window);
+window.Reader.setup({ clips: window.VOICE, words: () => ({ n: ['Test', ...Object.values(Book.FLIGHTS).flatMap(f => f.names)] }) });
+const spoken = new Set();
+const hear = text => { if (!spoken.has(text)) { spoken.add(text); for (const m of window.Reader.find(text).missing) problems.add(`Not recorded: ${m}`); } };
 const problems = new Set();
 const pics = new Set(fs.readdirSync(path.join(__dirname, 'pics')).map(f => f.replace('.webp', '')));
 const needPics = new Set(['title']);
@@ -28,6 +33,7 @@ for (let run = 0; run < Number(process.argv[2] || 40000); run++) {
     seen.set(at, (seen.get(at) || 0) + 1);
     const page = book.pages[at];
     const text = book.text(at, v).join('\n');
+    book.text(at, v).forEach(hear); if (page.ask) hear(page.ask.ask); if (page.chapter) hear(page.chapter);
     if (!text) problems.add(`${at} is empty`);
     if (/[{}|]|undefined/.test(text)) problems.add(`${at} has stray marks: ${text.match(/.{0,30}([{}|]|undefined).{0,20}/)[0]}`);
     needPics.add(book.picture(at, v));
@@ -38,6 +44,7 @@ for (let run = 0; run < Number(process.argv[2] || 40000); run++) {
       break;
     }
     const all = book.choices(at, v);
+    all.forEach(c => { hear(c.label); if (c.lock) hear(c.lock); });
     for (const c of all) { needPics.add(c.pic); if (c.pic === book.picture(at, v) && c.open) same.add(`${at} -> ${c.to} (${c.pic})`); }
     const open = all.filter(c => c.open);
     if (!open.length) { problems.add(`${at} is a dead end`); break; }

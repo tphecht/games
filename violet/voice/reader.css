@@ -1,0 +1,8 @@
+/* The narrator's button, and the glow around the words that are being read. See reader.js. */
+.narrator .hush { display: none; }
+.narrator[aria-pressed=true] { background: var(--gold); border-color: #ffe9b8; color: var(--ink); }
+.narrator[aria-pressed=true] .hush { display: block; }
+.narrator[aria-pressed=true] .talk { display: none; }
+.narrator.off { opacity: .6; }
+.reading { box-shadow: 0 0 0 6px #ffd76a5c !important; background-color: #ffd76a3d; border-radius: 8px; }
+button.reading { box-shadow: 0 0 0 4px var(--gold) !important; }
