@@ -32,7 +32,7 @@ export class Sim {
     this.rnd = Math.random;
     this.t = 0; this.day = 1; this.min = 7 * 60; this.coins = 600; this.endless = false; this.will = true; this.weather = 'clear'; this.name = 0;
     this.rooms = []; this.gaps = {}; this.items = []; this.people = []; this.pets = []; this.stray = null; this.guest = null; this.ids = 1;
-    this.rel = {}; this.stock = Object.fromEntries(FOOD_IDS.map(f => [f, 0])); this.tally = {}; this.goals = {}; this.seen = {}; this.haven = null; this.met = {}; this.news = []; this.flags = {};
+    this.rel = {}; this.stock = Object.fromEntries(FOOD_IDS.map(f => [f, 0])); this.tally = {}; this.goals = {}; this.seen = {}; this.haven = null; this.met = {}; this.news = []; this.flags = {}; this.trips = [];
     this.dt = 0;
     Object.assign(this, data);
   }
@@ -363,6 +363,7 @@ export class Sim {
     if (this.min >= 1440) { this.min -= 1440; this.day++; this.onDay?.(); }
     const h = Math.floor(this.min / 60); if (h !== this.lastHour) { this.lastHour = h; this.onHour?.(h); }
     for (const a of this.all) this.live(a, d);
+    for (const t of this.trips.slice()) this.travel(t, d);
     for (const it of this.items) { if (it.crop) this.sprout(it, d); if (it.egg) this.hatchling(it, d); }
   }
   sprout(it, d) { const c = it.crop, f = FOODS[c.f].crop * 60; if (this.weather === 'rain' || this.weather === 'storm') c.w = Math.min(100, c.w + d * .4); c.w = Math.max(0, c.w - d * .07); if (c.w > 0 && c.g < 100) { const was = c.g; c.g = Math.min(100, c.g + d / f * 100 * (c.boost || 1)); if (was < 100 && c.g >= 100 || Math.floor(was / 34) !== Math.floor(c.g / 34)) this.hooks.change('crop', it); } }
@@ -374,7 +375,7 @@ export class Sim {
     if (e.p >= 100 && !e.ready) { e.ready = true; this.onHatch?.(it); }
   }
   live(a, d) {
-    if (a.away) { if (this.t >= a.away.until) this.comeBack(a); return; }
+    if (a.away) return;
     const N = NEEDS[a.type], slow = a.asleep ? .35 : 1;
     if (!a.stray) for (const n of N) {
       let k = DROP[n] / 60 * d * slow * (a.type === 'b' ? .85 : 1) * (a.visitor ? .5 : 1);

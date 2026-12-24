@@ -1,9 +1,9 @@
-// What happens to the house: new creatures, visitors, weather, adventures, goals, and saving the game.
-import { Sim, LOT, MANNERS, clamp } from './sim.js';
+// What happens to the house: new creatures, visitors, weather, goals, and saving the game.
+import { Sim, LOT, MANNERS } from './sim.js';
 import { THINGS, BY, FOODS, FOOD_IDS } from './catalog.js';
 import { BEASTS, KIND_IDS } from './beasts-data.js';
 import { NAMES, NEIGHBORS, PET_NAMES, TRAITS } from './people-data.js';
-import { ADVENTURES, EVENTS, LETTERS, HAVEN, GOALS, WISHES } from './tales.js';
+import { EVENTS, LETTERS, HAVEN, GOALS, WISHES } from './tales.js';
 
 export const HOUSES = ['Wildhearth', 'Thistledown', 'Ravenhollow', 'Emberlea', 'Mossgate', 'Starling House', 'Foxglove End', 'Dragonrest', 'Willowmere', 'The Crooked Chimney', 'Moonfall', 'Bramblewick'];
 export const houseName = S => typeof S.name === 'number' ? HOUSES[S.name] : S.name;
@@ -83,7 +83,7 @@ P.buyEgg = function (i) { const e = this.haven.eggs[i]; if (!e || e.gone) return
 // ---------- Strays ----------
 P.newStray = function (sort) {
   const kind = sort === 'dragon' ? this.pick(DRAGONS) : sort === 'any' ? this.pick(KIND_IDS.filter(k => !BEASTS[k].rareKind)) : this.chance(.45) ? this.pick(MYTHS) : this.pick(COMMON);
-  const b = this.beast(kind, this.randomCoat(kind), { stray: true, trust: 0, g: this.pick([.1, .3, .5]), manner: 1, days: 0 }); [b.x, b.z] = this.strayHome(); b.homeX = b.x; b.homeZ = b.z; b.since = this.day; this.stray = b; this.hooks.change('who'); this.hooks.panel('stray', b);
+  const b = this.beast(kind, this.randomCoat(kind), { stray: true, trust: 0, g: this.pick([.1, .3, .5]), manner: 1, days: 0 }); [b.x, b.z] = this.strayHome(); b.homeX = b.x; b.homeZ = b.z; b.since = this.day; this.stray = b; this.hooks.change('who'); if (!sort) this.hooks.panel('stray', b);
 };
 P.strayHome = function () { for (let i = 0; i < 80; i++) { const [x, z] = this.pick([[25.5, 14.5], [24.5, 17.5], [2.5, 18.5], [1.5, 11.5], [25.5, 4.5], [22.5, 18.5]]), p = [x + this.range(-1.4, 1.4), z + this.range(-1.4, 1.4)]; if (this.walkable(Math.floor(p[0]), Math.floor(p[1])) && this.roomAt(...p) < 0) return p; } return [25.5, 14.5]; };
 P.strayLives = function (b, d) {
@@ -111,7 +111,7 @@ P.moveIn = function (b) {
   for (const k of Object.keys(this.rel)) { const [x, y] = k.split('-').map(Number); if (x === old || y === old) { const o = x === old ? y : x; if (o !== b.id) this.rel[o < b.id ? `${o}-${b.id}` : `${b.id}-${o}`] = this.rel[k]; delete this.rel[k]; } }
   this.wishFor(b); this.count('movedin'); this.toast(`${b.name} has moved in!`, 'house', b); this.hooks.change('who');
 };
-P.moveOut = function (a) { if (a.type === 'p' && this.people.length < 2) return; if (a.task) this.stop(a); this.people = this.people.filter(p => p !== a); this.pets = this.pets.filter(p => p !== a); for (const k of Object.keys(this.rel)) if (k.split('-').map(Number).includes(a.id)) delete this.rel[k]; for (const p of this.all) if (p.task?.target === a) this.stop(p); this.hooks.change('who'); };
+P.moveOut = function (a) { if (a.away || a.type === 'p' && this.people.length < 2) return; if (a.task) this.stop(a); this.people = this.people.filter(p => p !== a); this.pets = this.pets.filter(p => p !== a); for (const k of Object.keys(this.rel)) if (k.split('-').map(Number).includes(a.id)) delete this.rel[k]; for (const p of this.all) if (p.task?.target === a) this.stop(p); this.hooks.change('who'); };
 
 // ---------- Things that happen ----------
 P.reward = function (o, a, b) {
@@ -134,17 +134,6 @@ P.helps = function (h, a, b) {
   if (!h) return 0; const B = b && BEASTS[b.kind];
   if (h.trait) return this.is(a, h.trait) ? .35 : 0; if (h.skill) return this.level(a, h.skill) * .07; if (!B) return 0; if (h.talent) return B.talent === h.talent ? .6 : 0; if (h.fly) return B.fly && b.g >= .5 ? .92 : 0; if (h.small) return this.small(b) ? .2 : 0; return 0;
 };
-P.adventure = function (a, b) {
-  const last = this.flags.adv || [], list = ADVENTURES.map((x, i) => i).filter(i => !last.includes(i)), i = this.pick(list); this.flags.adv = [i, ...last].slice(0, 7); const ad = ADVENTURES[i];
-  a.away = { until: 1e12 }; a.hidden = true; if (b) { b.away = { until: 1e12 }; if (b.task) { b.task = null; } }
-  const picks = ad.picks.map((p, n) => ({ n, t: p.t, no: p.beast && !b ? 'Only with a creature' : p.cost && !this.endless && this.coins < p.cost ? 'Not enough coins' : '', note: [p.cost && `${p.cost} coins`, this.helps(p.help, a, b) > .15 && 'Good chance'].filter(Boolean).join(', ') }));
-  this.hooks.popup({ kind: 'adventure', title: ad.title, place: ad.place, text: ad.text, picks, who: [a, b].filter(Boolean) }, n => {
-    const p = ad.picks[n]; if (p.cost) this.pay(p.cost); const ok = this.chance(clamp(p.odds + this.helps(p.help, a, b), 0, 1)), res = ok ? p.win : p.lose; this.count('quests'); this.learn(a, 'brave', ok ? 20 : 12);
-    const got = this.reward(res, a, b); if (!res.feel) this.feel(a, 'quest'); if (b) { this.like(a, b, 5); this.feel(b, 'quest'); } const back = this.t + this.range(70, 130); a.away.until = back; if (b) b.away = { until: back + 1 };
-    this.checkGoals(); return { text: res.text, got, ok };
-  });
-};
-P.comeBack = function (a) { a.away = null; a.hidden = false; const g = this.items.find(i => i.k.id === 'arch'); if (g) { const [x, z] = this.toWorld(g, 1, 1.4); [a.x, a.z] = this.walkable(Math.floor(x), Math.floor(z)) ? [x + this.range(-.4, .4), z] : this.freeSpot(x, z); } a.dir = 0; this.settle(a); for (const n of ['rest', 'food']) a.needs[n] = Math.max(12, a.needs[n] - 14); a.needs.clean = Math.max(10, a.needs.clean - 22); this.give(a, 'fun', 40); a.wait = 2; if (g) this.fx('portal', g); this.toast(`${a.name} is back.`, 'gate', a); };
 P.happen = function (late) {
   const seen = this.flags.ev || [], ok = EVENTS.filter(e => !seen.includes(e.id) && !!e.night === !!late && (!e.pets || this.pets.length)); if (!ok.length) { this.flags.ev = seen.slice(0, 3); return; }
   const e = this.pick(ok); this.flags.ev = [e.id, ...seen].slice(0, 8); this.nextEvent = this.day + 1 + Math.floor(this.rnd() * 2); if (e.weather) this.setWeather(e.weather, 600); this.busyEvent = true;
@@ -179,7 +168,7 @@ P.pack = function () {
     people: this.people.map(a => [...who(a), a.look, a.traits, Object.fromEntries(Object.entries(a.skills).map(([k, v]) => [k, R(v)])), a.wish]),
     pets: this.pets.map(b => [...who(b), KIND_IDS.indexOf(b.kind), b.coat, Math.round(b.g * 1000) / 1000, b.manner, Object.fromEntries(Object.entries(b.tricks).map(([k, v]) => [k, R(v)])), R(b.gift), b.wear, b.ill ? 1 : 0, b.knows, R2(b.age || 0)]),
     stray: this.stray && [...who(this.stray), KIND_IDS.indexOf(this.stray.kind), this.stray.coat, this.stray.g, R(this.stray.trust), this.stray.since],
-    rel: Object.fromEntries(Object.entries(this.rel).filter(([, v]) => Math.abs(v) >= 1).map(([k, v]) => [k, R(v)])), stock: this.stock, potions: this.potions, art: this.art, tally: Object.fromEntries(Object.entries(this.tally).filter(([k]) => !k.startsWith('act:'))), goals: Object.keys(this.goals), seen: this.seen, met: this.met, haven: this.haven, flags: this.flags, next: [this.nextGuest, this.nextStray, this.nextEvent, this.lastGuest],
+    rel: Object.fromEntries(Object.entries(this.rel).filter(([, v]) => Math.abs(v) >= 1).map(([k, v]) => [k, R(v)])), stock: this.stock, potions: this.potions, art: this.art, tally: Object.fromEntries(Object.entries(this.tally).filter(([k]) => !k.startsWith('act:'))), goals: Object.keys(this.goals), seen: this.seen, met: this.met, haven: this.haven, flags: this.flags, trips: this.packTrips(), next: [this.nextGuest, this.nextStray, this.nextEvent, this.lastGuest],
   };
 };
 export function unpack(s) {
@@ -190,5 +179,5 @@ export function unpack(s) {
   for (const p of s.people) { const a = base(S.person(p[6]), p); a.traits = p[7]; a.skills = p[8]; a.wish = p[9]; S.people.push(a); }
   for (const p of s.pets) S.pets.push(Object.assign(base(S.beast(KIND_IDS[p[6]], p[7]), p), { g: p[8], manner: p[9], tricks: p[10], gift: p[11], wear: p[12], ill: !!p[13], knows: p[14], age: p[15] }));
   if (s.stray) { const p = s.stray, b = base(S.beast(KIND_IDS[p[6]], p[7]), p); Object.assign(b, { g: p[8], trust: p[9], since: p[10], stray: true, manner: 1 }); S.stray = b; }
-  S.ids = Math.max(s.ids, S.ids); [S.nextGuest, S.nextStray, S.nextEvent, S.lastGuest] = s.next; if (S.lastGuest === null) S.lastGuest = undefined; return S;
+  S.ids = Math.max(s.ids, S.ids); [S.nextGuest, S.nextStray, S.nextEvent, S.lastGuest] = s.next; if (S.lastGuest === null) S.lastGuest = undefined; S.unpackTrips(s.trips); return S;
 }

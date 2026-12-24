@@ -9,6 +9,7 @@ import { HOUSES, houseName, adoptPrice, eggPrice } from './story.js';
 import { GIFTS } from './acts.js';
 import { MANNERS, MAX } from './sim.js';
 import { Build } from './build.js';
+import { REALMS } from './realms.js';
 
 let G; export const setup = g => { G = g; };
 const R = n => Math.floor(Math.random() * n), beastPic = (b, size = 200, o = {}) => G.W.picture({ kind: b.kind, coat: b.coat, g: b.g ?? 1, whole: true, pose: 'idle', ...o }, size, '#cdbb92'), eggPic = (e, size = 200) => G.W.picture({ egg: e.kind || e.k, coat: e.coat ?? e.c }, size, '#cdbb92');
@@ -37,11 +38,29 @@ function firstEgg() {
 }
 
 // ---------- Moments ----------
-const PLACES = { cave: 'crystals', cliff: 'cliffs', forest: 'whisper', market: 'glasswood', snow: 'camp_gale_winter', tower: 'camp_tide_autumn', garden: 'camp_thorn_spring', hills: 'hills' };
-const banner = (e) => e.place ? el('div.scene', { style: `background-image:url(../dragon-clan/pics/${PLACES[e.place]}.webp)` }, e.who.map(a => a.type === 'p' ? G.W.picture({ look: a.look, whole: true, pose: 'idle' }, 300, '#ffffff') : null) && el('div.whos', e.who.map(a => el('span.face', G.face(a, 160))))) : e.icon && el('div.sign', pic(e.icon), e.who?.map(a => el('span.face', G.face(a))));
+// While the journey is on the screen the card stands to the side, so that the place can be seen. Otherwise there is a picture of it.
+const seen = e => e.trip && G.trip === e.trip;
+const banner = e => e.kind === 'journey' ? seen(e) ? null : el('div.scene', e.shot ||= G.R.picture(G.S, e.trip), el('div.whos', e.who.map(a => el('span.face', G.face(a, 160))))) : e.icon && el('div.sign', pic(e.icon), e.who?.map(a => el('span.face', G.face(a))));
+const gotList = got => got?.length ? el('ul.got', got.map(([i, t]) => el('li', pic(i), el('span', { say: true }, t)))) : null;
 export function story(e, done) {
-  Sound.play('chime'); let res = null; card(e.title, (close, draw) => res ? [banner(e), el('p.tale', { say: true }, res.text), res.got?.length ? el('ul.got', res.got.map(([i, t]) => el('li', pic(i), el('span', { say: true }, t)))) : null, el('div.row.foot', el('button.go', { onclick: () => { close(); G.save(); } }, e.kind === 'adventure' ? 'Home again' : 'All right'))]
-    : [banner(e), el('p.tale', { say: true }, e.text), el('div.picks', e.picks.map(p => el('button.go.quiet', { disabled: !!p.no, onclick: () => { res = done(p.n); if (!res) return close(); Sound.play(res.ok === false ? 'no' : 'good'); draw(); Reader.read(Cards.top().box); } }, el('span', { say: true }, p.t), (p.no || p.note) && el('small', p.no || p.note))))], { fixed: true, read: true, cls: 'tale' });
+  if (e.kind === 'home') return homecoming(e); Sound.play('chime'); let res = null; const trip = e.trip;
+  const next = close => { if (!trip || res.left <= 0) return el('button.go', { onclick: () => { close(); G.save(); } }, trip ? 'Home, with a story to tell' : 'All right'); if (res.tired) return [el('p', { say: true }, 'That is enough for one day. They turn around and go home.'), el('button.go', { onclick: () => { close(); G.save(); } }, 'All right')]; return [el('button.go', { onclick: () => { close(); G.save(); } }, el('span', { say: true }, res.left === 1 ? 'On to the end of the path' : 'Go on')), el('button.go.quiet', { onclick: () => { close(); G.call(trip); G.save(); } }, el('span', { say: true }, 'Turn back'))]; };
+  card(e.title, (close, draw) => res ? [banner(e), el('p.tale', { say: true }, res.text), gotList(res.got), el('div.row.foot', next(close))]
+    : [banner(e), e.text && el('p.tale', { say: true }, e.text), el('div.picks', e.picks.map(p => el('button.go.quiet', { disabled: !!p.no, onclick: () => { res = done(p.n); if (!res) return close(); Sound.play(res.ok === false ? 'no' : 'good'); if (seen(e)) G.R.cheer(res.ok); draw(); Reader.read(Cards.top().box); } }, el('span', { say: true }, p.t), (p.no || p.note) && el('small', p.no || p.note))))], { fixed: true, read: true, cls: 'tale' + (seen(e) ? '.aside' : '') });
+}
+// What they bring back, all together
+function homecoming(e) {
+  Sound.play('good'); const t = e.trip, all = new Map(); for (const [i, n] of t.got) all.set(n, [i, (all.get(n)?.[1] || 0) + 1]);
+  card(e.title, close => [el('div.sign', pic(e.realm.icon), e.who.map(a => el('span.face', G.face(a)))), el('p.tale', `${e.text} ${t.at > 1 ? `They came across ${t.at} places in ` : 'They have been to '}${e.realm.name.replace('The', 'the')}.`), el('ul.got', t.coins ? el('li', pic('coin'), el('span', `${t.coins} coins`)) : null, [...all].slice(0, 9).map(([n, [i, k]]) => el('li', pic(i), el('span', k > 1 ? `${n} (${k})` : n)))), el('div.row.foot', el('button.go', { onclick: () => { close(); G.save(); } }, 'Welcome back'))], { cls: 'tale' });
+}
+// Where to, and with whom
+function gate(a) {
+  const S = G.S, with_ = new Set(); let at = Math.max(0, ...REALMS.map((r, i) => S.realmOpen(i) ? i : 0));
+  card('Where does the Moongate lead today?', (close, draw) => { const R = REALMS[at], done = S.flags.hearts?.[R.id]; return [
+    el('div.lands', REALMS.map((r, i) => { const open = S.realmOpen(i); return el('button.land.' + r.id + (open ? '' : '.shut'), { 'aria-pressed': String(i === at), onclick: () => { if (!open) return Sound.play('no'), toast(`Reach the end of the path in ${REALMS[i - 1].name.replace('The', 'the')} first.`, 'no'); at = i; draw(); } }, pic(open ? r.icon : 'lock'), el('b', { say: open || null }, r.name), S.flags.hearts?.[r.id] ? pic('star', 'been') : null); })),
+    el('p', { say: true }, R.about), el('small.kind', `${R.of} stops and the end of the path.${done ? '' : ' Nobody from this house has reached it yet.'}`),
+    el('h3', { say: true }, 'Who is coming along?'), el('div.crew', el('span.mate.on', el('span.face', G.face(a)), el('b', a.name)), S.company(a).map(b => { const no = S.companyNo(a, b), on = with_.has(b); return el('button.mate' + (on ? '.on' : '') + (no ? '.off' : ''), { 'aria-pressed': String(on), onclick: () => { if (no) return Sound.play('no'), toast(`${b.name}: ${no}`, 'no'); if (on) with_.delete(b); else if (with_.size >= 3) return toast('Four are enough.', 'no'); else with_.add(b); draw(); } }, el('span.face', G.face(b)), el('b', b.name), no && el('small', no)); })),
+    el('p', { say: true }, 'Company makes a journey safer. Creatures can do things that nobody else can.'), el('div.row.foot', el('button.go', { onclick: () => { close(); const trip = S.depart(a, at, [...with_]); G.watch(trip); G.save(); } }, 'Through the gate'))]; }, { cls: 'wide', read: true });
 }
 const naming = (b, after) => namer(() => b.name, n => { b.name = n; if (b.look) b.look.name = n; after?.(); G.strip(); }, b.type === 'p' ? NAMES : PET_NAMES, G.S.all.filter(a => a !== b).map(a => a.name));
 const houseNamer = S => namer(() => houseName(S), n => { const i = HOUSES.indexOf(n); S.name = i < 0 ? n : i; }, HOUSES, [], 'The name of the house');
@@ -49,9 +68,10 @@ export function special(kind, who) {
   const S = G.S;
   if (kind === 'look') { const look = { ...who.look }; card(`${who.name} at the wardrobe`, (close, draw) => [el('div.maker', el('div.look', G.W.picture({ look, whole: true }, 420, '#b9c4a6')), el('div.parts', wardrobe(look, false, [], draw))), el('div.row.foot', el('button.go', { onclick: () => { who.look = { ...look, name: who.name }; close(); G.strip(); G.save(); } }, 'Looks good'))], { cls: 'wide' }); }
   if (kind === 'haven') haven();
+  if (kind === 'gate') gate(who);
   if (kind === 'named') card('Welcome home', close => [el('div.hero', beastPic(who, 340, { pose: 'sit' })), el('p', { say: true }, 'What is its name?'), naming(who), el('div.row.foot', el('button.go', { onclick: () => { close(); G.save(); } }, el('span', { 'data-nm': 'Hello, ' }, 'Hello, ' + who.name)))], { read: true, cls: 'tale' });
   if (kind === 'hatch') { G.lookAt(who, true); const k = BEASTS[who.kind]; card('It is hatching!', (close, draw) => [el('div.hero', beastPic(who, 380, { pose: 'sit' })), el('p.tale', { say: true }, TIPS.hatch), el('p', { say: true }, `${k.name}. ${k.about}`), el('p', { say: true }, el('b', MANNERS[who.manner].name + '. '), MANNERS[who.manner].about), el('p', { say: true }, 'What is its name?'), naming(who), el('div.row.foot', el('button.go', { onclick: () => { close(); G.select(who); G.lookAt(who, true); G.save(); } }, el('span', { 'data-nm': 'Hello, ' }, 'Hello, ' + who.name)))], { fixed: true, read: true, cls: 'tale' }); }
-  if (kind === 'stray') card('Somebody is hiding', close => [el('div.hero', beastPic(who, 340, { pose: 'shy' })), el('p.tale', { say: true }, TIPS.stray), el('div.row.foot', el('button.go', { onclick: () => { close(); G.W.look(who.x, who.z, 10); } }, 'Look over there'))], { read: true, cls: 'tale' });
+  if (kind === 'stray') card('Somebody is hiding', close => [el('div.hero', beastPic(who, 340, { pose: 'shy' })), el('p.tale', { say: true }, TIPS.stray), el('div.row.foot', el('button.go', { onclick: () => { close(); G.watch(null); G.W.look(who.x, who.z, 10); } }, 'Look over there'))], { read: true, cls: 'tale' });
   if (kind === 'trust') card('It trusts you', (close, draw) => [el('div.hero', beastPic(who, 340, { pose: 'sit' })), el('p.tale', { say: true }, TIPS.trust), el('p', { say: true }, 'What is its name?'), naming(who), el('div.row.foot', el('button.go', { disabled: S.pets.length >= MAX.b, onclick: () => { close(); S.keepStray(who, true); Sound.play('good'); G.select(who); G.save(); } }, 'You live here now'), el('button.go.quiet', { onclick: () => { close(); S.keepStray(who, false); } }, 'Find it another home'))], { fixed: true, read: true, cls: 'tale' });
 }
 

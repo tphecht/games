@@ -243,11 +243,7 @@ add('joinplay', 'Play along', 'ball', 'none', { *run(S, b, it) { const [mx, mz] 
 add('haven', 'See who needs a home', 'paw', 'thing', { panel: 'haven', *run(S, a, it) { return yield* S.use(a, it, function* () { a.pose = 'idle+think'; yield* S.wait(a, 1.5); S.hooks.panel('haven', a); }); } });
 add('explore', 'Go through the Moongate', 'gate', 'thing', {
   home: 1, can: (S, a) => a.needs.rest < 20 ? 'Too tired for an adventure.' : a.needs.food < 15 ? 'Too hungry for an adventure.' : true,
-  options: (S, a) => [{ arg: 0, name: 'Go alone', icon: 'gate' }, ...S.pets.filter(p => p.g >= .3 && !p.away).map(p => ({ arg: p.id, name: `Take ${p.name}`, icon: 'paw', no: S.bond(a, p) < 20 ? 'Does not trust you enough yet' : p.needs.rest < 20 ? 'Too tired' : '' }))],
-  *run(S, a, it, id) {
-    const b = id ? S.who(id) : null; if (b) { if (b.away || b.riding || (b.task && b.task.user)) { S.bubble(a, 'busy'); return false; } S.join(b, a); b.asleep = false; }
-    return yield* S.use(a, it, function* () { if (b && !(yield* bring(S, a, b, 1))) return false; yield* S.act(a, { pose: 'idle+cast', mins: 4, fx: 'magic', every: 1 }); S.sound('magic', a); S.fx('portal', it); S.adventure?.(a, b); });
-  },
+  *run(S, a, it) { return yield* S.use(a, it, function* () { yield* S.act(a, { pose: 'idle+cast', mins: 4, fx: 'magic', every: 1 }); S.sound('magic', a); S.fx('portal', it); S.hooks.panel('gate', a); }); },
 });
 
 // ---------- With creatures ----------

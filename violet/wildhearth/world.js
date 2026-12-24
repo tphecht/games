@@ -42,8 +42,8 @@ const FX = {
   spark: ['spark', ['#ffd070', '#ff9a4a'], 3, 9, .12, .6, 'toss'], story: ['star', ['#ffe08a', '#b8d0ff', '#f0b8d0'], 2, 6, .17, 2, 'drift'], stars: ['spark', ['#fff6d0', '#b8d0ff'], 3, 12, .16, 2.2, 'drift'], dirt: ['soft', ['#6b4a32'], 4, 8, .2, .7, 'toss'], leaf: ['leaf', ['#8ab45a', '#5f8a42', '#c9b85a'], 5, 14, .16, 1.8, 'fall'], coins: ['coin', ['#ffffff'], 7, 14, .2, 1.3, 'toss'], hatch: ['spark', ['#fff6d0', '#ffd05a', '#ffb0c8', '#a8d8ff'], 34, 34, .28, 2, 'burst'], butterfly: ['wings', ['#f0a040', '#8fb8ff', '#f0d060'], 1, 2, .2, 5, 'flutter'],
 };
 
-class Sparks {
-  constructor(scene) { this.live = []; this.pool = []; this.scene = scene; this.tex = {}; this.max = 150; }
+export class Sparks {
+  constructor(scene, share) { this.live = []; this.pool = []; this.scene = scene; this.tex = share?.tex || {}; this.max = 150; }
   pic(id) { return this.tex[id] ||= art(PICS[id] || fromIcon(id)); }
   one(id, color, x, y, z, size, life, move, o = {}) {
     if (this.live.length >= this.max) return; const s = this.pool.pop() || new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false, fog: false }));
@@ -215,8 +215,9 @@ export class World {
     this.face(); this.daylight(dt); this.live(dt, speed); this.lamplight(dt); this.fxs.update(dt * (speed > 0 ? Math.min(2, .6 + speed * .4) : 1)); this.swingDoors(dt);
     const s = this.chosen && this.actors.get(this.chosen); this.gem.visible = this.ring.visible = !!s && s.body.mesh.visible; if (this.gem.visible) { s.body.mesh.updateMatrixWorld(true); const q = s.body.spot('head', V(0, 0, 0)); this.gem.position.set(q.x, q.y + .34 + Math.sin(this.t * 2.2) * .04, q.z); this.gem.rotation.y = this.t * 1.6; this.gem.material.color.copy(this.S.mood(s.a) > 60 ? mix('#ffd060', '#8ae06a', (this.S.mood(s.a) - 60) / 30) : mix('#e0402a', '#ffd060', this.S.mood(s.a) / 60)); this.ring.position.set(s.x, s.y + .03, s.z); const k = s.a.type === 'b' ? .5 + s.body.scale * s.body.k.L : 1; this.ring.scale.setScalar(k); }
     if (this.grid.visible && this.ghost?.g) this.ghost.g.position.y = .02 + Math.sin(this.t * 4) * .015;
-    if (draw) { this.portraits(); this.r.shadowMap.autoUpdate = this.quality > 1 || this.count % 2 === 0; this.r.render(this.scene, c); }
+    if (draw) { this.portraits(); this.r.shadowMap.autoUpdate = this.quality > 1 || this.count % 2 === 0; this.paint(this.scene, c); }
   }
+  paint(scene, cam) { this.r.render(scene, cam); }
   swingDoors(dt) { for (const d of this.doors) { const x = d.x + (d.o === 'h' ? .5 : 0), z = d.z + (d.o === 'h' ? 0 : .5); let near = false; for (const [, v] of this.actors) if (Math.hypot(v.x - x, v.z - z) < 1.05 && v.body.mesh.visible) { near = true; break; } d.open += ((near ? 1 : 0) - d.open) * (1 - Math.exp(-dt * 7)); d.g.rotation.y = d.base - d.open * 1.75; } }
   // Draws less sharply by itself when the tablet cannot keep up
   pace(ms) { if (ms > 250) return; this.slow = this.slow * .96 + ms * .04; this.paced = (this.paced || 0) + 1; if (this.paced > 90) { if (this.slow > 30 && this.quality > 0) { this.setQuality(this.quality - 1); this.paced = 0; this.dropped = true; } else if (this.slow < 17.5 && this.quality < 3 && !this.dropped) { this.setQuality(this.quality + 1); this.paced = 0; } } }
