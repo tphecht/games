@@ -29,6 +29,8 @@ if (fs.existsSync(path.join(freya, 'world/lines.js'))) {
   await read('world/lines.js');
   fs.mkdirSync(path.join(freya, 'world/audio'), { recursive: true });
 }
+await read('house/lines.js');
+fs.mkdirSync(path.join(freya, 'house/audio'), { recursive: true });
 for (const f of ['pets.js', 'items.js', 'lines.js']) (0, eval)(fs.readFileSync(path.join(freya, 'pet-care', f), 'utf8').replace(/^const (Pets|ITEMS|PetLines) =/m, 'globalThis.$1 ='));
 // The drawing game's lines.js also uses the name LINES, so it is read inside a function of its own
 fs.mkdirSync(path.join(freya, 'drawing/audio'), { recursive: true });
@@ -37,6 +39,7 @@ const lines = [
   ...Object.entries(LINES).map(([id, [who, text]]) => [`unicorn-adventure/audio/${id}.mp3`, who, text]),
   ...PetLines.all().map(([who, text]) => [`pet-care/audio/${PetLines.file(text)}.mp3`, who, text]),
   ...Object.entries(window.WORLD_LINES || {}).map(([id, text]) => [`world/audio/${id}.mp3`, 'narrator', text]),
+  ...Object.entries(window.HOUSE_LINES).map(([id, text]) => [`house/audio/${id}.mp3`, 'narrator', text]),
   ...drawing.all().map(text => [`drawing/audio/${drawing.file(text)}.mp3`, 'narrator', text])
 ];
 const todo = lines.filter(([file]) => !fs.existsSync(path.join(freya, file))).filter((_, i) => i % parts === part - 1);

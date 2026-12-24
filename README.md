@@ -8,6 +8,7 @@ The site at https://games.tylerhecht.com. Plain web pages with no build step, ho
 - `violet/look/`: the creatures, scenes and fonts for everything of Violet's
 - `shared/progress.js`: loads and saves progress for every game (usage is at the top of the file)
 - `worker/index.js`: stores progress online under each girl's secret word
+- `freya/house/`: Rainbow House is built on the files of `violet/wildhearth/`, so after changing those run `node freya/house/check.mjs` too
 - `worker/drawings.js`: stores drawings the same way, for `freya/drawing/`
 
 To add a game, put it in its own folder under `violet/` or `freya/`, then copy the game card in that girl's `index.html`.
