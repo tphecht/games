@@ -398,8 +398,9 @@ export function beastPose(k, name, t, o = {}) {
   const p = { ...REST }, H = k.H, L = k.L, b = k.bird, br = sin(t * 1.9);
   p.y = br * H * .006; p.ty = sin(t * 1.1) * .16; p.hy = sin(t * .37) * .28 + sin(t * .9) * .06; p.np = sin(t * .6) * .03; p.hr = sin(t * .23) * .06;
   if (b) p.pitch = k.crest ? -.35 : -.95;
+  const ph0 = o.ph ?? t * (o.rate || 1.5), ph1 = o.ph ?? t * (o.rate || 2.4);
   const step = (rate, reach, lift, gait) => {
-    const ph = t * rate;
+    const ph = o.ph ?? t * rate; reach *= o.reach || 1;
     for (const [l, off] of gait) { const q = ((ph + off) % 1 + 1) % 1, st = .6; const z = q < st ? .5 - q / st : -.5 + (q - st) / (1 - st); p[l + 'z'] += z * reach; p[l + 'y'] += q < st ? 0 : sin((q - st) / (1 - st) * PI) * lift; }
   };
   const lie = () => { p.y = -(H - k.R * 1.02); p.flz = L * .42 + H * .1; p.frz = L * .38 + H * .1; p.blz = H * .42; p.brz = H * .38; p.bph = 1.35; p.fph = 1.2; p.tp = -.05; if (b) { p.pitch = -.4; p.y = -H * .72; p.blz = 0; p.brz = 0; p.bph = .4; } };
@@ -408,8 +409,8 @@ export function beastPose(k, name, t, o = {}) {
     const pi = k.hoof ? -.5 : -.62; p.pitch = pi; p.y = -(H - k.P * .98) + L / 2 * sin(-pi); p.z = -.02; p.blz = L * .28 + H * .12; p.brz = p.blz; p.bph = 1.3; p.flz = -L * .1; p.frz = -L * .1; p.np = -.2 - pi * .55; p.hp = -pi * .5; p.tp = .04; p.ty = .5; p.tc = .3;
   };
   switch (name) {
-    case 'walk': step(o.rate || 1.5, H * .52, H * .15, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['fl', .22], ['br', .5], ['fr', .72]]); p.y += Math.abs(sin(t * PI * 2 * (o.rate || 1.5))) * H * .02; p.bendY = sin(t * PI * 2 * (o.rate || 1.5)) * .06; p.ty = sin(t * 5) * .2; p.hy = 0; p.np = sin(t * PI * 4 * (o.rate || 1.5)) * .03; break;
-    case 'run': step(o.rate || 2.4, H * .95, H * .3, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['br', .12], ['fl', .5], ['fr', .62]]); p.y += (sin(t * PI * 2 * (o.rate || 2.4)) * .5 + .5) * H * .13; p.pitch += sin(t * PI * 2 * (o.rate || 2.4) + .8) * .12; p.hy = 0; p.np += .18; p.hp = -.12; p.tp = .25; p.ear = -.5; break;
+    case 'walk': step(o.rate || 1.5, H * .52, H * .15, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['fl', .22], ['br', .5], ['fr', .72]]); p.y += Math.abs(sin(ph0 * PI * 2)) * H * .02; p.bendY = sin(ph0 * PI * 2) * .06; p.ty = sin(t * 5) * .2; p.hy = 0; p.np = sin(ph0 * PI * 4) * .03; break;
+    case 'run': step(o.rate || 2.4, H * .95, H * .3, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['br', .12], ['fl', .5], ['fr', .62]]); p.y += (sin(ph1 * PI * 2) * .5 + .5) * H * .13; p.pitch += sin(ph1 * PI * 2 + .8) * .12; p.hy = 0; p.np += .18; p.hp = -.12; p.tp = .25; p.ear = -.5; break;
     case 'sit': sit(); if (o.hy !== undefined) p.hy += o.hy; break;
     case 'beg': sit(); p.fly = H * .3 + sin(t * 7) * H * .08; p.flz += H * .3; p.hp -= .25; p.hr = .2; p.ty = sin(t * 9) * .4; break;
     case 'lie': lie(); p.hy = sin(t * .4) * .4; break;
@@ -420,6 +421,8 @@ export function beastPose(k, name, t, o = {}) {
     case 'bow': p.pitch += .42; p.y = -H * .18; p.flz = H * .55; p.frz = H * .5; p.np = -.25; p.hp = -.3; p.tp = .75; p.ty = sin(t * 14) * .5; p.jaw = .2; break;
     case 'groom': sit(); p.fly = H * .6; p.flz += H * .22; p.np += .3; p.hp += .55 + sin(t * 5) * .18; p.hy = .2; p.eye = .35; break;
     case 'purr': sit(); p.eye = .16; p.hp -= .3; p.hr = sin(t * 2) * .22; p.hy = 0; p.ty = sin(t * 3) * .3; p.ear = -.2; break; // being petted
+    case 'belly': lie(); p.roll = PI + sin(t * 4) * .16; p.y += k.R * .25; for (const l of LEGS) { p[l + 'y'] = 0; p[l + 'z'] = sin(t * 6 + LEGS.indexOf(l)) * H * .12; } p.np = -.4; p.hp = -.2; p.hy = 0; p.jaw = .15; p.eye = .2; p.ty = sin(t * 8) * .5; p.fph = p.bph = .3; break;
+    case 'howl': sit(); p.np = -.75; p.hp = -.65 + sin(t * 3) * .05; p.jaw = .35 + sin(t * 7) * .06; p.eye = .1; p.hy = 0; p.ear = -.5; break;
     case 'crawl': step(1.7, H * .4, H * .08, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['fl', .22], ['br', .5], ['fr', .72]]); p.y = -H * .42; p.bendY = sin(t * 9) * .12; p.np = .55; p.hp = -.1; p.hy = 0; p.tp = -.25; p.ear = -.6; break;
     case 'leap': p.flz = H * .5; p.frz = H * .42; p.fly = p.fry = H * .55; p.blz = -H * .55; p.brz = -H * .48; p.bly = p.bry = H * .35; p.pitch = o.pitch || 0; p.np = .1; p.hy = 0; p.tp = .25; p.ear = -.5; p.wo = k.wings ? .5 : 0; p.wf = .3; break;
     case 'bounce': { const q = sin(t * 9); for (const l of LEGS) { p[l + 'y'] = H * (.28 + q * .06); p[l + 'z'] = (l[0] === 'f' ? 1 : -1) * H * (.2 + q * .1); } p.lift = 0; p.jaw = .3; p.np = -.15; p.hy = 0; p.hr = sin(t * 5) * .2; p.tp = .5; p.ty = sin(t * 11) * .4; p.ear = .35; p.wo = k.wings ? .8 : 0; p.wf = q * .5; break; }
@@ -451,6 +454,22 @@ export function beastPose(k, name, t, o = {}) {
       p.np = .5; p.hp = -.3; p.hy = 0; p.tp = -.05 + sin(q - 1) * .06; p.ty = sin(t * 1.7) * .15; if (b) p.pitch = -.1; break;
     }
   }
+  if (name === 'idle' || (name === 'sit' && o.hy === undefined)) { // small things animals do while they wait
+    const at = t + 30, u = at / 5.5 % 1, w = smooth(clamp(Math.min(u, 1 - u) * 6)), to = q => { for (const n in q) p[n] += (q[n] - p[n]) * w; }, idle = name === 'idle';
+    switch (Math.floor(at / 5.5) * 5 % 9) {
+      case 0: to({ hr: .42, ear: .35 }); break;
+      case 1: if (idle && !b) to({ np: .85 + (k.neck[0] > .3 ? .2 : 0), hp: .1 + sin(t * 9) * .06, hy: sin(t * 1.6) * .35 }); break;
+      case 2: if (idle && !b) to({ fly: H * .32, flz: H * .26, np: .2, hp: .15, hy: .2 }); break;
+      case 3: to({ hr: sin(t * 24) * .3, ear: sin(t * 25) * .6, eye: .3, roll: idle ? sin(t * 24) * .06 : 0 }); break;
+      case 4: to({ np: -.25, hp: -.12, hy: sin(t * .8) * 1, ear: .2 }); break;
+      case 5: to(k.wings ? { wo: .95, wf: .25 + sin(t * 5) * .2, np: -.15, jaw: .25 } : { jaw: .75, eye: .15, np: -.2, hp: -.2 }); break;
+      case 6: to({ hy: 1.15, ny: .7, bendY: idle ? .35 : 0, ty: -.9 }); break;
+      case 7: to({ ny: .8, np: .35, hy: .8, hp: .3 + sin(t * 6) * .12, eye: .3 }); break;
+    }
+  }
+  if (o.look !== undefined && ['idle', 'sit', 'lie', 'walk'].includes(name)) { p.hy = o.look * .8; p.ny = o.look * .3; p.hp -= (o.up || 0) * .8; }
+  if (o.mood < 34 && ['idle', 'walk', 'sit'].includes(name)) { p.np += .3; p.hp += .1; p.ear -= .55; p.tp -= .35; p.ty *= .3; } else if (o.mood > 78 && ['idle', 'walk', 'sit'].includes(name)) { p.ty *= 1.7; p.tp += .15; p.ear += .12; }
+  if (o.bank) p.roll -= o.bank;
   return p;
 }
 

@@ -148,7 +148,7 @@ const NUMS = Object.keys(REST);
 export function personPose(name, t, o = {}) {
   const p = { ...REST }, [a, b] = name.split('+'), breath = sin(t * 1.7);
   p.sp = breath * .012; p.hy = sin(t * .43) * .22; p.hx = sin(t * .7) * .04; p.lax = sin(t * .9) * .03; p.rax = -sin(t * .9) * .03;
-  const step = (rate, reach, bend) => { const q = t * rate * PI * 2; p.ltx = -sin(q) * reach; p.rtx = sin(q) * reach; p.lsx = Math.max(0, cos(q)) * bend + .06; p.rsx = Math.max(0, -cos(q)) * bend + .06; p.lax = sin(q) * reach * .9; p.rax = -sin(q) * reach * .9; p.y = -Math.abs(sin(q)) * reach * .055; p.tw = sin(q) * .08; p.hy = 0; p.lf = -p.ltx * .3; p.rf = -p.rtx * .3; };
+  const step = (rate, reach, bend) => { const q = (o.ph ?? t * rate) * PI * 2; p.ltx = -sin(q) * reach; p.rtx = sin(q) * reach; p.lsx = Math.max(0, cos(q)) * bend + .06; p.rsx = Math.max(0, -cos(q)) * bend + .06; p.lax = sin(q) * reach * .9; p.rax = -sin(q) * reach * .9; p.y = -Math.abs(sin(q)) * reach * .055; p.tw = sin(q) * .08; p.hy = 0; p.lf = -p.ltx * .3; p.rf = -p.rtx * .3; };
   const seat = h => { p.y = h - HIP; p.ltx = p.rtx = -1.48; p.lsx = p.rsx = 1.42; p.lax = p.rax = -.42; p.lfx = p.rfx = -.75; p.ltz = p.rtz = .1; };
   const sm = v => { p.sm = v; };
   switch (a) {
@@ -169,6 +169,25 @@ export function personPose(name, t, o = {}) {
     case 'jump': { const u = Math.abs(sin(t * 5)); p.y = u * .24 - .04; p.ltx = p.rtx = -.5 * (1 - u); p.lsx = p.rsx = 1 * (1 - u); p.laz = p.raz = 2.3 + u * .5; p.lfx = p.rfx = -.2; sm(1); p.mo = .7; break; }
     case 'archer': p.turn = -1.2; p.ltz = p.rtz = .16; break;
   }
+  if (a === 'idle' && !b) { // small things people do while they wait
+    const at = t + 40, u = at / 6.5 % 1, w = smooth(clamp(Math.min(u, 1 - u) * 6)), to = q => { for (const n in q) p[n] += (q[n] - p[n]) * w; }, j = sin(t * 9);
+    switch (Math.floor(at / 6.5) * 7 % 11) {
+      case 0: to({ tilt: .07, sz: -.09, ltz: -.02, rtz: .12, rsx: .2, rtx: -.12, hz: .06 }); break;
+      case 1: to({ hx: -.28, hy: sin(t * .9) * .8, sp: -.05 }); break;
+      case 2: to({ laz: 2.5 + j * .02, raz: 2.4, lfx: -.5, rfx: -.7, hx: -.25, sp: -.12, mo: .4, eye: .2 }); break;
+      case 3: to({ rax: -2.3, rfx: -2.05 + j * .12, raz: .28, hz: .14, hx: .1, br: .4 }); break;
+      case 4: to({ laz: .72, raz: .72, lfx: -1.45, rfx: -1.45, lay: -1.1, ray: -1.1, tilt: -.05, sz: .06 }); break;
+      case 5: to({ lean: sin(t * 2.4) * .06, lax: .5, rax: .5, lfx: -.55, rfx: -.55, lay: .5, ray: .5, sm: .7 }); break;
+      case 6: to({ rax: -.95, rfx: -1.35 + j * .16, ray: -.55, lax: -.35, lfx: -.6, hx: .32, hy: .45 }); break;
+      case 7: to({ rtx: -Math.max(0, sin(t * 3.4)) * .65 + .15, rsx: .35, hx: .35, laz: .3, raz: .3 }); break;
+      case 8: to({ tilt: -.07, sz: .09, rtz: -.02, ltz: .12, lsx: .2, ltx: -.12 }); break;
+    }
+  }
+  if (!b && ['idle', 'walk', 'sit', 'floor'].includes(a)) {
+    if (o.look !== undefined) { p.hy = o.look; p.hx -= (o.up || 0) * .8; }
+    if (o.mood < 36) { p.hx += .24; p.sp += .12; p.sm = -.8; p.br = .5; p.lax *= .5; p.rax *= .5; } else if (o.mood > 76) { p.sm = .9; if (a === 'walk') p.y += Math.abs(sin((o.ph || 0) * PI * 2)) * .035; }
+  }
+  if (o.bank && !p.lie) p.tilt -= o.bank;
   const arms = (lx, rx, lf, rf, lz = .09, rz = .09) => { p.lax = lx; p.rax = rx; p.lfx = lf; p.rfx = rf; p.laz = lz; p.raz = rz; };
   switch (b || (['idle', 'walk', 'sit', 'floor'].includes(a) ? '' : a)) {
     case 'talk': p.rax = -.55 + sin(t * 2.3) * .3; p.rfx = -1.2 + sin(t * 3.1) * .4; p.raz = .25 + sin(t * 1.9) * .15; p.lfx = -.7 + sin(t * 2) * .2; p.mo = Math.max(0, sin(t * 9) * .5 + sin(t * 5.3) * .4); p.hx = sin(t * 2.6) * .08; p.hz = sin(t * 1.4) * .08; p.hy = 0; sm(.6); break;
@@ -187,6 +206,9 @@ export function personPose(name, t, o = {}) {
     case 'wave': p.raz = 2.55 + sin(t * 9) * .28; p.rfx = -.35; sm(1); p.hy = 0; break;
     case 'call': arms(-1.3, -1.3, -2.1, -2.1, .3, .3); p.mo = .8; p.hx = -.12; break;
     case 'cheer': p.laz = 2.6 + sin(t * 12) * .15; p.raz = 2.6 - sin(t * 12) * .15; p.lfx = p.rfx = -.3; p.mo = .7; sm(1); p.hx = -.15; break;
+    case 'five': { const q = t * .7 % 1, u = q < .35 ? q / .35 : q < .5 ? 1 : 0; p.rax = -.5 - u * 1.9; p.rfx = -.7 + u * .5; p.raz = .1; sm(1); p.mo = u; p.hy = 0; break; }
+    case 'count': arms(-1.75, -1.75, -1.95, -1.95, .12, .12); p.lay = p.ray = -.45; p.hx = .28; p.eye = .05; p.hy = 0; break;
+    case 'shade': p.rax = -1.95; p.rfx = -1.75; p.ray = -.5; p.raz = .1; p.hy = sin(t * 1.5) * .8; p.lean = .08; break;
     case 'clap': { const u = .12 + Math.abs(sin(t * 8)) * .22; arms(-1.0, -1.0, -.95, -.95, -.18 + u, -.18 + u); p.lay = -.5; p.ray = -.5; sm(1); break; }
     case 'think': p.rax = -.75; p.rfx = -2.2; p.raz = -.05; p.lax = -.45; p.lfx = -1.5; p.laz = -.15; p.hx = .12; p.hz = .12; p.br = .4; sm(.1); break;
     case 'point': p.rax = -1.45; p.rfx = -.05; p.raz = .1; p.br = -.3; break;
