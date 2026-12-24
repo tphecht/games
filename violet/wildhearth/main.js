@@ -34,7 +34,7 @@ function use(S) {
   G.S = S; const h = S.hooks;
   h.toast = (t, i, who) => toast(t, i, who && (() => { if (S.all.includes(who)) lookAt(who); }));
   h.fx = (k, at, o) => world.fx(k, at, o); h.sound = (n, at) => heard(n, at);
-  h.change = what => { if (['items', 'crop', 'day'].includes(what)) sync = true; if (what === 'who') { if (G.sel && !S.household.includes(G.sel)) select(S.people[0]); strip(); } if (what === 'coins') coins(); if (what === 'weather' || what === 'day') hudAt = 0; };
+  h.change = what => { if (['items', 'crop', 'day', 'land'].includes(what)) sync = true; if (what === 'who') { if (G.sel && !S.household.includes(G.sel)) select(S.people[0]); strip(); } if (what === 'coins') coins(); if (what === 'weather' || what === 'day') hudAt = 0; };
   h.goal = null; h.popup = (e, done) => wait(() => Panels.story(e, done), e.kind === 'journey' && G.trip === e.trip ? 1.6 : 0); h.panel = (kind, who) => wait(() => Panels.special(kind, who));
   const change = h.change; h.change = (w, x) => { change(w); if (w === 'trips') { if (G.trip && !S.trips.includes(G.trip)) watch(null); trail(); strip(); panel(true); hudAt = 0; } if (w === 'diary') { if (G.trip === x) diary(x.line); } if (w === 'lands') { const i = REALMS.indexOf(x) + 1; if (REALMS[i]) toast(`A new land opens behind the Moongate: ${REALMS[i].name}.`, REALMS[i].icon); toast('There is something new in the shop.', 'shop'); } if (w === 'goals') { Sound.play('level'); toast(`Done: ${x.name}. You get ${x.coins} coins!`, 'trophy', Panels.goals); hudAt = 0; } };
   world.show(S);
@@ -137,7 +137,7 @@ view.addEventListener('pointerup', up); view.addEventListener('pointercancel', u
 for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 function tap(x, y, kind) {
   if (!G.play || Cards.open) return; if (G.trip) return touchRealm(x, y); if (Build.on) return Build.tap(x, y, kind); if (!$('menu').hidden) return menuOff(); const hit = world.pick(x, y); if (!hit) return; Sound.play('tap');
-  if (hit.a) { if (!G.sel) return select(hit.a); menu(hit.a, x, y); } else if (hit.it) menu(hit.it, x, y); else if (G.sel && hit.x > 0 && hit.z > 0 && hit.x < LOT.w && hit.z < LOT.d) { const a = G.sel, S = G.S; if (a.away) return; const [gx, gz] = S.walkable(Math.floor(hit.x), Math.floor(hit.z)) ? [hit.x, hit.z] : S.freeSpot(hit.x, hit.z, 0); a.told = S.t; if (a.task?.user && a.task.act === 'goto') S.stop(a); a.queue = a.queue.filter(q => q.act !== 'goto'); S.order(a, 'goto', { x: gx, z: gz }); world.fx('sparkle', { x: gx, z: gz, y: .1 }); }
+  if (hit.a) { if (!G.sel) return select(hit.a); menu(hit.a, x, y); } else if (hit.it) menu(hit.it, x, y); else if (G.sel && hit.x > LOT.x0 && hit.z > LOT.z0 && hit.x < LOT.x1 && hit.z < LOT.z1) { const a = G.sel, S = G.S; if (a.away) return; const [gx, gz] = S.walkable(Math.floor(hit.x), Math.floor(hit.z)) ? [hit.x, hit.z] : S.freeSpot(hit.x, hit.z, 0); a.told = S.t; if (a.task?.user && a.task.act === 'goto') S.stop(a); a.queue = a.queue.filter(q => q.act !== 'goto'); S.order(a, 'goto', { x: gx, z: gz }); world.fx('sparkle', { x: gx, z: gz, y: .1 }); }
 }
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('menu').hidden) return menuOff(); const c = Cards.top(); if (c && !c.o.fixed) return c.close(); if (Build.on) return Build.escape(); } if (!G.play || Cards.open || e.target.closest('input,select') || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(), S = G.S;

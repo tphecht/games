@@ -2,6 +2,7 @@
 import * as T from './lib/three.js';
 import { Shape, col, mix, dark, light, rng } from './geo.js';
 import { FOODS, RECIPES } from './catalog.js';
+import { PLAY, PARTS } from './play-shapes.js';
 
 const W = '#8f6240', W2 = '#6b4730', W3 = '#b98a58', ST = '#8f928f', ST2 = '#74787a', IR = '#3d414b', GO = '#d9a93f', LEAF = '#5f8a42', LEAF2 = '#3f6b38', CR = '#efe4cb';
 const PI = Math.PI, sin = Math.sin, cos = Math.cos;
@@ -103,6 +104,8 @@ const MESS = {
   dug(s) { s.ball(.5, .0, .5, .28, '#2a1c14', { ry_: .015, flat: 1 }); const r = rng(6); for (let i = 0; i < 14; i++) { const a = r() * 7; s.ball(.5 + sin(a) * .34, .03, .5 + cos(a) * .34, .07, '#6b4a32', { ry_: .05, n: 6, k: 4 }); } },
 };
 
+Object.assign(MAKE, PLAY);
+
 const cache = new Map();
 // The parts of a thing that depend on its state are part of the key, so a full bowl is a different mesh from an empty one
 export function thingGeo(it) {
@@ -112,6 +115,8 @@ export function thingGeo(it) {
 }
 const small = new Map();
 const keep = (key, make) => { if (!small.has(key)) { const s = new Shape(); make(s); small.set(key, s.build()); } return small.get(key); };
+
+export const partsOf = id => (PARTS[id] || []).map((p, i) => ({ ...p, geo: keep(`part-${id}-${i}`, p.make) }));
 
 export const cropGeo = (f, g) => { // one garden bed, in four sizes
   const n = g >= 100 ? 3 : g > 66 ? 2 : g > 25 ? 1 : 0;
@@ -147,6 +152,7 @@ export const propGeo = id => keep('prop-' + id, s => ({
   ball() { s.ball(0, -.1, .05, .06, (x, y) => Math.abs(y) < .3 ? '#f4ecd8' : '#b8432a', { n: 12, k: 10 }); }, snowball() { s.ball(0, -.1, .04, .05, '#ffffff'); },
   gift() { s.box(0, -.16, .08, .16, .13, .16, '#3b6fa8'); s.box(0, -.16, .08, .03, .134, .164, GO, { b: 0 }); s.box(0, -.16, .08, .164, .134, .03, GO, { b: 0 }); for (const q of [1, -1]) s.ball(q * .03, -.02, .08, .03, GO, { ry_: .02 }); },
   flowers() { for (let i = 0; i < 7; i++) { const a = i * 2.4, q = .012 * i; s.at(0, -.08, .03, () => { s.box(sin(a) * q, 0, cos(a) * q, .008, .2, .008, LEAF2, { b: 0 }); s.ball(sin(a) * q * 1.6, .21, cos(a) * q * 1.6, .032, ['#e6a8c8', '#f0d060', '#8f9cff', '#fff4e0'][i % 4], { n: 6, k: 4 }); }, { rx: .9 }); } },
+  rope() { s.at(0, -.06, .03, () => s.loft([{ p: [0, 0, 0], r: .03 }, { p: [0, -.02, .3], r: .025 }, { p: [0, .1, .7], r: .025 }], { n: 7, k: 4, c: CR, up: [0, 1, 0], paint: (sd, al, c) => sin(al * 60) > 0 ? dark(c, .25) : c })); s.ball(0, -.06, .03, .055, '#b8432a'); },
   pillow() { s.box(0, -.3, .05, .34, .26, .12, '#fbf5e6', { b: .05 }); }, lute() { s.at(-.12, -.05, .08, () => { s.ball(0, 0, 0, .14, W3, { ry_: .17, rz_: .06 }); s.cyl(0, 0, .055, .04, .006, '#2a1c14', { rx: PI / 2 }); s.box(0, .12, .02, .035, .42, .025, W2); s.box(0, .52, 0, .07, .1, .02, W2); }, { rz: -1.0 }); }, sock() { s.box(0, -.12, .02, .05, .14, .04, '#b8432a', { b: .015 }); s.box(0, -.14, .06, .05, .05, .12, '#f0e0c0', { b: .015 }); },
 }[id])());
 // The part of the swing that moves. It hangs from 0, 0, 0.

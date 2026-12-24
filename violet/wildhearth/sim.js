@@ -7,14 +7,22 @@ import { BEASTS, KIND_IDS } from './beasts-data.js';
 import { TRAITS, NAMES, PET_NAMES, NEIGHBORS } from './people-data.js';
 import { ACTS } from './acts.js';
 
-export const LOT = { w: 27, d: 21 };
+// The garden, in tiles. It grows when land is bought; the old corner stays at 0, 0, so new land has numbers below 0.
+export const LOT = { x0: 0, z0: 0, x1: 27, z1: 21, w: 27, d: 21 };
+export const LANDS = [
+  { id: 'e', name: 'The meadow', price: 500, icon: 'flower', x1: 8, about: 'Flowers, a stream of butterflies, and room to run. Eight steps more to the east.', items: [['flowers', 28, 3], ['flowers', 31, 6], ['flowers', 33, 12], ['flowers', 29, 16], ['flowers', 34, 18], ['birdbath', 31, 11], ['birch', 34, 1], ['birch', 34, 8], ['hedge', 28, 19]] },
+  { id: 'w', name: 'The old orchard', price: 700, icon: 'apple', x0: 8, about: 'Three apple trees and a beehive that somebody forgot. Eight steps more to the west.', items: [['appletree', -7, 3], ['appletree', -4, 7], ['appletree', -7, 11], ['hive', -3, 15], ['planter', -6, 16], ['planter', -5, 16], ['pumpkins', -2, 18]] },
+  { id: 'n', name: 'The ring of stones', price: 900, icon: 'ruin', z0: 8, about: 'A clearing in the wood behind the house. At night the mushrooms glow there. Eight steps more to the north.', items: [['glowshroom', 6, -6], ['glowshroom', 12, -3], ['crystals', 9, -5], ['rock', 5, -4], ['rock', 13, -6], ['rock', 11, -7], ['pine', 1, -7], ['pine', 22, -7], ['glowshroom', 19, -4], ['birch', 25, -3]] },
+];
+export function setLot(land = '') { let x0 = 0, z0 = 0, x1 = 27, z1 = 21; for (const l of LANDS) if (land.includes(l.id)) { x0 -= l.x0 || 0; z0 -= l.z0 || 0; x1 += l.x1 || 0; } Object.assign(LOT, { x0, z0, x1, z1, w: x1 - x0, d: z1 - z0 }); }
+const spotOf = (x, z) => (z - LOT.z0) * LOT.w + x - LOT.x0;
 export const NEEDS = { p: ['food', 'rest', 'fun', 'pals', 'clean', 'loo'], b: ['food', 'rest', 'fun', 'love', 'clean'] };
 export const NEED_NAMES = { food: 'Food', rest: 'Sleep', fun: 'Fun', pals: 'Company', clean: 'Clean', loo: 'Privy', love: 'Love' };
 const DROP = { food: 5.2, rest: 5.1, fun: 7.4, pals: 6, clean: 3.2, loo: 6.5, love: 5.6 }; // an hour
 export const SKILLS = { cook: 'Cooking', garden: 'Gardening', art: 'Art', music: 'Music', beast: 'Beastkeeping', craft: 'Crafting', brave: 'Adventuring', mind: 'Wisdom' };
 export const TRICKS = [{ id: 'sit', name: 'Sit', pose: 'sit' }, { id: 'spin', name: 'Spin', pose: 'spin' }, { id: 'beg', name: 'Give a paw', pose: 'beg' }, { id: 'roll', name: 'Roll over', pose: 'roll' }, { id: 'bow', name: 'Take a bow', pose: 'bow' }, { id: 'call', name: 'Speak', pose: 'call' }];
 export const WEARS = [{ name: 'Nothing', icon: 'none' }, { name: 'Red scarf', c: '#b8432a' }, { name: 'Blue scarf', c: '#3b6fa8' }, { name: 'Gold bell', c: '#e0b040' }, { name: 'Flower crown', c: '#e08ab0' }, { name: 'Saddle', c: '#7a4a2a' }];
-export const MAX = { p: 6, b: 8 };
+export const MAX = { p: 8, b: 12 };
 
 // Feelings that last a while: [words, how good it feels, hours]
 export const FEELINGS = {
@@ -97,14 +105,14 @@ export class Sim {
   // ---------- The place ----------
   rebuild() {
     const { w, d } = LOT, room = this.room = new Int8Array(w * d).fill(-1), solid = this.solid = new Uint8Array(w * d);
-    this.rooms.forEach((r, i) => { for (let z = r.z; z < r.z + r.d; z++) for (let x = r.x; x < r.x + r.w; x++) room[z * w + x] = i; });
-    for (const it of this.items) if (!it.k.flat && !it.k.mess) for (const [x, z] of this.tiles(it)) solid[z * w + x] = 1;
+    this.rooms.forEach((r, i) => { for (let z = r.z; z < r.z + r.d; z++) for (let x = r.x; x < r.x + r.w; x++) room[spotOf(x, z)] = i; });
+    for (const it of this.items) if (!it.k.flat && !it.k.mess) for (const [x, z] of this.tiles(it)) solid[spotOf(x, z)] = 1;
     // Openings where there is no wall any more are forgotten
     for (const k of Object.keys(this.gaps)) { const [o, x, z] = k.split(','); if (!this.isWall(o, +x, +z)) delete this.gaps[k]; }
     this.plan = (this.plan || 0) + 1;
     this.beauty = null;
   }
-  roomAt(x, z) { x = Math.floor(x); z = Math.floor(z); return x < 0 || z < 0 || x >= LOT.w || z >= LOT.d ? -1 : this.room[z * LOT.w + x]; }
+  roomAt(x, z) { x = Math.floor(x); z = Math.floor(z); return x < LOT.x0 || z < LOT.z0 || x >= LOT.x1 || z >= LOT.z1 ? -1 : this.room[spotOf(x, z)]; }
   isWall(o, x, z) { return this.roomAt(x, z) !== (o === 'h' ? this.roomAt(x, z - 1) : this.roomAt(x - 1, z)); }
   open(o, x, z) { return !this.isWall(o, x, z) || ['d', 'a'].includes(this.gaps[`${o},${x},${z}`]); }
   size(it) { return it.r % 2 ? [it.k.d, it.k.w] : [it.k.w, it.k.d]; }
@@ -112,7 +120,7 @@ export class Sim {
   // From a place on the thing to a place on the lot
   toWorld(it, x, z) { const { w, d } = it.k; return [[it.x + x, it.z + z], [it.x + z, it.z + w - x], [it.x + w - x, it.z + d - z], [it.x + d - z, it.z + x]][it.r]; }
   middle(it) { const [w, d] = this.size(it); return [it.x + w / 2, it.z + d / 2]; }
-  walkable(x, z) { return x >= 0 && z >= 0 && x < LOT.w && z < LOT.d && !this.solid[z * LOT.w + x]; }
+  walkable(x, z) { return x >= LOT.x0 && z >= LOT.z0 && x < LOT.x1 && z < LOT.z1 && !this.solid[spotOf(x, z)]; }
   // One step between neighboring tiles, not through walls
   pass(x, z, X, Z) {
     if (!this.walkable(X, Z)) return false;
@@ -122,25 +130,25 @@ export class Sim {
   pass2(x, z, X, Z) { return X !== x ? this.open('v', Math.max(x, X), z) : this.open('h', x, Math.max(z, Z)); }
   // The way from one place to another, as a list of points
   route(ax, az, bx, bz) {
-    const W = LOT.w, D = LOT.d; let sx = Math.floor(clamp(ax, 0, W - .01)), sz = Math.floor(clamp(az, 0, D - .01)); const ex = Math.floor(bx), ez = Math.floor(bz);
+    const W = LOT.w, D = LOT.d, { x0, z0 } = LOT; let sx = Math.floor(clamp(ax, x0, LOT.x1 - .01)), sz = Math.floor(clamp(az, z0, LOT.z1 - .01)); const ex = Math.floor(bx), ez = Math.floor(bz);
     if (!this.walkable(ex, ez)) return null;
     if (sx === ex && sz === ez) return [[bx, bz]];
-    const cost = new Float32Array(W * D).fill(1e9), from = new Int16Array(W * D).fill(-1), open = [[0, sx, sz]]; cost[sz * W + sx] = 0;
+    const cost = new Float32Array(W * D).fill(1e9), from = new Int16Array(W * D).fill(-1), open = [[0, sx, sz]]; cost[spotOf(sx, sz)] = 0;
     const est = (x, z) => { const a = Math.abs(x - ex), b = Math.abs(z - ez); return Math.max(a, b) + Math.min(a, b) * .414; };
     while (open.length) {
       let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
-      const [, x, z] = open.splice(bi, 1)[0], c = cost[z * W + x];
+      const [, x, z] = open.splice(bi, 1)[0], c = cost[spotOf(x, z)];
       if (x === ex && z === ez) break;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dz) continue; const X = x + dx, Z = z + dz;
         if (!this.pass(x, z, X, Z)) continue;
-        const n = c + (dx && dz ? 1.414 : 1), i = Z * W + X;
-        if (n < cost[i] - .001) { cost[i] = n; from[i] = z * W + x; open.push([n + est(X, Z), X, Z]); }
+        const n = c + (dx && dz ? 1.414 : 1), i = spotOf(X, Z);
+        if (n < cost[i] - .001) { cost[i] = n; from[i] = spotOf(x, z); open.push([n + est(X, Z), X, Z]); }
       }
     }
-    if (cost[ez * W + ex] > 1e8) return null;
-    const pts = [[bx, bz]]; let i = from[ez * W + ex];
-    while (i >= 0 && i !== sz * W + sx) { pts.push([i % W + .5, Math.floor(i / W) + .5]); i = from[i]; }
+    if (cost[spotOf(ex, ez)] > 1e8) return null;
+    const pts = [[bx, bz]]; let i = from[spotOf(ex, ez)];
+    while (i >= 0 && i !== spotOf(sx, sz)) { pts.push([i % W + x0 + .5, Math.floor(i / W) + z0 + .5]); i = from[i]; }
     pts.push([ax, az]); pts.reverse();
     // Straighten the way wherever nothing is in between
     const out = []; let at = 0;
@@ -165,12 +173,12 @@ export class Sim {
   }
   // Can a thing stand there? Returns '' or what is in the way
   blocked(k, x, z, r, except) {
-    const it = { k, x, z, r }, { w } = LOT, t = this.tiles(it), room = this.roomAt(x, z);
+    const it = { k, x, z, r }, t = this.tiles(it), room = this.roomAt(x, z);
     for (const [X, Z] of t) {
-      if (X < 0 || Z < 0 || X >= LOT.w || Z >= LOT.d) return 'Outside the garden.';
+      if (X < LOT.x0 || Z < LOT.z0 || X >= LOT.x1 || Z >= LOT.z1) return 'Outside the garden.';
       if (this.roomAt(X, Z) !== room) return 'There is a wall in the way.';
     }
-    if (k.out && room >= 0) return 'This belongs outside.';
+    if (k.out && room >= 0 && !(k.green && this.rooms[room].f === 4)) return k.green ? 'This belongs outside, or in a room with a moss floor.' : 'This belongs outside.';
     const set = new Set(t.map(p => p.join()));
     for (const o of this.items) { if (o === except || !!o.k.flat !== !!k.flat || o.k.mess) continue; for (const p of this.tiles(o)) if (set.has(p.join())) return 'Something is already there.'; }
     if (!k.flat) for (const [X, Z] of t) for (const [o, a, b] of [['h', X, Z], ['h', X, Z + 1], ['v', X, Z], ['v', X + 1, Z]]) if (['d', 'a'].includes(this.gaps[`${o},${a},${b}`])) return 'It would block a door.';

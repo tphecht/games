@@ -8,11 +8,11 @@ import { BEASTS } from './beasts-data.js';
 import { Beast } from './beasts.js';
 import { Person } from './people.js';
 import { WEARS } from './sim.js';
-import { thingGeo, thingMat, cropGeo, mealGeo, eggGeo, propGeo, swingGeo, flameGeo, coverGeo, wearGeo, glowMat } from './things.js';
+import { thingGeo, thingMat, partsOf, cropGeo, mealGeo, eggGeo, propGeo, swingGeo, flameGeo, coverGeo, wearGeo, glowMat } from './things.js';
 import { clearView, buildGround, buildGrass, sowGrass, buildFloors, buildWalls, doorLeaf, wind, snow, glass, ground, floorMat, wallMat } from './house.js';
 import { ICONS } from './icons.js';
 
-const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), W = LOT.w, D = LOT.d;
+const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z);
 const turnTo = (a, b, f) => { let d = b - a; d -= Math.round(d / (PI * 2)) * PI * 2; return a + d * f; };
 
 // Hours of the day: sky, fog, light from above, from below, the sun or moon, how strong
@@ -28,6 +28,7 @@ const spike = (n, r1, r2) => g => { g.fillStyle = '#fff'; g.beginPath(); for (le
 const fromIcon = name => g => { const p = new Path2D(ICONS[name] || ICONS.star); g.scale(56 / 512, 56 / 512); g.translate(-256, -256); g.lineJoin = 'round'; g.lineWidth = 34; g.strokeStyle = '#1a1412'; g.stroke(p); g.fillStyle = '#fff'; g.fill(p); };
 const PICS = {
   soft: soft(), spark: spike(4, 30, 6), star: spike(5, 28, 12), ring: g => { g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 25, 0, 7); g.stroke(); g.beginPath(); g.arc(-8, -9, 5, 0, 7); g.fillStyle = '#fff'; g.fill(); },
+  dot: g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 26, 0, 7); g.fill(); },
   heart: g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 25); g.bezierCurveTo(-46, -8, -18, -38, 0, -13); g.bezierCurveTo(18, -38, 46, -8, 0, 25); g.fill(); }, z: g => { g.fillStyle = '#fff'; g.strokeStyle = '#1b2440'; g.lineWidth = 6; g.font = '700 54px Almendra, Georgia, serif'; g.textAlign = 'center'; g.strokeText('z', 0, 14); g.fillText('z', 0, 14); },
   note: g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-8, 18, 11, 8, -.4, 0, 7); g.fill(); g.fillRect(0, -26, 4, 44); g.beginPath(); g.moveTo(4, -26); g.quadraticCurveTo(24, -14, 14, 6); g.quadraticCurveTo(16, -8, 4, -10); g.fill(); },
   coin: g => { g.fillStyle = '#7a4d10'; g.beginPath(); g.arc(0, 0, 25, 0, 7); g.fill(); g.fillStyle = '#f2c14a'; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.fill(); g.fillStyle = '#ffe79a'; g.beginPath(); g.arc(-4, -4, 12, 0, 7); g.fill(); g.fillStyle = '#d99c2c'; spike(4, 11, 4)(g); g.fillStyle = '#d99c2c'; g.fill(); },
@@ -39,6 +40,7 @@ const PICS = {
 const FX = {
   hearts: ['heart', ['#e8506a', '#f08aa0', '#d03a52'], 2, 7, .2, 1.7, 'rise'], sparkle: ['spark', ['#ffe08a', '#fff6d0', '#ffd05a'], 5, 16, .2, 1.3, 'burst'], zzz: ['z', ['#dfe6ff'], 1, 1, .24, 2.6, 'drift'], steam: ['soft', ['#ffffff'], 1, 3, .34, 1.8, 'smoke'], smoke: ['soft', ['#55505a', '#77727a'], 4, 9, .5, 2, 'smoke'],
   bubbles: ['ring', ['#dff4ff', '#c8e8ff'], 3, 8, .13, 1.9, 'rise'], splash: ['drop', ['#9fd8ee', '#d4f0fa'], 8, 16, .11, .8, 'toss'], feather: ['feather', ['#f4ecdc'], 3, 8, .2, 1.6, 'fall'], notes: ['note', ['#ffe3a0', '#c8e0ff', '#f0b8d0', '#c8f0c0'], 1, 5, .24, 2, 'drift'], magic: ['spark', ['#b08aff', '#7de0ff', '#8affb0', '#ffd0ff'], 5, 18, .2, 1.4, 'burst'], puff: ['soft', ['#cbb894'], 4, 8, .3, .8, 'burst'],
+  balls: ['dot', ['#b8432a', '#e8b840', '#3b6fa8', '#5f8a4a', '#8a4a9a'], 5, 12, .17, .9, 'toss'], sand: ['soft', ['#d8b27a', '#b8905a'], 5, 10, .22, .8, 'toss'],
   spark: ['spark', ['#ffd070', '#ff9a4a'], 3, 9, .12, .6, 'toss'], story: ['star', ['#ffe08a', '#b8d0ff', '#f0b8d0'], 2, 6, .17, 2, 'drift'], stars: ['spark', ['#fff6d0', '#b8d0ff'], 3, 12, .16, 2.2, 'drift'], dirt: ['soft', ['#6b4a32'], 4, 8, .2, .7, 'toss'], leaf: ['leaf', ['#8ab45a', '#5f8a42', '#c9b85a'], 5, 14, .16, 1.8, 'fall'], coins: ['coin', ['#ffffff'], 7, 14, .2, 1.3, 'toss'], hatch: ['spark', ['#fff6d0', '#ffd05a', '#ffb0c8', '#a8d8ff'], 34, 34, .28, 2, 'burst'], butterfly: ['wings', ['#f0a040', '#8fb8ff', '#f0d060'], 1, 2, .2, 5, 'flutter'],
 };
 
@@ -78,23 +80,23 @@ export class World {
     this.cam = new T.PerspectiveCamera(34, 1, .3, 160);
     this.view = { x: 12, z: 9.5, yaw: .55, dist: 21, y: 0 }; this.want = { ...this.view }; this.tilt = 0; this.mode = 'cut'; this.quad = '';
     this.hemi = new T.HemisphereLight('#dbecff', '#75724e', 1.6); s.add(this.hemi);
-    const sun = this.sun = new T.DirectionalLight('#fff3da', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 5, far: 75 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.target.position.set(W / 2, 0, D / 2); s.add(sun, sun.target);
+    const sun = this.sun = new T.DirectionalLight('#fff3da', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 5, far: 75 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.target.position.set(13, 0, 10); s.add(sun, sun.target);
     this.lamps = Array.from({ length: 5 }, () => { const p = new T.PointLight('#ffc070', 0, 6, 1.4); p.userData = { on: 0 }; s.add(p); return p; });
-    buildGround(s); this.grass = buildGrass(1500); s.add(this.grass);
+    this.outdoors = new T.Group(); s.add(this.outdoors); this.grass = buildGrass(2400); s.add(this.grass);
     this.house = new T.Group(); s.add(this.house); this.walls = {}; this.doors = [];
     this.things = new Map(); this.actors = new Map(); this.fxs = new Sparks(s); this.t = 0; this.jobs = []; this.quality = 3; this.slow = 0; this.count = 0; this.lampAt = 0;
     // What is chosen: a turning star of light above, a ring below
     this.gem = new T.Mesh(new T.OctahedronGeometry(.1, 0).scale(.75, 1.45, .75), new T.MeshBasicMaterial({ color: '#ffd060', fog: false })); this.gem.visible = false; s.add(this.gem);
     this.ring = new T.Mesh(new T.RingGeometry(.36, .43, 32).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .8, depthWrite: false })); this.ring.visible = false; s.add(this.ring);
     // Building
-    const grid = this.grid = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#fff4d0', transparent: true, opacity: .22 })), gp = []; for (let x = 0; x <= W; x++) gp.push(x, .03, 0, x, .03, D); for (let z = 0; z <= D; z++) gp.push(0, .03, z, W, .03, z); grid.geometry.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); grid.visible = false; s.add(grid);
+    const grid = this.grid = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#fff4d0', transparent: true, opacity: .22 })); grid.visible = false; s.add(grid);
     this.plate = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(.5, 0, .5), new T.MeshBasicMaterial({ color: '#7de08a', transparent: true, opacity: .42, depthWrite: false })); this.plate.position.y = .045; this.plate.visible = false; s.add(this.plate);
     this.arrow = new T.Mesh(new T.ConeGeometry(.16, .3, 4).rotateX(PI / 2), new T.MeshBasicMaterial({ color: '#fff0b0' })); this.arrow.visible = false; s.add(this.arrow);
     // Rain, snow, fireflies and stars
     this.drops = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#bcd6ea', transparent: true, opacity: .45 })); this.drops.frustumCulled = false; this.drops.visible = false; s.add(this.drops);
     this.flakes = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#ffffff', size: .14, map: this.fxs.pic('soft'), transparent: true, depthWrite: false })); this.flakes.frustumCulled = false; this.flakes.visible = false; s.add(this.flakes);
-    this.flies = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e8ff8a', size: .16, map: this.fxs.pic('soft'), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); this.flies.frustumCulled = false; s.add(this.flies); const r0 = rng(4), fp = []; for (let i = 0; i < 34; i++) fp.push(r0() * W, .4 + r0(), r0() * D); this.flyAt = fp; this.flies.geometry.setAttribute('position', new T.Float32BufferAttribute(fp.slice(), 3));
-    const sp = []; for (let i = 0; i < 500; i++) { const a = r0() * 7, h = .06 + r0() * .9, q = Math.sqrt(1 - h * h) * 130; sp.push(W / 2 + Math.sin(a) * q, h * 130, D / 2 + Math.cos(a) * q); } this.stars = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#fff', size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false })); this.stars.geometry.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); s.add(this.stars);
+    this.flies = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e8ff8a', size: .16, map: this.fxs.pic('soft'), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); this.flies.frustumCulled = false; s.add(this.flies); const r0 = rng(4);
+    const sp = []; for (let i = 0; i < 500; i++) { const a = r0() * 7, h = .06 + r0() * .9, q = Math.sqrt(1 - h * h) * 130; sp.push(13 + Math.sin(a) * q, h * 130, 10 + Math.cos(a) * q); } this.stars = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#fff', size: 1.6, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false })); this.stars.geometry.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); s.add(this.stars);
     this.resize(); canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   }
   resize() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); this.w = w; this.h = h; this.r.setPixelRatio(Math.min(dpr, [.8, 1, 1.35, 2][this.quality])); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 46 : 34; this.cam.updateProjectionMatrix(); }
@@ -105,8 +107,15 @@ export class World {
     for (const [, a] of this.actors) this.drop(a); this.actors.clear(); for (const [, t] of this.things) this.scene.remove(t.g); this.things.clear(); this.S = S; this.plan = -1; this.sync(); this.want.x = this.view.x = 11.5; this.want.z = this.view.z = 9.5;
   }
   // Call after rooms or things changed
+  // The ground, the wood and the fence, when the garden has a new size
+  lay() {
+    const { x0, z0, x1, z1, w, d } = LOT, key = [x0, z0, x1, z1].join(); if (key === this.laid) return; this.laid = key; this.plan = '';
+    this.outdoors.traverse(m => m.geometry?.dispose()); this.outdoors.clear(); buildGround(this.outdoors);
+    const gp = []; for (let x = x0; x <= x1; x++) gp.push(x, .03, z0, x, .03, z1); for (let z = z0; z <= z1; z++) gp.push(x0, .03, z, x1, .03, z); this.grid.geometry.setAttribute('position', new T.Float32BufferAttribute(gp, 3));
+    const r = rng(4), fp = []; for (let i = 0; i < 40; i++) fp.push(x0 + r() * w, .4 + r(), z0 + r() * d); this.flyAt = fp; this.flies.geometry.setAttribute('position', new T.Float32BufferAttribute(fp.slice(), 3));
+  }
   sync() {
-    const S = this.S; if (!S) return; const seen = new Set();
+    const S = this.S; if (!S) return; this.lay(); const seen = new Set();
     for (const it of S.items) { seen.add(it.id); let t = this.things.get(it.id); const key = this.thingKey(it); if (!t || t.key !== key) { if (t) this.scene.remove(t.g); t = this.makeThing(it, key); this.things.set(it.id, t); this.scene.add(t.g); } }
     for (const [id, t] of this.things) if (!seen.has(id)) { this.scene.remove(t.g); this.things.delete(id); }
     const plan = JSON.stringify([S.rooms, S.gaps]); if (plan !== this.plan) { this.plan = plan; this.replan(); } sowGrass(this.grass, S); this.lampAt = 0;
@@ -117,6 +126,7 @@ export class World {
     const m = new T.Mesh(thingGeo(it), thingMat); m.castShadow = !k.flat && !k.mess; m.receiveShadow = true; g.add(m); g.position.set(it.x + off[0], (k.flat || k.mess) && this.S.roomAt(it.x, it.z) >= 0 ? .004 : 0, it.z + off[1]); g.rotation.y = it.r * PI / 2; const t = { g, m, key, it };
     const part = (geo, x, y, z, s = 1) => { const q = new T.Mesh(geo, thingMat); q.position.set(x, y, z); q.scale.setScalar(s); q.castShadow = true; q.receiveShadow = true; g.add(q); return q; };
     if (it.crop) part(cropGeo(it.crop.f, it.crop.g), 0, 0, 0); if (it.meal) { const [x, z] = k.surf[0]; part(mealGeo(it.meal), x, k.sy + .01, z, .9); } if (it.egg) t.egg = part(eggGeo(BEASTS[it.egg.k].coats[it.egg.c], BEASTS[it.egg.k].dragon), .5, .1, .5, 1.05);
+    t.parts = partsOf(k.id).map(p => { const m = part(p.geo, ...p.at); p.move(m, it, 0, 0); return { m, move: p.move }; });
     if (k.id === 'swing') t.swing = part(swingGeo(), 1, 2.2, .5);
     if (k.fire || k.id === 'stove' || k.id === 'cauldron') { const f = t.flame = new T.Mesh(flameGeo(), glowMat), [x, y, z, s] = { campfire: [.5, .1, .5, 1.25], fireplace: [1, .3, .32, 1.1], stove: [.5, .14, .9, .62], cauldron: [.5, .02, .5, .8] }[k.id]; f.position.set(x, y, z); f.scale.setScalar(s); f.userData.s = s; f.visible = false; g.add(f); }
     return t;
@@ -130,7 +140,7 @@ export class World {
   }
   setWalls(mode) { this.mode = mode; this.quad = ''; this.face(); }
   rainAway() { // Rain and snow stay out of the rooms, although the roof is not drawn
-    const r = rng(9), a = [], b = []; for (let i = 0; a.length < 420 * 2 && i < 3000; i++) { const x = -6 + r() * (W + 12), z = -6 + r() * (D + 12); if (this.S.roomAt(x, z) < 0) a.push(x, z); } this.dropAt = a; const n = a.length / 2; this.dropH = Float32Array.from({ length: n }, () => r() * 7); this.drops.geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 6), 3)); this.flakes.geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
+    const r = rng(9), a = [], b = []; for (let i = 0; a.length < 420 * 2 && i < 3000; i++) { const x = LOT.x0 - 6 + r() * (LOT.w + 12), z = LOT.z0 - 6 + r() * (LOT.d + 12); if (this.S.roomAt(x, z) < 0) a.push(x, z); } this.dropAt = a; const n = a.length / 2; this.dropH = Float32Array.from({ length: n }, () => r() * 7); this.drops.geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 6), 3)); this.flakes.geometry.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
   }
 
   // ---------- Housemates and creatures ----------
@@ -163,6 +173,7 @@ export class World {
       if (a.type === 'p' && v.prop !== (a.prop || null)) this.holdOf(v, a.prop || null);
     }
     for (const [id, v] of this.actors) if (!seen.has(id)) { this.drop(v); this.actors.delete(id); }
+    if (speed > 0) for (const [, t] of this.things) for (const p of t.parts) p.move(p.m, t.it, dt, this.t);
     for (const [, t] of this.things) if (t.swing && t.used !== this.count) t.swing.rotation.x *= .96;
   }
   // Where someone's head is, for bubbles and names
@@ -191,7 +202,7 @@ export class World {
   daylight(dt) {
     const S = this.S, h = S.hour, i = HOURS.findIndex(q => q[0] > h), a = HOURS[i - 1], b = HOURS[i], t = (h - a[0]) / (b[0] - a[0]), wet = { clear: 0, cloud: .45, rain: .7, storm: .95, snow: .5 }[S.weather] || 0; this.gloom = mixN(this.gloom ?? wet, wet, 1 - Math.exp(-dt * .8)); const g = this.gloom, night = this.night = clamp(h < 12 ? (6.6 - h) / 1.4 : (h - 18.8) / 1.6);
     const sky = mix(mix(a[1], b[1], t), mix('#8d99a3', '#161d30', night), g * .8); this.scene.background.copy(sky); this.scene.fog.color.copy(sky); this.hemi.color.copy(mix(a[2], b[2], t)); this.hemi.groundColor.copy(mix(a[3], b[3], t)); this.hemi.intensity = mixN(a[4], b[4], t) * (1 - g * .12);
-    this.sun.color.copy(mix(a[5], b[5], t)); this.sun.intensity = mixN(a[6], b[6], t) * (1 - g * .72); const day = h > 5.6 && h < 20.4, p = day ? (h - 5.6) / 14.8 : ((h + (h < 12 ? 24 : 0)) - 20.4) / 9.2, q = (p - .5) * 2, hi = Math.sqrt(1 - q * q * .82); this.sun.position.set(W / 2 + q * -30, 6 + hi * 34, D / 2 + 16); if (h > 5.2 && h < 6 || h > 20 && h < 20.8) this.sun.intensity *= clamp(Math.abs(h - (h < 12 ? 5.6 : 20.4)) / .4);
+    this.sun.color.copy(mix(a[5], b[5], t)); this.sun.intensity = mixN(a[6], b[6], t) * (1 - g * .72); const day = h > 5.6 && h < 20.4, p = day ? (h - 5.6) / 14.8 : ((h + (h < 12 ? 24 : 0)) - 20.4) / 9.2, q = (p - .5) * 2, hi = Math.sqrt(1 - q * q * .82); this.sun.position.set(13 + q * -30, 6 + hi * 34, 10 + 16); if (h > 5.2 && h < 6 || h > 20 && h < 20.8) this.sun.intensity *= clamp(Math.abs(h - (h < 12 ? 5.6 : 20.4)) / .4);
     if (this.bolt > 0) { this.bolt -= dt * 2.4; const f = Math.max(0, Math.sin(this.bolt * 9)) * this.bolt; this.hemi.intensity += f * 5; } if (S.weather === 'storm' && Math.random() < dt * .07) { this.flash(); this.onThunder?.(); }
     this.stars.visible = night > .1; this.stars.material.opacity = night * (1 - g); glass.color.copy(mix('#a8cfe0', '#ffca7a', night)); glass.opacity = .35 + night * .35; snow.value = mixN(snow.value, S.weather === 'snow' ? 1 : 0, 1 - Math.exp(-dt * .25));
     this.flies.visible = night > .3 && g < .3; if (this.flies.visible) { const at = this.flies.geometry.attributes.position; for (let j = 0; j < 34; j++) at.setXYZ(j, this.flyAt[j * 3] + Math.sin(this.t * .4 + j) * 1.2, this.flyAt[j * 3 + 1] + Math.sin(this.t * .9 + j * 2) * .3, this.flyAt[j * 3 + 2] + Math.cos(this.t * .33 + j * 1.7) * 1.2); at.needsUpdate = true; this.flies.material.opacity = (night - .3) * (.75 + Math.sin(this.t * 2) * .25); }
@@ -210,7 +221,7 @@ export class World {
   update(dt, speed = 1, draw = true) {
     if (!this.S) return; this.t += dt; wind.value = this.t; this.count++;
     const v = this.view, w = this.want, f = 1 - Math.exp(-dt * 9); if (this.follow) { const a = this.actors.get(this.follow); if (a && a.body.mesh.visible) { w.x = a.x; w.z = a.z; w.y = clamp(a.body.mesh.position.y - 1, 0, 8); } } else w.y = 0;
-    w.x = clamp(w.x, -1, W + 1); w.z = clamp(w.z, -1, D + 1); w.dist = clamp(w.dist, 4.2, 36); for (const k of ['x', 'z', 'dist', 'y']) v[k] += (w[k] - v[k]) * f; v.yaw += (w.yaw - v.yaw) * f;
+    w.x = clamp(w.x, LOT.x0 - 1, LOT.x1 + 1); w.z = clamp(w.z, LOT.z0 - 1, LOT.z1 + 1); w.dist = clamp(w.dist, 4.2, 36); for (const k of ['x', 'z', 'dist', 'y']) v[k] += (w[k] - v[k]) * f; v.yaw += (w.yaw - v.yaw) * f;
     const p = clamp(mixN(.5, .98, smooth(clamp((v.dist - 4) / 22))) + this.tilt, .2, 1.4), c = this.cam; c.position.set(v.x + Math.sin(v.yaw) * Math.cos(p) * v.dist, v.y + .7 + Math.sin(p) * v.dist, v.z + Math.cos(v.yaw) * Math.cos(p) * v.dist); const gy = ground(c.position.x, c.position.z) + 1; if (c.position.y < gy) c.position.y = gy; c.lookAt(v.x, v.y + .7, v.z); c.updateMatrixWorld(); if (this.count % 6 === 0) clearView(c.position, v);
     this.face(); this.daylight(dt); this.live(dt, speed); this.lamplight(dt); this.fxs.update(dt * (speed > 0 ? Math.min(2, .6 + speed * .4) : 1)); this.swingDoors(dt);
     const s = this.chosen && this.actors.get(this.chosen); this.gem.visible = this.ring.visible = !!s && s.body.mesh.visible; if (this.gem.visible) { s.body.mesh.updateMatrixWorld(true); const q = s.body.spot('head', V(0, 0, 0)); this.gem.position.set(q.x, q.y + .34 + Math.sin(this.t * 2.2) * .04, q.z); this.gem.rotation.y = this.t * 1.6; this.gem.material.color.copy(this.S.mood(s.a) > 60 ? mix('#ffd060', '#8ae06a', (this.S.mood(s.a) - 60) / 30) : mix('#e0402a', '#ffd060', this.S.mood(s.a) / 60)); this.ring.position.set(s.x, s.y + .03, s.z); const k = s.a.type === 'b' ? .5 + s.body.scale * s.body.k.L : 1; this.ring.scale.setScalar(k); }
@@ -241,6 +252,11 @@ export class World {
     const key = id + (extra?.art || '') + (extra?.tint || ''); if (this.ghost?.key !== key) { this.unghost(); const g = new T.Group(), m = new T.Mesh(thingGeo({ k: BY[id], x: 0, z: 0, ...extra }), new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .85, emissive: '#000' })); g.add(m); this.scene.add(g); this.ghost = { key, g, m }; }
     const k = BY[id], off = [[0, 0], [0, k.w], [k.w, k.d], [k.d, 0]][r], G = this.ghost; G.g.position.set(x + off[0], .02, z + off[1]); G.g.rotation.y = r * PI / 2; G.m.material.emissive.set(ok ? '#0c2a10' : '#5a0c08'); const [w, d] = r % 2 ? [k.d, k.w] : [k.w, k.d]; this.area(x, z, w, d, ok); this.arrow.visible = true; this.arrow.position.set(x + w / 2 + Math.sin(r * PI / 2) * (w / 2 + .3), .1, z + d / 2 + Math.cos(r * PI / 2) * (d / 2 + .3)); this.arrow.rotation.y = r * PI / 2;
   }
+  kitOf(kit, mat) { const g = new T.Group(); for (const [id, x, z, r = 0] of kit.items) { const k = BY[id], [a, b] = [[0, 0], [0, k.w], [k.w, k.d], [k.d, 0]][r], m = new T.Mesh(thingGeo({ k, x: 1, z: 1 }), mat); m.position.set(x + a, .02, z + b); m.rotation.y = r * PI / 2; for (const p of partsOf(id)) { const q = new T.Mesh(p.geo, mat); q.position.set(...p.at); p.move(q, {}, 0, 0); m.add(q); } g.add(m); } return g; }
+  ghostKit(kit, x, z, ok) {
+    if (this.ghost?.key !== kit.id) { this.unghost(); const m = { material: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .85, emissive: '#000' }) }, g = this.kitOf(kit, m.material); this.scene.add(g); this.ghost = { key: kit.id, g, m }; }
+    this.ghost.g.position.set(x, .02, z); this.ghost.m.material.emissive.set(ok ? '#0c2a10' : '#5a0c08'); this.area(x, z, kit.w, kit.d, ok);
+  }
   unghost() { if (this.ghost) { this.scene.remove(this.ghost.g); this.ghost = null; } this.arrow.visible = false; this.plate.visible = false; }
   area(x, z, w, d, ok = true) { const p = this.plate; p.visible = true; p.position.set(x, .045, z); p.scale.set(w, 1, d); p.material.color.set(ok ? '#7de08a' : '#ff6a50'); }
   hide(it, yes) { const t = this.things.get(it.id); if (t) t.g.visible = !yes; }
@@ -254,7 +270,8 @@ export class World {
     const old = r.getPixelRatio(), sh = r.shadowMap.enabled; r.shadowMap.enabled = false;
     while (n-- > 0 && this.jobs.length) {
       const j = this.jobs.shift(), w = j.what; let m, body, box = new T.Box3(), dir = V(.62, .62, 1), pad = 1; st.s.background = new T.Color(j.back);
-      if (w.thing) { m = new T.Mesh(thingGeo({ k: BY[w.thing], x: 1, z: 1, ...w.extra }), thingMat); box.setFromObject(m); if (w.thing === 'swing') { const q = new T.Mesh(swingGeo(), thingMat); q.position.set(1, 2.2, .5); m.add(q); } }
+      if (w.thing) { m = new T.Mesh(thingGeo({ k: BY[w.thing], x: 1, z: 1, ...w.extra }), thingMat); box.setFromObject(m); if (w.thing === 'swing') { const q = new T.Mesh(swingGeo(), thingMat); q.position.set(1, 2.2, .5); m.add(q); } for (const p of partsOf(w.thing)) { const q = new T.Mesh(p.geo, thingMat); q.position.set(...p.at); p.move(q, {}, 0, 0); m.add(q); } box.setFromObject(m); }
+      else if (w.kit) { m = this.kitOf(w.kit, thingMat); const k = w.kit, S = { rooms: [{ x: 0, z: 0, w: k.w, d: k.d, f: k.f, l: k.l }], gaps: {}, roomAt: (x, z) => x >= 0 && z >= 0 && x < k.w && z < k.d ? 0 : -1 }; S.isWall = (o, x, z) => S.roomAt(x, z) !== (o === 'h' ? S.roomAt(x, z - 1) : S.roomAt(x - 1, z)); m.add(buildFloors(S), buildWalls(S, 1, 1, 'cut')); box.set(V(0, 0, 0), V(k.w, 1.6, k.d)); dir = V(.55, .85, 1); pad = .8; }
       else if (w.egg) { m = new T.Mesh(eggGeo(BEASTS[w.egg].coats[w.coat || 0], BEASTS[w.egg].dragon), thingMat); box.setFromObject(m); }
       else if (w.look) { body = new Person(w.look); body.blinkAt = 9; m = body.mesh; body.update(1, .4, w.pose || 'idle', { snap: 1 }); body.update(1, .4, w.pose || 'idle', { snap: 1 }); if (w.whole) box.set(V(-.42, .0, -.2), V(.42, 1.78, .2)); else box.set(V(-.2, 1.24, -.2), V(.2, 1.76, .2)); dir = V(.4, .14, 1); pad = .82; }
       else { body = new Beast(w.kind, BEASTS[w.kind].coats[w.coat || 0]); body.blinkAt = 9; m = body.mesh; body.grow(w.g ?? 1); body.update(1, 1.3, w.pose || 'idle', { snap: 1 }); body.update(1, 1.3, w.pose || 'idle', { snap: 1 }); m.updateMatrixWorld(true); if (w.whole) { const h = body.spot('head', V(0, 0, 0)), k = body.k, s = body.scale; box.set(V(-.2 * s, 0, -(k.L * .5 + k.tail[0] * .35) * s), V(.2 * s, h.y + .03 * s, h.z + .1 * s)); dir = V(1, .3, .62); pad = .92; } else { const h = body.spot('head', V(0, 0, 0)), q = body.k.head[0] * body.scale * body.headBig * 2.1; box.set(V(-q, h.y - q * 1.55, h.z - q), V(q, h.y + q * .45, h.z + q)); dir = V(.75, .22, 1); pad = .72; } }

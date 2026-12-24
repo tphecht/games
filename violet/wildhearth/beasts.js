@@ -420,6 +420,16 @@ export function beastPose(k, name, t, o = {}) {
     case 'bow': p.pitch += .42; p.y = -H * .18; p.flz = H * .55; p.frz = H * .5; p.np = -.25; p.hp = -.3; p.tp = .75; p.ty = sin(t * 14) * .5; p.jaw = .2; break;
     case 'groom': sit(); p.fly = H * .6; p.flz += H * .22; p.np += .3; p.hp += .55 + sin(t * 5) * .18; p.hy = .2; p.eye = .35; break;
     case 'purr': sit(); p.eye = .16; p.hp -= .3; p.hr = sin(t * 2) * .22; p.hy = 0; p.ty = sin(t * 3) * .3; p.ear = -.2; break; // being petted
+    case 'crawl': step(1.7, H * .4, H * .08, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['fl', .22], ['br', .5], ['fr', .72]]); p.y = -H * .42; p.bendY = sin(t * 9) * .12; p.np = .55; p.hp = -.1; p.hy = 0; p.tp = -.25; p.ear = -.6; break;
+    case 'leap': p.flz = H * .5; p.frz = H * .42; p.fly = p.fry = H * .55; p.blz = -H * .55; p.brz = -H * .48; p.bly = p.bry = H * .35; p.pitch = o.pitch || 0; p.np = .1; p.hy = 0; p.tp = .25; p.ear = -.5; p.wo = k.wings ? .5 : 0; p.wf = .3; break;
+    case 'bounce': { const q = sin(t * 9); for (const l of LEGS) { p[l + 'y'] = H * (.28 + q * .06); p[l + 'z'] = (l[0] === 'f' ? 1 : -1) * H * (.2 + q * .1); } p.lift = 0; p.jaw = .3; p.np = -.15; p.hy = 0; p.hr = sin(t * 5) * .2; p.tp = .5; p.ty = sin(t * 11) * .4; p.ear = .35; p.wo = k.wings ? .8 : 0; p.wf = q * .5; break; }
+    case 'flip': for (const l of LEGS) p[l + 'y'] = H * .4; p.roll = (t * 1.15 % 1) * PI * 2; p.np = .3; p.hy = 0; p.tp = .4; p.jaw = .3; break;
+    case 'tug': p.pitch = .2; p.y = -H * .16; p.z = -Math.abs(sin(t * 4)) * H * .1; p.flz = H * .5; p.frz = H * .4; p.blz = H * .1; p.brz = H * .02; p.np = -.1 + sin(t * 4) * .12; p.hr = sin(t * 11) * .22; p.jaw = .28; p.hy = sin(t * 7) * .12; p.ear = -.8; p.eye = .55; p.tp = .5; p.ty = sin(t * 12) * .35; break;
+    case 'tap': { const q = sin(t * 5); if (b) { p.pitch = -.7; p.np = .3 + Math.max(0, q) * .5; break; } p.pitch = -.1; p.fly = Math.max(0, q) * H * .65; p.flz = Math.max(0, q) * H * .55; p.fry = Math.max(0, -q) * H * .65; p.frz = Math.max(0, -q) * H * .55; p.np = -.05; p.hr = q * .16; p.hy = q * .22; p.ear = .25; p.tp = .4; break; }
+    case 'climb': step(2, H * .45, H * .25, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['fl', .5], ['br', .5], ['fr', 0]]); p.pitch = -.55; p.np = .1; p.hy = 0; p.tp = -.4; p.ear = -.3; break;
+    case 'soak': lie(); p.y -= H * .06; p.np = b ? 0 : -.1; p.hp = -.1; p.eye = .12; p.hy = sin(t * .3) * .3; p.y += sin(t * 1.4) * H * .02; p.ear = -.15; break;
+    case 'bask': lie(); p.np = .7; p.hp = .1; p.eye = .1; p.hy = .15 + sin(t * .3) * .1; p.wo = k.wings ? .95 : 0; p.wf = -.18 + sin(t * .8) * .03; p.tc = .1; break;
+    case 'crouch': p.y = -H * .34; p.flz = H * .3; p.frz = H * .24; p.pitch = .08; p.np = .5; p.hp = -.35; p.hy = 0; p.ear = .3; p.tp = .05; p.ty = sin(t * 8) * .6; p.bendY = sin(t * 13) * .1; break;
     case 'nuzzle': p.np = .1; p.hp = .1; p.hr = sin(t * 2.6) * .4; p.hy = .15; p.eye = .2; p.ty = sin(t * 7) * .35; p.y = -H * .03; break;
     case 'roll': { lie(); const q = o.t ?? (t * .5 % 1); p.roll = q * PI * 2; p.y += Math.abs(sin(q * PI)) * k.R * .5; p.jaw = .15; p.hy = 0; for (const l of LEGS) p[l + 'y'] = H * .15; break; }
     case 'spin': p.yaw = (t * 1.1 % 1) * PI * 2; step(3, H * .4, H * .2, b ? [['bl', 0], ['br', .5]] : [['bl', 0], ['fl', .5], ['br', .5], ['fr', 0]]); p.ty = .7; p.hy = .5; break;

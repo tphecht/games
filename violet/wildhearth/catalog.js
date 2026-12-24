@@ -8,11 +8,12 @@ const front = (w, d, ...xs) => (xs.length ? xs : [w / 2]).map(x => ({ k: 'front'
 const seat = (x, z, y = .0, f = 0) => ({ k: 'sit', p: [x, z], y, f });
 const bed = (x, z, y, f = 0) => ({ k: 'lie', p: [x, z], y, f });
 const any = { k: 'any' };
+const ends = w => [{ k: 'front', p: [-.4, .5], f: PI / 2 }, { k: 'front', p: [w + .4, .5], f: -PI / 2 }];
 const T = (id, name, cat, price, w, d, o = {}) => ({ id, name, cat, price, w, d, slots: [], acts: [], nice: 1, ...o });
 
 export const CATS = [
   { id: 'sit', name: 'Sit and sleep', icon: 'bed' }, { id: 'kitchen', name: 'Kitchen', icon: 'pot' }, { id: 'wash', name: 'Washroom', icon: 'bath' }, { id: 'fun', name: 'Fun and skills', icon: 'harp' },
-  { id: 'pet', name: 'For creatures', icon: 'paw' }, { id: 'garden', name: 'Garden', icon: 'plant' }, { id: 'light', name: 'Light and warmth', icon: 'candle' }, { id: 'decor', name: 'Decoration', icon: 'banner' },
+  { id: 'pet', name: 'For creatures', icon: 'paw' }, { id: 'play', name: 'Creature play', icon: 'ball' }, { id: 'garden', name: 'Garden', icon: 'plant' }, { id: 'light', name: 'Light and warmth', icon: 'candle' }, { id: 'decor', name: 'Decoration', icon: 'banner' }, { id: 'far', name: 'From far lands', icon: 'compass' },
 ];
 export const THINGS = [
   T('bed', 'Simple bed', 'sit', 120, 1, 2, { slots: [bed(.5, 1, .5)], acts: ['sleep', 'nap'], comfy: 1 }),
@@ -56,14 +57,14 @@ export const THINGS = [
   T('hoops', 'Sky hoops', 'pet', 130, 2, 1, { slots: [any], pet: ['hoops'], nice: 2 }),
   T('perch', 'Roosting perch', 'pet', 70, 1, 1, { slots: [{ k: 'lie', p: [.5, .5], y: 1.18, f: 0, fly: 1 }], pet: ['perch'], nice: 2 }),
   T('groomer', 'Grooming stand', 'pet', 90, 1, 1, { slots: [any], acts: ['groompet'], nice: 1 }),
-  T('planter', 'Garden bed', 'garden', 30, 1, 1, { slots: [any], acts: ['plant', 'water', 'harvest', 'talkplant'], pet: ['nibble'], out: 1 }),
+  T('planter', 'Garden bed', 'garden', 30, 1, 1, { slots: [any], acts: ['plant', 'water', 'harvest', 'talkplant'], pet: ['nibble'], out: 1, green: 1 }),
   T('appletree', 'Apple tree', 'garden', 120, 1, 1, { slots: [any], acts: ['pickapple'], tall: 1, out: 1, nice: 3 }),
   T('pine', 'Pine tree', 'garden', 40, 1, 1, { tall: 1, out: 1, nice: 2 }),
   T('birch', 'Birch tree', 'garden', 45, 1, 1, { tall: 1, out: 1, nice: 2 }),
   T('pond', 'Pond', 'garden', 200, 3, 2, { slots: [any, any], acts: ['fish', 'wade', 'feedfish'], pet: ['splash'], out: 1, nice: 5 }),
-  T('flowers', 'Wildflowers', 'garden', 15, 1, 1, { slots: [any], acts: ['smell', 'pickflowers'], pet: ['chasebugs'], flat: 1, out: 1, nice: 2 }),
-  T('rock', 'Mossy boulder', 'garden', 25, 1, 1, { slots: [{ k: 'sit', p: [.5, .55], y: .06, f: 0 }], acts: ['sitrock'], pet: ['sun'], out: 1 }),
-  T('birdbath', 'Birdbath', 'garden', 60, 1, 1, { slots: [any], pet: ['drinkbath'], acts: ['birdwatch'], out: 1, nice: 2 }),
+  T('flowers', 'Wildflowers', 'garden', 15, 1, 1, { slots: [any], acts: ['smell', 'pickflowers'], pet: ['chasebugs'], flat: 1, out: 1, green: 1, nice: 2 }),
+  T('rock', 'Mossy boulder', 'garden', 25, 1, 1, { slots: [{ k: 'sit', p: [.5, .55], y: .06, f: 0 }], acts: ['sitrock'], pet: ['sun'], out: 1, green: 1 }),
+  T('birdbath', 'Birdbath', 'garden', 60, 1, 1, { slots: [any], pet: ['drinkbath'], acts: ['birdwatch'], out: 1, green: 1, nice: 2 }),
   T('hive', 'Beehive', 'garden', 90, 1, 1, { slots: [any], acts: ['honey'], out: 1, nice: 1 }),
   T('lamp', 'Lantern post', 'light', 40, 1, 1, { light: ['#ffc070', 1.9, 4], nice: 1 }),
   T('candles', 'Candle stand', 'light', 35, 1, 1, { light: ['#ffb860', 1.4, 3], nice: 2 }),
@@ -84,12 +85,39 @@ export const THINGS = [
   T('arch', 'Moongate', 'decor', 0, 2, 1, { fixed: 1, slots: [{ k: 'front', p: [1, 1.38], f: PI }], acts: ['explore'], light: ['#9fb8ff', 1.2, 3], nice: 0 }),
   T('board', 'Haven board', 'decor', 0, 1, 1, { fixed: 1, slots: front(1, 1), acts: ['haven'], nice: 0 }),
   T('dresser', 'Wardrobe', 'sit', 90, 1, 1, { slots: front(1, 1), acts: ['dressup'], nice: 2 }),
-  T('hedge', 'Hedge', 'garden', 12, 1, 1, { out: 1 }),
-  T('pumpkins', 'Pumpkin pile', 'garden', 25, 1, 1, { out: 1, nice: 2 }),
+  T('hedge', 'Hedge', 'garden', 12, 1, 1, { out: 1, green: 1 }),
+  T('pumpkins', 'Pumpkin pile', 'garden', 25, 1, 1, { out: 1, green: 1, nice: 2 }),
   T('mirror', 'Tall mirror', 'decor', 70, 1, 1, { slots: front(1, 1), acts: ['mirror'], pet: ['mirrorpet'], nice: 3 }),
   T('dollhouse', 'Little castle', 'fun', 130, 1, 1, { slots: [any], acts: ['pretend'], nice: 3 }),
   T('kite', 'Kite stand', 'fun', 45, 1, 1, { slots: [any], acts: ['kite'], out: 1, nice: 1 }),
   T('stall', 'Stable stall', 'pet', 190, 2, 2, { slots: [{ k: 'lie', p: [1, 1], y: .08, f: 0 }], pet: ['petsleep'], comfy: 2, nice: 2 }),
+  // Playthings for creatures
+  T('hurdles', 'Jumping course', 'play', 110, 4, 1, { slots: ends(4), pet: ['jumpcourse'], nice: 2 }),
+  T('tunnel', 'Crawling tunnel', 'play', 85, 3, 1, { slots: ends(3), pet: ['crawlthrough'], nice: 2 }),
+  T('seesaw', 'See-saw', 'play', 120, 3, 1, { slots: [{ k: 'sit', p: [.36, .5], y: .1, f: PI / 2 }, { k: 'sit', p: [2.64, .5], y: .1, f: -PI / 2 }], acts: ['seesawp'], pet: ['seesaw'], nice: 2 }),
+  T('tower', 'Climbing tower', 'play', 190, 2, 2, { slots: [any], pet: ['climbtower'], tall: 1, nice: 4 }),
+  T('ballpit', 'Ball pit', 'play', 160, 2, 2, { slots: [{ k: 'lie', p: [.65, .75], y: .1, f: .6 }, { k: 'lie', p: [1.35, 1.25], y: .1, f: 3.6 }], pet: ['ballpit'], nice: 3 }),
+  T('pool', 'Splash pool', 'play', 170, 3, 2, { slots: [{ k: 'lie', p: [1, 1], y: .16, f: PI / 2 }, { k: 'lie', p: [2, 1], y: .16, f: -PI / 2 }], pet: ['poolplay'], nice: 3 }),
+  T('wheel', 'Running wheel', 'play', 140, 2, 1, { slots: [{ k: 'lie', p: [1, .5], y: .11, f: PI / 2 }], pet: ['runwheel'], nice: 2 }),
+  T('trampoline', 'Trampoline', 'play', 180, 2, 2, { slots: [{ k: 'sit', p: [1, 1], y: .43, f: 0 }], acts: ['bouncep'], pet: ['bounce'], nice: 3 }),
+  T('bubbler', 'Bubble machine', 'play', 95, 1, 1, { slots: [any, any, any], acts: ['bubblesp'], pet: ['popbubbles'], nice: 2 }),
+  T('digpit', 'Digging pit', 'play', 75, 2, 2, { slots: [{ k: 'lie', p: [1, 1], y: .16, f: .4 }], pet: ['digpit'], nice: 1 }),
+  T('hotspring', 'Hot spring', 'play', 320, 3, 2, { slots: [{ k: 'sit', p: [.95, 1], y: -.12, f: PI / 2 }, { k: 'sit', p: [2.05, 1], y: -.12, f: -PI / 2 }], acts: ['soakp'], pet: ['soak'], out: 1, nice: 7 }),
+  T('sunrock', 'Basking rock', 'play', 90, 2, 2, { slots: [{ k: 'lie', p: [1, 1], y: .56, f: .3 }], pet: ['bask'], out: 1, nice: 2 }),
+  T('puzzle', 'Treat puzzle', 'play', 60, 1, 1, { slots: [any], pet: ['treatpuzzle'], nice: 1 }),
+  T('tugrope', 'Tug post', 'play', 45, 2, 1, { slots: [{ k: 'lie', p: [1.45, .5], y: 0, f: -PI / 2 }], pet: ['tugrope'], nice: 1 }),
+  T('launcher', 'Ball cannon', 'play', 135, 1, 1, { slots: [any], pet: ['launch'], nice: 2 }),
+  T('flametarget', 'Breath target', 'play', 150, 1, 1, { slots: [{ k: 'front', p: [.5, 3.3], f: PI, far: 1 }], pet: ['breathaim'], nice: 2 }),
+  T('chimes', 'Paw chimes', 'play', 105, 2, 1, { slots: front(2, 1), pet: ['chimes'], nice: 3 }),
+  T('dragoncave', 'Dragon cave', 'pet', 520, 3, 3, { slots: [{ k: 'lie', p: [1.5, 1.6], y: .1, f: 0 }], pet: ['petsleep', 'hoard'], comfy: 3, tall: 1, nice: 8, light: ['#ff9a4a', 1, 3] }),
+  T('cushions', 'Cushion mountain', 'pet', 110, 2, 2, { slots: [{ k: 'lie', p: [1, 1], y: .46, f: .3 }], pet: ['petsleep', 'burrow'], comfy: 2, nice: 3 }),
+  // What the hearts of the far lands give. They are in the shop once somebody has been there.
+  T('lanterntree', 'Lantern tree', 'far', 300, 2, 2, { gift: 'wood', slots: [any, any], acts: ['admire'], pet: ['chasebugs'], tall: 1, light: ['#ffc880', 2, 6], nice: 9 }),
+  T('icedragon', 'Dragon of ice', 'far', 300, 1, 1, { gift: 'peaks', slots: [any], acts: ['admire'], pet: ['mirrorpet'], tall: 1, light: ['#a8d8ff', 1.2, 3], nice: 9 }),
+  T('shellbed', 'Shell bed', 'far', 300, 2, 2, { gift: 'coast', slots: [{ k: 'lie', p: [1, 1.05], y: .28, f: 0 }], pet: ['petsleep'], comfy: 3, nice: 7 }),
+  T('brazier', 'Everburning bowl', 'far', 300, 1, 1, { gift: 'embers', slots: [any, any], acts: ['firestory', 'roast'], pet: ['warmpet'], light: ['#ff8a3a', .8, 5.5], fire: 1, nice: 8 }),
+  T('cloudbed', 'Cloud bed', 'far', 300, 2, 2, { gift: 'isles', slots: [{ k: 'lie', p: [1, 1], y: .46, f: 0 }], acts: ['sleep', 'nap', 'daydream'], pet: ['petsleep'], comfy: 3, nice: 7 }),
+  T('moonwell', 'Moon well', 'far', 300, 2, 2, { gift: 'moon', slots: [any, any], acts: ['wish', 'admire'], pet: ['moondrink'], tall: 1, light: ['#a8b8ff', .9, 5], nice: 10 }),
 ];
 for (const t of THINGS) if (t.surf) t.acts = ['eat', ...t.acts];
 export const BY = Object.fromEntries(THINGS.map((t, i) => [t.id, Object.assign(t, { i })]));

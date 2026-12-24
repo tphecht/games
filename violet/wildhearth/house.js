@@ -6,7 +6,7 @@ import { FLOORS, WALLS } from './catalog.js';
 import { thingGeo, thingMat } from './things.js';
 import { BY } from './catalog.js';
 
-const W = LOT.w, D = LOT.d, HIGH = 2.45, LOW = .3, HALF = .06, PI = Math.PI;
+const HIGH = 2.45, LOW = .3, HALF = .06, PI = Math.PI;
 export const wind = { value: 0 }, snow = { value: 0 };
 
 // Soft hills of numbers, always the same
@@ -15,7 +15,7 @@ export function noise(x, z) { const X = Math.floor(x), Z = Math.floor(z), u = sm
 const cloud = (x, z) => noise(x, z) * .55 + noise(x * 2.1 + 7, z * 2.1) * .3 + noise(x * 4.3, z * 4.3 + 3) * .15;
 const PATH = [[11.5, 10.4], [11.4, 13], [11.9, 15.6], [11.3, 18.4], [11.5, 21], [11.9, 25], [9, 31], [3, 38], [-8, 48]];
 const toPath = (x, z) => { let m = 99; for (let i = 1; i < PATH.length; i++) { const [a, b] = PATH[i - 1], [c, d] = PATH[i], t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)); m = Math.min(m, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); } return m; };
-const outside = (x, z) => Math.max(0, -x, x - W, -z, z - D);
+const outside = (x, z) => Math.max(0, LOT.x0 - x, x - LOT.x1, LOT.z0 - z, z - LOT.z1);
 export const ground = (x, z) => { const o = outside(x, z); return -.03 + smooth(clamp((o - 2) / 22)) * (cloud(x * .06 + 5, z * .06) * 9 - 1.6) * (toPath(x, z) < 4 ? smooth(clamp(toPath(x, z) / 4)) : 1); };
 
 // Snow settles on everything that uses one of these
@@ -37,8 +37,10 @@ export function clearView(cam, at) {
     if (away !== t.away) { t.away = away; t.q.setMatrixAt(t.i, away ? NONE : t.m); t.q.instanceMatrix.needsUpdate = true; }
   }
 }
+let grassArt;
 export function buildGround(scene) {
-  const grass = texture(256, (g, s) => { const r = rng(3); for (let i = 0; i < 2600; i++) { const v = 205 + r() * 50 | 0; g.strokeStyle = `rgb(${v},${v},${v - 8})`; g.lineWidth = 1 + r(); const x = r() * s, y = r() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 5, y - 3 - r() * 6); g.stroke(); } });
+  const { x0: X0, z0: Z0, x1: W, z1: D } = LOT; trees.length = 0;
+  const grass = grassArt ||= texture(256, (g, s) => { const r = rng(3); for (let i = 0; i < 2600; i++) { const v = 205 + r() * 50 | 0; g.strokeStyle = `rgb(${v},${v},${v - 8})`; g.lineWidth = 1 + r(); const x = r() * s, y = r() * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 5, y - 3 - r() * 6); g.stroke(); } });
   const mat = whiten(new T.MeshLambertMaterial({ vertexColors: true, map: grass }), .92);
   const sheet = (x0, z0, x1, z1, step, skip) => {
     const nx = Math.round((x1 - x0) / step), nz = Math.round((z1 - z0) / step), pos = [], c = [], uv = [], idx = [];
@@ -53,16 +55,16 @@ export function buildGround(scene) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const q = new T.Mesh(g, mat); q.receiveShadow = true; scene.add(q); return q;
   };
-  sheet(-1, -1, W + 2, D + 2, .25); sheet(-51, -51, W + 52, D + 52, 2, [-1, -1, W + 2, D + 2]);
+  sheet(X0 - 1, Z0 - 1, W + 2, D + 2, .25); sheet(X0 - 51, Z0 - 51, W + 52, D + 52, 2, [X0 - 1, Z0 - 1, W + 2, D + 2]);
   // The wood around it
-  const r = rng(12), spots = []; for (let i = 0; i < 900 && spots.length < 120; i++) { const x = -34 + r() * (W + 68), z = -34 + r() * (D + 68), o = outside(x, z); if (o < 3 || (z > D && o < 6) || toPath(x, z) < 3 || spots.some(s => Math.hypot(s[0] - x, s[1] - z) < 2.6)) continue; spots.push([x, z]); }
+  const r = rng(12), spots = []; for (let i = 0; i < 900 && spots.length < 120; i++) { const x = X0 - 34 + r() * (W - X0 + 68), z = Z0 - 34 + r() * (D - Z0 + 68), o = outside(x, z); if (o < 3 || (z > D && o < 6) || toPath(x, z) < 3 || spots.some(s => Math.hypot(s[0] - x, s[1] - z) < 2.6)) continue; spots.push([x, z]); }
   const many = (geo, list, m, size) => { const q = new T.InstancedMesh(geo, m, list.length), o = new T.Object3D(); list.forEach(([x, z], i) => { const s = size[0] + r() * size[1]; o.position.set(x, ground(x, z) - .05, z); o.rotation.y = r() * 7; o.scale.set(s, s * (.9 + r() * .3), s); o.updateMatrix(); q.setMatrixAt(i, o.matrix); if (size[0] > 1) trees.push({ q, i, x, z, m: o.matrix.clone(), away: false }); }); q.frustumCulled = false; scene.add(q); return q; };
   const white = whiten(thingMat.clone(), .45), mid = g => { const q = g.clone(); q.translate(-.5, 0, -.5); return q; };
   many(mid(thingGeo({ k: BY.pine, x: 0, z: 0 })), spots.filter((s, i) => i % 5 < 3), white, [1.3, 1.3]); many(mid(thingGeo({ k: BY.appletree, x: 0, z: 0, pickedToday: 1 })), spots.filter((s, i) => i % 5 === 3), white, [1.5, .9]); many(mid(thingGeo({ k: BY.birch, x: 0, z: 0 })), spots.filter((s, i) => i % 5 === 4), white, [1.4, .7]);
-  const st = []; for (let i = 0; i < 26; i++) { const x = -14 + r() * (W + 28), z = -14 + r() * (D + 28); if (outside(x, z) > 1.5 && toPath(x, z) > 1.6) st.push([x, z]); } many(mid(thingGeo({ k: BY.rock, x: 0, z: 0 })), st, white, [.6, 1]);
+  const st = []; for (let i = 0; i < 26; i++) { const x = X0 - 14 + r() * (W - X0 + 28), z = Z0 - 14 + r() * (D - Z0 + 28); if (outside(x, z) > 1.5 && toPath(x, z) > 1.6) st.push([x, z]); } many(mid(thingGeo({ k: BY.rock, x: 0, z: 0 })), st, white, [.6, 1]);
   // The fence
   const s = new Shape(), wood = '#7a5a40', rail = (x0, z0, x1, z1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.8)), a = Math.atan2(x1 - x0, z1 - z0); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; s.box(x, -.1, z, .13, .92, .13, mix(wood, '#8d7a60', r() * .6)); if (i < n) { const l = Math.hypot(x1 - x0, z1 - z0) / n; for (const y of [.28, .6]) s.at(x + (x1 - x0) / n / 2, y + (r() - .5) * .05, z + (z1 - z0) / n / 2, () => s.box(0, 0, 0, .05, .1, l, mix(wood, '#9a8568', r() * .5)), { ry: a, rx: (r() - .5) * .03 }); } } };
-  rail(-.25, -.25, W + .25, -.25); rail(-.25, -.25, -.25, D + .25); rail(W + .25, -.25, W + .25, D + .25); rail(-.25, D + .25, 10.3, D + .25); rail(12.7, D + .25, W + .25, D + .25);
+  rail(X0 - .25, Z0 - .25, W + .25, Z0 - .25); rail(X0 - .25, Z0 - .25, X0 - .25, D + .25); rail(W + .25, Z0 - .25, W + .25, D + .25); rail(X0 - .25, D + .25, 10.3, D + .25); rail(12.7, D + .25, W + .25, D + .25);
   for (const x of [10.3, 12.7]) { s.box(x, -.1, D + .25, .24, 1.6, .24, '#5d432f'); s.ball(x, 1.62, D + .25, .15, '#d9a93f'); }
   const f = new T.Mesh(s.build(), whiten(thingMat.clone(), .3)); f.castShadow = true; scene.add(f);
 }
@@ -74,7 +76,7 @@ export function buildGrass(count) {
 }
 export function sowGrass(mesh, S) {
   const r = rng(77), o = new T.Object3D(), busy = new Set(); for (const it of S.items) if (!it.k.mess && it.k.id !== 'flowers') for (const t of S.tiles(it)) busy.add(t.join());
-  let n = 0; for (let i = 0; i < mesh.count * 3 && n < mesh.instanceMatrix.count; i++) { const x = -2 + r() * (W + 4), z = -2 + r() * (D + 4), size = .7 + r() * .9; if (S.roomAt(x, z) >= 0 || busy.has(`${Math.floor(x)},${Math.floor(z)}`) || toPath(x, z) < .8 || cloud(x * .5, z * .5) < .4) continue; if ([[.1, 0], [-.1, 0], [0, .1], [0, -.1]].some(([a, b]) => S.roomAt(x + a, z + b) >= 0)) continue; o.position.set(x, ground(x, z), z); o.rotation.y = r() * 7; o.scale.set(size, size, size); o.updateMatrix(); mesh.setMatrixAt(n++, o.matrix); }
+  let n = 0; for (let i = 0; i < mesh.count * 3 && n < mesh.instanceMatrix.count; i++) { const x = LOT.x0 - 2 + r() * (LOT.w + 4), z = LOT.z0 - 2 + r() * (LOT.d + 4), size = .7 + r() * .9; if (S.roomAt(x, z) >= 0 || busy.has(`${Math.floor(x)},${Math.floor(z)}`) || toPath(x, z) < .8 || cloud(x * .5, z * .5) < .4) continue; if ([[.1, 0], [-.1, 0], [0, .1], [0, -.1]].some(([a, b]) => S.roomAt(x + a, z + b) >= 0)) continue; o.position.set(x, ground(x, z), z); o.rotation.y = r() * 7; o.scale.set(size, size, size); o.updateMatrix(); mesh.setMatrixAt(n++, o.matrix); }
   o.scale.set(0, 0, 0); o.updateMatrix(); for (let i = n; i < mesh.instanceMatrix.count; i++) mesh.setMatrixAt(i, o.matrix); mesh.instanceMatrix.needsUpdate = true;
 }
 
@@ -115,16 +117,16 @@ export function buildFloors(S) {
 
 // side: from where the camera looks (+1 or -1 along x and z). mode: cut, up, down
 export function buildWalls(S, sx, sz, mode) {
-  const g = new T.Group(), by = {}, trim = new Shape(), panes = new Faces(), F = i => by[i] ||= new Faces(), white = col('#ffffff'), cap = col('#4a382c'), beam = '#5d4230', open = [];
+  const { x0: X0, z0: Z0, x1: W, z1: D } = LOT, g = new T.Group(), by = {}, trim = new Shape(), panes = new Faces(), F = i => by[i] ||= new Faces(), white = col('#ffffff'), cap = col('#4a382c'), beam = '#5d4230', open = [];
   const skin = r => r < 0 ? -1 : S.rooms[r].l, full = { up: 1, down: 0 }[mode];
   const isLow = (o, x, z) => { if (full !== undefined) return !full; const behind = o === 'h' ? S.roomAt(x, sz > 0 ? z - 1 : z) : S.roomAt(sx > 0 ? x - 1 : x, z); return behind >= 0; };
-  for (const o of ['h', 'v']) for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) {
+  for (const o of ['h', 'v']) for (let z = Z0; z <= D; z++) for (let x = X0; x <= W; x++) {
     if (o === 'h' ? x === W : z === D) continue; if (!S.isWall(o, x, z)) continue;
     const gap = S.gaps[`${o},${x},${z}`], low = isLow(o, x, z), H = low ? LOW : HIGH, at = o === 'h' ? x : z;
     // A place on the wall: u along it, y up, w across it
     const P = o === 'h' ? (u, y, w) => [x + u, y, z + w] : (u, y, w) => [x + w, y, z + u], N = o === 'h' ? w => [0, 0, w] : w => [w, 0, 0];
     const before = o === 'h' ? S.roomAt(x, z - 1) : S.roomAt(x - 1, z), after = S.roomAt(x, z);
-    const next = d => o === 'h' ? S.isWall('h', x + d, z) && x + d >= 0 && x + d < W : S.isWall('v', x, z + d) && z + d >= 0 && z + d < D;
+    const next = d => o === 'h' ? S.isWall('h', x + d, z) && x + d >= X0 && x + d < W : S.isWall('v', x, z + d) && z + d >= Z0 && z + d < D;
     const e0 = -HALF + .001, e1 = 1 + HALF - .001;
     const plate = (u0, u1, y0, y1, w, r) => { if (u1 - u0 < .001 || y1 - y0 < .001) return; const n = N(Math.sign(w)), flip = (o === 'h') === (w > 0), [a, b] = flip ? [u0, u1] : [u1, u0], T0 = r >= 0 || y0 >= .6 ? white : white, f = F(skin(r)); const q = (ya, yb, k0, k1) => { const base = f.c.length; f.quad(P(a, ya, w), P(b, ya, w), P(b, yb, w), P(a, yb, w), n, [[(at + a) / 2, ya / 2], [(at + b) / 2, ya / 2], [(at + b) / 2, yb / 2], [(at + a) / 2, yb / 2]], T0); if (k0 !== 1 || k1 !== 1) [k0, k0, k1, k0, k1, k1].forEach((k, i) => { for (let c = 0; c < 3; c++) f.c[base + i * 3 + c] *= k; }); }; const mid = Math.min(y1, .7); if (y0 < .7) { q(y0, mid, .68 + .32 * y0 / .7, .68 + .32 * mid / .7); if (y1 > .7) q(.7, y1, 1, 1); } else q(y0, y1, 1, 1); };
     const holes = low ? (gap === 'd' ? [[.06, .94, 0, 9]] : gap === 'a' ? [[-.0, 1, 0, 9]] : []) : gap === 'd' ? [[.06, .94, 0, 2.06]] : gap === 'a' ? [[0, 1, 0, 2.16]] : gap === 'w' ? [[.14, .86, .95, 2.0]] : [];
