@@ -40,7 +40,7 @@ const heard = (n, at) => { let v = 1; if (at) { const x = at.x + (at.k ? .5 : 0)
 
 // ---------- Who you are playing ----------
 export function select(a, move = false) { if (G.sel) G.sel.chosen = false; G.sel = a || null; world.chosen = a?.id; if (a) { a.chosen = true; a.told = G.S.t; if (move) lookAt(a); } menuOff(); strip(); panel(true); }
-export function lookAt(a, close) { const v = world.actors.get(a.id); if (!v || a.away) return; world.want.x = v.x; world.want.z = v.z; if (close || world.want.dist > 15) world.want.dist = close ? 7.5 : 13; }
+export function lookAt(a, close) { if (a.away) return; world.want.x = a.x; world.want.z = a.z; if (close || world.want.dist > 15) world.want.dist = close ? 7.5 : 13; }
 G.select = select; G.lookAt = lookAt; G.face = face;
 
 // ---------- Top bar, faces, and the one you are playing ----------
@@ -149,7 +149,7 @@ function step(dt) {
 G.step = step; world.onThunder = () => Sound.play('thunder', .8); Cards.onchange = () => { then = performance.now(); };
 
 // ---------- Beginning ----------
-export function begin(S, fresh) { G.play = true; $('hud').hidden = false; S.quiet = false; hud(); select(S.people[0]); if (fresh) { world.sync(); lookAt(S.people[0]); G.save(); } hudAt = 0; }
+export function begin(S, fresh) { G.play = true; $('hud').hidden = false; S.quiet = false; hud(); select(S.people[0]); if (fresh) { lookAt(S.people[0]); G.save(); } hudAt = 0; }
 G.begin = begin; G.use = use;
 G.fresh = () => { const S = new Sim(); S.name = Math.floor(Math.random() * HOUSES.length); S.newHouse(); S.quiet = true; S.min = 8 * 60; return S; };
 G.restart = () => { G.play = false; select(null); $('hud').hidden = true; use(G.fresh()); Panels.create(true); };
