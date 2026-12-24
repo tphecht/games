@@ -1,0 +1,22 @@
+const I = {
+  home: '<path d="M12 2.5 1.8 11.6a1 1 0 0 0 .7 1.8H5V20a1.5 1.5 0 0 0 1.5 1.5H10V15h4v6.5h3.5A1.5 1.5 0 0 0 19 20v-6.6h2.5a1 1 0 0 0 .7-1.8z"/>',
+  pause: '<rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/>',
+  help: '<path d="M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.6-1.8 1.2-1.8 2.7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><circle cx="12" cy="20" r="2.2"/>',
+  left: '<path d="M16.5 3 6 12l10.5 9z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>', right: '<path d="M7.500 3 18 12 7.500 21z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
+  sound: '<path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8.500a5 5 0 0 1 0 7M18.600 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>',
+  mute: '<path d="M3 9v6h4l6 5V4L7 9z"/><path d="m16.500 9.500 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>',
+  lock: '<path d="M6 10V8a6 6 0 0 1 12 0v2h1a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 19 21H5a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 5 10zm3 0h6V8a3 3 0 0 0-6 0z" fill-rule="evenodd"/>',
+  run: '<path d="M3 5l7 7-7 7zM12 5l8 7-8 7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  foot: '<path d="M12 22c-3 0-5-2-5-5 0-2 1-3 1-5L4.500 4.500 9 9l3-7.500L15 9l4.500-4.500L16 12c0 2 1 3 1 5 0 3-2 5-5 5z"/>',
+  leaf: '<path d="M21 2C9 2 3 7 3 14c0 2 .5 3.500 1 4.500C8 12 12 9 16 7.500 11 11 7 15.500 4.500 21.500l2.500.5 1.500-3C17 20 22 14 21 2z"/>',
+  roar: '<path d="M2 9v6h4l5 5V4L6 9z"/><path d="M14 9l2 3-2 3M17.500 6.500l3 5.500-3 5.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>',
+  pounce: '<path d="M2.500 18C5 8 13 4.500 18 9.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M21.500 14.500l-1-8-7 4.500z"/><path d="M4 21.500h16" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/>',
+  charge: '<path d="M2 20c1-9 5-13 11-13L21 2c1 7-2 12-8 13-4 .6-6 2-7 5z"/><path d="M14 21c3-1 5-3 7-6" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/>',
+  goo: '<path d="M12 2c3 5 7 8 7 13a7 7 0 0 1-14 0c0-5 4-8 7-13z"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="5" r="1.800"/>',
+  armor: '<path d="M12 1.800 21 5v7c0 5.500-4 8.800-9 10.500C7 20.800 3 17.500 3 12V5z"/>',
+  swing: '<path d="M20 12a8 8 0 1 1-3-6.200" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/><path d="M21.500 1.500v8l-7.500-3z"/>',
+  gulp: '<path d="M22 5 12 12l10 7A11 11 0 1 1 22 5z"/><circle cx="19.500" cy="12" r="1.900"/>',
+  quake: '<path d="M8 2h8v8c0 3 3 3 3 6H5c0-3 3-3 3-6z"/><path d="M1.500 21.500l4-2 3 2 3.500-2.500 3.500 2.500 3-2 4 2" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"/>',
+  fire: '<path d="M13 1.500c1 5 6.500 7 6.500 13a7.500 7.500 0 0 1-15 0c0-3 1.500-5 3-6.500 0 2 .8 3 2 3.500-.5-4 .5-7.500 3.500-10z"/>',
+};
+export const icon = n => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I[n]}</svg>`;
