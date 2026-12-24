@@ -11,6 +11,15 @@ export function el(tag, o = {}, ...kids) {
   if (name === 'button' && !e.type) e.type = 'button';
   for (const k of kids.flat(9)) if (k !== null && k !== undefined && k !== false) e.append(k); return e;
 }
+// The narrator's button says what it does
+export const voiceBtn = hidden => el('button.narrator', { hidden, html: `<span class="talk">${icon('voice')}<b>Listen</b></span><span class="hush">${icon('hush')}<b>Stop</b></span>` });
+// A name: pick one with the arrows or the dice, or type your own. get and set read and change it, used are the names taken.
+export function namer(get, set, list, used = [], label = 'Name') {
+  const box = el('input', { type: 'text', maxlength: 16, 'aria-label': label, value: get(), autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' }), free = () => list.filter(n => n !== get() && !used.includes(n));
+  const put = n => { set(n); box.value = n; for (const e of document.querySelectorAll('[data-nm]')) e.textContent = e.dataset.nm + n; }, step = d => () => { const l = list.filter(n => n === get() || !used.includes(n)), i = l.indexOf(get()); put(i < 0 ? l[d > 0 ? 0 : l.length - 1] : l[(i + d + l.length) % l.length]); };
+  box.oninput = () => { const n = box.value.replace(/\s+/g, ' ').trim(); if (n) { set(n); for (const e of document.querySelectorAll('[data-nm]')) e.textContent = e.dataset.nm + n; } }; box.onblur = () => { box.value = get(); }; box.onfocus = () => box.select(); box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') box.blur(); };
+  return el('div.namer', btn('left', '', step(-1), { title: 'Name before' }), el('label', box, pic('pencil')), btn('right', '', step(1), { title: 'Next name' }), btn('dice', '', () => { const l = free(); put(l[Math.floor(Math.random() * l.length)]); }, { title: 'Any name' }));
+}
 export const pic = (name, cls = '') => { const s = document.createElement('span'); s.className = 'ic ' + cls; s.innerHTML = icon(name); return s; };
 export const btn = (name, text, onclick, o = {}) => el('button.btn2' + (o.cls ? '.' + o.cls : ''), { onclick, disabled: o.off, title: o.title, 'aria-label': text ? undefined : o.title, 'aria-pressed': o.on === undefined ? undefined : String(!!o.on) }, name && pic(name), text && el('span', text));
 export const bar = (v, cls = '') => { const n = Math.max(0, Math.min(100, v)), e = el('span.meter' + (cls ? '.' + cls : ''), el('i', { style: `width:${n}%;background:${tone(n)}` })); e.setAttribute('role', 'img'); e.setAttribute('aria-label', `${Math.round(n)} of 100`); return e; };
@@ -23,7 +32,7 @@ export const Cards = { onchange() {}, get open() { return stack.length; }, top: 
 export function card(title, make, o = {}) {
   const over = $('over'), before = document.activeElement, c = { o, close: r => { const i = stack.indexOf(c); if (i < 0) return; stack.splice(i, 1); c.box.remove(); window.Reader?.stop(); show(); before?.isConnected && before.focus?.({ preventScroll: true }); Cards.onchange(); o.onclose?.(r); } };
   const body = el('div.body'); c.body = body; c.draw = () => { const at = body.scrollTop; body.replaceChildren(...[make(c.close, c.draw)].flat(9).filter(Boolean)); body.scrollTop = at; if (c.box) c.box.querySelector('.narrator')?.toggleAttribute('hidden', !body.querySelector('[data-say]')); };
-  c.draw(); c.box = el('section.sheet.card' + (o.cls ? '.' + o.cls : ''), { tabindex: -1, role: 'dialog', 'aria-label': title || 'Wildhearth' }, title && el('header', el('h2', { say: true }, title), el('button.x.narrator', { hidden: !body.querySelector('[data-say]') }), o.fixed ? null : el('button.x', { onclick: () => c.close(), 'aria-label': 'Close', html: icon('x') })), body);
+  c.draw(); c.box = el('section.sheet.card' + (o.cls ? '.' + o.cls : ''), { tabindex: -1, role: 'dialog', 'aria-label': title || 'Wildhearth' }, title && el('header', el('h2', { say: true }, title), voiceBtn(!body.querySelector('[data-say]')), o.fixed ? null : el('button.x', { onclick: () => c.close(), 'aria-label': 'Close', html: icon('x') })), body);
   const said = [...$('toasts').children]; $('toasts').replaceChildren(); stack.push(c); for (const t of said) if (t.again) toast(...t.again); over.append(c.box); show(); Cards.onchange(); c.box.focus({ preventScroll: true }); if (o.read) window.Reader?.read(c.box); else window.Reader?.stop(); return c;
 }
 function show() { const over = $('over'); over.hidden = !stack.length; stack.forEach((c, i) => { c.box.hidden = i < stack.length - 1; }); if (!stack.length) for (const t of later.splice(0)) toast(...t); }

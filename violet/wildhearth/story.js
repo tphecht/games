@@ -6,6 +6,7 @@ import { NAMES, NEIGHBORS, PET_NAMES, TRAITS } from './people-data.js';
 import { ADVENTURES, EVENTS, LETTERS, HAVEN, GOALS, WISHES } from './tales.js';
 
 export const HOUSES = ['Wildhearth', 'Thistledown', 'Ravenhollow', 'Emberlea', 'Mossgate', 'Starling House', 'Foxglove End', 'Dragonrest', 'Willowmere', 'The Crooked Chimney', 'Moonfall', 'Bramblewick'];
+export const houseName = S => typeof S.name === 'number' ? HOUSES[S.name] : S.name;
 const P = Sim.prototype, DRAGONS = KIND_IDS.filter(k => BEASTS[k].dragon && !BEASTS[k].rareKind), MYTHS = KIND_IDS.filter(k => BEASTS[k].myth && !BEASTS[k].rareKind), COMMON = KIND_IDS.filter(k => !BEASTS[k].myth);
 
 // ---------- A new house ----------
