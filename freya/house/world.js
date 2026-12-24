@@ -18,12 +18,14 @@ export class Dollhouse extends World {
       if (a.riding) m.position.y += (1 - s) * v.body.bone.hips.position.y; else if (a.asleep) { m.position.x -= Math.sin(v.dir) * .12; m.position.z -= Math.cos(v.dir) * .12; }
       if (a.on?.k === 'sit' && !a.riding) m.position.y += .07;
     }
-    for (const a of this.S.pets) if (a.held) { const v = this.actors.get(a.id); if (v) v.body.mesh.position.y -= .14; }
+    for (const a of this.S.pets) if (a.held) { const v = this.actors.get(a.id); const h = this.actors.get(a.held); if (v && h) { const m = v.body.mesh; m.position.y -= .34; m.position.x += Math.sin(h.dir) * .1; m.position.z += Math.cos(h.dir) * .1; } }
+    for (const [, v] of this.actors) if (v.cover) candy(v.cover.geometry);
   }
   // What is under the finger, leaving out the one who is being carried
   under(x, y, not) { const v = not && this.actors.get(not.id), was = v?.body.mesh.visible; if (v) v.body.mesh.visible = false; const hit = this.pick(x, y); if (v) v.body.mesh.visible = was; return hit; }
-  picture(what, size, back) { if (what.look) what = { ...what, o: { ...what.o, portrait: what.whole ? 'whole' : 'face' } }; return super.picture(what, size, back); }
-  portraits(n) { if (!this.jobs.length) return; const w = this.jobs[0].what; if (w.thing) this.dye(w.thing); super.portraits(w.thing ? 1 : n); }
+  picture(what, size, back) { if (what.look) what = { ...what, o: { ...what.o, portrait: what.whole ? 'whole' : 'face' } }; else if (what.kind) what = { ...what, o: { ...what.o, portrait: what.whole ? 'whole' : 'face' } }; return super.picture(what, size, back); }
+  // A pale floor under the portraits, so that wings are not brown from below
+  portraits(n) { if (!this.jobs.length) return; const w = this.jobs[0].what; if (w.thing) this.dye(w.thing); if (!this.studio) super.portraits(0); this.studio.s.children.find(l => l.isHemisphereLight).groundColor.set('#d9cfe6'); super.portraits(w.thing ? 1 : n); }
   dye() {}
 }
 export { T, LOT };
