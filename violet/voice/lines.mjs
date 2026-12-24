@@ -2,6 +2,7 @@
 // {t} its earned name, {c} our clan, {r} another clan, {#} a number. See reader.js for how they are put together.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const violet = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -124,6 +125,33 @@ function emberThief() {
   return { texts: out, words: { n: Object.values(Book.FLIGHTS).flatMap(f => f.names), '#': Array.from({ length: all + 1 }, (_, i) => String(i)) } };
 }
 
+// ---------- Wildhearth ----------
+// Nothing in it has a name or a number in the middle of a sentence, so every line is recorded whole.
+function wildhearth() {
+  const load = createRequire(import.meta.url), get = f => load(`../wildhearth/${f}.js`), out = [];
+  const { MANNERS, TRICKS, WEARS } = get('sim'), { ACTS, GIFTS } = get('acts'), T = get('tales'), { BEASTS } = get('beasts-data'), { THINGS, FOODS, RECIPES, POTIONS } = get('catalog');
+  const read = o => {
+    if (typeof o === 'string') return out.push(o);
+    out.push(o.title, o.text, o.t);
+    if (o.coins) out.push(`${o.coins} coins`);
+    for (const [f, n] of Object.entries(o.food || {})) { const w = FOODS[f].name.toLowerCase(); out.push(`${n} ${n > 1 ? w : w.replace(/ies$/, 'y').replace(/s$/, '')}`); }
+    [...o.picks || [], ...o.roll || [], o.win, o.lose].filter(Boolean).forEach(read);
+  };
+  [...T.ADVENTURES, ...T.EVENTS, ...T.LETTERS, ...T.HAVEN.common, ...T.HAVEN.myth].forEach(read);
+  out.push(...T.GOALS.flatMap(g => [g.name, g.about]), ...Object.values(T.TIPS), T.TIPS.people.replace('Who will live here? ', ''));
+  for (const k of Object.values(BEASTS)) out.push(k.name, `${k.name} egg`, k.about);
+  for (const g of [...Object.values(GIFTS).map(g => [g[0], g[1]]), ...MANNERS.map(m => [m.name, m.about])]) out.push(`${g[0]}. ${g[1]}`);
+  // The menus of things to do
+  out.push(...Object.values(ACTS).map(a => a.name), ...THINGS.map(t => t.name), ...RECIPES.map(r => r.name), ...POTIONS.map(p => p.name), ...Object.values(FOODS).map(f => f.name), 'Back', 'Move or sell it', 'Night Post', 'Keep the letter', ...TRICKS.map(t => t.name), ...WEARS.map(w => w.name));
+  // Whatever else is marked to be read in the code of the cards
+  const code = ['panels', 'story'].map(f => fs.readFileSync(path.join(violet, `wildhearth/${f}.js`), 'utf8'));
+  for (const m of code[0].matchAll(/(?:\{ say: true \}, |card\()(?:\w+ \? )?'((?:[^'\\]|\\.)+)'(?: : '((?:[^'\\]|\\.)+)')?/g)) out.push(...m.slice(1).filter(Boolean).map(t => t.replace(/\\/g, '')));
+  for (const m of code[0].matchAll(/\b(?:row|flip)\('\w+', '([^']+)', (?:'([^']+)')?/g)) out.push(...m.slice(1).filter(Boolean));
+  for (const m of code[1].matchAll(/got\.push\(\['\w+', '([^']+)'/g)) out.push(m[1]);
+  for (const x of ['beastkeeping', 'wisdom', 'crafting', 'gardening', 'music', 'adventuring']) out.push(`Better at ${x}`);
+  return { texts: out.filter(Boolean), words: {} };
+}
+
 // Cuts the texts into recordings. Whole paragraphs sound best, so sentences stay together up to a comfortable length.
 function pieces(texts) {
   const out = new Set();
@@ -138,7 +166,7 @@ function pieces(texts) {
   }
   return [...out];
 }
-export const GAMES = { 'dragon-clan': dragonmoon, 'ember-thief': emberThief };
+export const GAMES = { 'dragon-clan': dragonmoon, 'ember-thief': emberThief, wildhearth };
 export function linesOf(game) {
   pretend(true);
   const g = GAMES[game]();

@@ -13,8 +13,8 @@ export const sounds = s => SOUNDS.reduce((t, [a, b]) => t.replaceAll(a, b), s);
 // Words it would say wrong: [which texts, the wrong sounds, the right ones]
 const FIXES = [
   [/\bbow\b/i, 'bˈO', 'bˈW'], [/\bbows\b/i, 'bˈOz', 'bˈWz'], [/\btear yourself/i, 'tˈɪɹ', 'tˈɛɹ'], [/a tear on/, 'tˈɛɹ', 'tˈɪɹ'], [/chain wound/, 'wˈund', 'wˈWnd'], [/wind up there/, 'wˈInd', 'wˈɪnd'],
-  [/what lives|Four lives|lives (a|here|with)/, 'lˈIvz', 'lˈɪvz'], [/used to/, 'jˈuzd t', 'jˈust t'], [/\bOw\b/, 'ˈO.', 'ˈW.'], [/\bGrr/, 'ʤˌiˌɑɹɹˈɑɹ', 'ɡˈɜɹɹ'],
-  [/Nightshade/, 'nˈIʧAd', 'nˈItʃˌAd'], [/Talon/, 'tˈælɑn', 'tˈælən'], [/Ironclaw/, 'ˈIəɹŋklɔ', 'ˈIəɹnklˌɔ'], [/Emberheart/, 'ɛmbˈɜɹhɑɹt', 'ˈɛmbəɹhˌɑɹt'], [/Aurel/i, 'ˈɔɹᵊl', 'ˈɔɹˌɛl'], [/Isolde/, 'ˈIsOld', 'ɪzˈOldə'], [/leviathan/i, 'lɛvˈIəθən', 'ləvˈIəθən'],
+  [/what lives|Four lives|lives (a|here|with|in|on|there)/, 'lˈIvz', 'lˈɪvz'], [/used to/, 'jˈuzd t', 'jˈust t'], [/\bOw\b/, 'ˈO.', 'ˈW.'], [/\bGrr/, 'ʤˌiˌɑɹɹˈɑɹ', 'ɡˈɜɹɹ'],
+  [/^Use\b/, 'jˈus', 'jˈuz'], [/Nightshade/, 'nˈIʧAd', 'nˈItʃˌAd'], [/Talon/, 'tˈælɑn', 'tˈælən'], [/Ironclaw/, 'ˈIəɹŋklɔ', 'ˈIəɹnklˌɔ'], [/Emberheart/, 'ɛmbˈɜɹhɑɹt', 'ˈɛmbəɹhˌɑɹt'], [/Aurel/i, 'ˈɔɹᵊl', 'ˈɔɹˌɛl'], [/Isolde/, 'ˈIsOld', 'ɪzˈOldə'], [/leviathan/i, 'lɛvˈIəθən', 'ləvˈIəθən'],
 ];
 
 export async function makeSpeaker(scratch, { voice, speed, threads = 0 }) {

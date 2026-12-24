@@ -1,7 +1,7 @@
 // Records the narrator for Violet's story games. Only needed when the words in a game change.
 // In a scratch folder outside this repo, with ffmpeg installed:
 //   npm i kokoro-js@1.2.1 kokoro-q8-shards@1.0.0 @pipedog/kokoro@0.12.0
-//   node violet/voice/make-voices.mjs <scratch folder> <dragon-clan or ember-thief> [how many to run at once]
+//   node violet/voice/make-voices.mjs <scratch folder> <dragon-clan, ember-thief or wildhearth> [how many to run at once]
 // It records what is missing, throws away what is no longer said, and lists every recording in the game's audio/clips.js.
 // The words come from the games themselves, through lines.mjs. Delete an mp3 to have it made again.
 import fs from 'node:fs';

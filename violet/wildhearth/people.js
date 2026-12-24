@@ -1,0 +1,251 @@
+// The bodies of housemates, and how they move.
+import * as T from './lib/three.js';
+import { Shape, col, mix, dark, light, rng, clamp, mixN, smooth } from './geo.js';
+import { FOLK, SKINS, HAIRS, EYES, CLOTHES, STYLES, OUTFITS } from './people-data.js';
+
+const PI = Math.PI, sin = Math.sin, cos = Math.cos;
+const HIP = .86, HEAD = 1.44;
+let skin;
+const material = () => skin ||= (() => {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rim = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.);\noutgoingLight += diffuseColor.rgb * rim * .4;\n#include <opaque_fragment>'); };
+  return m;
+})();
+
+export function buildPerson(look) {
+  const folk = FOLK[look.folk].id, style = STYLES[look.style].id, outfit = OUTFITS[look.outfit].id;
+  const sk = SKINS[look.skin], hair = HAIRS[look.hair], eye = EYES[look.eyes], c1 = CLOTHES[look.c1], c2 = CLOTHES[look.c2];
+  const bones = [], index = {};
+  const add = (name, parent, x, y, z) => { const b = new T.Bone(); b.name = name; const p = parent ? bones[index[parent]].userData.w : [0, 0, 0]; b.userData.w = [x, y, z]; b.position.set(x - p[0], y - p[1], z - p[2]); index[name] = bones.length; bones.push(b); if (parent) bones[index[parent]].add(b); };
+  add('hips', null, 0, HIP, 0); add('spine', 'hips', 0, HIP + .1, 0); add('chest', 'spine', 0, 1.12, 0); add('neck', 'chest', 0, 1.33, -.01); add('head', 'neck', 0, HEAD, 0);
+  add('eyeL', 'head', .05, HEAD + .085, .105); add('eyeR', 'head', -.05, HEAD + .085, .105); add('browL', 'head', .05, HEAD + .13, .118); add('browR', 'head', -.05, HEAD + .13, .118); add('mouth', 'head', 0, HEAD + .005, .118);
+  add('pony1', 'head', 0, HEAD + .12, -.13); add('pony2', 'pony1', 0, HEAD - .06, -.18);
+  add('tail1', 'hips', 0, HIP, -.1); add('tail2', 'tail1', 0, HIP - .18, -.25); add('tail3', 'tail2', 0, HIP - .28, -.45);
+  for (const [n, x] of [['L', 1], ['R', -1]]) {
+    add('arm' + n, 'chest', x * .165, 1.27, -.005); add('fore' + n, 'arm' + n, x * .175, 1.02, -.005); add('hand' + n, 'fore' + n, x * .18, .79, 0);
+    add('leg' + n, 'hips', x * .085, HIP - .02, 0); add('shin' + n, 'leg' + n, x * .09, .46, 0); add('foot' + n, 'shin' + n, x * .092, .07, -.01);
+  }
+  const s = new Shape(index), up = [0, 0, 1];
+  const robe = outfit === 'robe', dress = outfit === 'dress', boots = dark(outfit === 'vest' ? '#5a4030' : '#4a362a', .05), pants = robe || dress ? dark(c2, .2) : outfit === 'vest' || outfit === 'cloak' ? c2 : dark(c2, .15);
+  const belt = '#4a3324';
+
+  // Legs and boots
+  for (const [n, x] of [['L', 1], ['R', -1]]) {
+    s.loft([{ p: [x * .08, HIP + .02, 0], rx: .078, ry: .09, b: 'leg' + n }, { p: [x * .087, .68, .005], rx: .073, ry: .08, b: 'leg' + n }, { p: [x * .09, .46, 0], rx: .055, ry: .058, b: 'shin' + n }, { p: [x * .092, .34, -.008], rx: .053, ry: .06, b: 'shin' + n }], { n: 12, k: 3, c: pants, up });
+    s.loft([{ p: [x * .092, .36, -.008], rx: .066, ry: .072, b: 'shin' + n, c: light(boots, .12) }, { p: [x * .092, .33, -.008], rx: .062, ry: .068, b: 'shin' + n }, { p: [x * .092, .12, -.01], rx: .048, ry: .056, b: 'shin' + n }, { p: [x * .092, .02, 0], rx: .052, ry: .064, b: 'foot' + n }], { n: 12, k: 2, c: boots, up });
+    s.on('foot' + n, () => s.loft([{ p: [x * .092, .045, -.06], rx: .042, ry: .042 }, { p: [x * .093, .05, .03], rx: .052, ry: .05 }, { p: [x * .097, .034, .12], rx: .05, ry: .034 }, { p: [x * .097, .026, .165], rx: .03, ry: .02 }], { n: 10, k: 2, c: boots }));
+  }
+  // Body
+  const top = outfit === 'vest' ? '#e6dcc4' : c1;
+  s.loft([
+    { p: [0, HIP - .07, 0], rx: .125, ry: .1, b: 'hips', c: outfit === 'vest' ? pants : top }, { p: [0, HIP + .02, 0], rx: .148, ry: .112, b: 'hips', c: outfit === 'vest' ? pants : top }, { p: [0, HIP + .12, .002], rx: .125, ry: .096, b: 'spine' },
+    { p: [0, 1.13, .008], rx: .148, ry: .11, b: 'chest' }, { p: [0, 1.25, 0], rx: .162, ry: .1, b: 'chest' }, { p: [0, 1.31, -.005], rx: .1, ry: .075, b: 'chest' }, { p: [0, 1.345, -.005], rx: .058, ry: .056, b: 'neck' },
+  ], { n: 18, k: 3, c: top, up });
+  s.loft([{ p: [0, 1.31, -.008], r: .05, b: 'neck' }, { p: [0, 1.45, 0], r: .047, b: 'head' }], { n: 10, k: 1, c: dark(sk, .08), up });
+  // Sleeves, arms, hands
+  for (const [n, x] of [['L', 1], ['R', -1]]) {
+    const wide = robe ? 1.75 : dress ? 1.25 : 1, sleeve = outfit === 'armor' ? c2 : top, cuff = outfit === 'tunic' ? sk : sleeve;
+    s.loft([{ p: [x * .125, 1.275, -.004], r: .05, b: 'arm' + n }, { p: [x * .168, 1.255, -.004], r: .057, b: 'arm' + n }, { p: [x * .173, 1.14, -.004], r: .05, b: 'arm' + n }, { p: [x * .175, 1.02, -.004], r: .043 * (robe ? 1.2 : 1), b: 'fore' + n, c: outfit === 'tunic' ? sleeve : sleeve }, { p: [x * .178, .93, 0], r: .041 * wide, b: 'fore' + n, c: cuff }, { p: [x * .18, .83, 0], r: .036 * wide, b: 'fore' + n, c: cuff }], { n: 10, k: 3, up, c: sleeve });
+    if (outfit === 'tunic' || outfit === 'armor') s.on('fore' + n, () => s.loft([{ p: [x * .176, .95, 0], r: .046 }, { p: [x * .18, .84, 0], r: .041 }], { n: 10, k: 1, c: '#6b4a30', up }));
+    s.on('hand' + n, () => { s.loft([{ p: [x * .18, .84, 0], r: .026 }, { p: [x * .18, .79, .004], rx: .022, ry: .036 }, { p: [x * .178, .74, .008], rx: .019, ry: .034 }, { p: [x * .174, .705, .01], rx: .012, ry: .02 }], { n: 8, k: 2, c: sk, up }); s.loft([{ p: [x * .172, .79, .03], r: .011 }, { p: [x * .165, .75, .05], r: .009 }], { n: 6, k: 1, c: sk, up }); });
+  }
+  // Skirts swing with the legs: each corner follows the leg on its own side
+  const skirt = (rings, c, paint) => {
+    const from = s.pos.length / 3;
+    s.loft(rings.map(r => ({ ...r, b: 'hips' })), { n: 22, k: 3, c, up, open: 1, paint });
+    const y0 = rings[0].p[1], y1 = rings[rings.length - 1].p[1];
+    for (let i = from; i < s.pos.length / 3; i++) { const x = s.pos[i * 3], y = s.pos[i * 3 + 1], t = clamp((y0 - y) / (y0 - y1)), l = clamp(.5 + x * 6), w = smooth(clamp(t * 1.3)) * .85; s.si.splice(i * 4, 4, index.hips, index.legL, index.legR, 0); s.sw.splice(i * 4, 4, 1 - w, w * l, w * (1 - l), 0); }
+  };
+  if (dress || robe) skirt([{ p: [0, HIP + .11, 0], rx: .13, ry: .102 }, { p: [0, HIP + .02, 0], rx: .166, ry: .134 }, { p: [0, HIP - .06, 0], rx: .19, ry: .162 }, { p: [0, .5, 0], rx: robe ? .2 : .25, ry: robe ? .19 : .235 }, { p: [0, robe ? .06 : .24, 0], rx: robe ? .235 : .31, ry: robe ? .235 : .3, c: dark(c1, .12) }, { p: [0, robe ? .05 : .22, 0], rx: robe ? .2 : .27, ry: robe ? .2 : .26, c: dark(c1, .5) }], c1, (sd, al, c) => al > .78 && al < .88 ? col(c2) : c);
+  if (outfit === 'tunic' || outfit === 'cloak') skirt([{ p: [0, HIP + .1, 0], rx: .13, ry: .102 }, { p: [0, HIP + .02, 0], rx: .162, ry: .13 }, { p: [0, HIP - .06, 0], rx: .18, ry: .152 }, { p: [0, .62, 0], rx: .19, ry: .165 }, { p: [0, .61, 0], rx: .15, ry: .125, c: dark(c1, .5) }], c1, (sd, al, c) => al > .62 && al < .74 ? mix(c, c2, .8) : c);
+  if (outfit === 'armor') { skirt([{ p: [0, HIP + .08, 0], rx: .13, ry: .104 }, { p: [0, HIP + .02, 0], rx: .164, ry: .132 }, { p: [0, HIP - .06, 0], rx: .182, ry: .156 }, { p: [0, .68, 0], rx: .19, ry: .16 }, { p: [0, .67, 0], rx: .15, ry: .12 }], '#6b4a30');
+    s.loft([{ p: [0, .98, .003], rx: .136, ry: .107, b: 'spine' }, { p: [0, 1.13, .01], rx: .16, ry: .124, b: 'chest' }, { p: [0, 1.25, .002], rx: .165, ry: .112, b: 'chest' }, { p: [0, 1.3, -.004], rx: .11, ry: .085, b: 'chest' }], { n: 18, k: 3, c: c1, up, paint: (sd, al, c) => al < .08 || al > .92 ? col('#c9a25a') : c });
+    for (const [n, x] of [['L', 1], ['R', -1]]) s.on('arm' + n, () => s.ball(x * .178, 1.27, 0, .068, c1, { ry_: .055, rz_: .072, n: 10, k: 6 })); }
+  if (outfit === 'vest') s.loft([{ p: [0, .89, 0], rx: .16, ry: .125, b: 'hips' }, { p: [0, 1.0, .002], rx: .137, ry: .108, b: 'spine' }, { p: [0, 1.13, .008], rx: .16, ry: .122, b: 'chest' }, { p: [0, 1.24, 0], rx: .172, ry: .114, b: 'chest' }, { p: [0, 1.31, -.005], rx: .112, ry: .088, b: 'chest' }], { n: 24, k: 3, c: c1, up, open: 1, paint: (sd, al, c) => sd < .012 + al * .1 ? col('#e6dcc4') : c });
+  if (outfit !== 'dress') s.loft([{ p: [0, HIP + .105, .001], rx: .139, ry: .11, b: 'spine' }, { p: [0, HIP + .145, .002], rx: .137, ry: .109, b: 'spine' }], { n: 18, k: 1, c: belt, up, open: 1 });
+  else s.loft([{ p: [0, HIP + .09, .001], rx: .139, ry: .11, b: 'spine' }, { p: [0, HIP + .15, .002], rx: .136, ry: .108, b: 'spine' }], { n: 18, k: 1, c: c2, up, open: 1 });
+  if (outfit !== 'dress') s.on('spine', () => s.box(0, HIP + .105, .11, .045, .04, .012, '#d8b566', { b: .006 }));
+  if (outfit === 'cloak' || robe) { // hood on the shoulders, cape down the back
+    s.on('chest', () => s.loft([{ p: [0, 1.19, -.005], rx: .222, ry: .142 }, { p: [0, 1.25, -.008], rx: .208, ry: .137 }, { p: [0, 1.31, -.014], rx: .15, ry: .115 }, { p: [0, 1.355, -.02], rx: .09, ry: .088 }], { n: 18, k: 3, c: c2, up, open: 1 }));
+    if (!robe) { const y = [1.3, 1.1, .8, .5, .34], B = ['chest', 'chest', 'spine', 'hips', 'hips']; s.sheet([].concat(...y.map((q, i) => [-1, -.5, 0, .5, 1].map(x => [x * (.15 + i * .032), q, -.09 - i * .035 - (1 - x * x) * .03 - (x % 1 ? .014 : 0), B[i], i === 4 ? light(c2, .15) : c2]))), [].concat(...[0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => { const a = i * 5 + j; return [a, a + 5, a + 6, a + 1]; })))); }
+  }
+
+  // Head: rings from the chin up
+  const H = (x, y, z) => [x, HEAD + y, z];
+  s.on('head', () => {
+    s.loft([{ p: H(0, -.062, .062), rx: .03, ry: .025 }, { p: H(0, -.04, .04), rx: .064, ry: .064 }, { p: H(0, .01, .014), rx: .094, ry: .103 }, { p: H(0, .07, .004), rx: .11, ry: .117 }, { p: H(0, .13, 0), rx: .113, ry: .12 }, { p: H(0, .19, -.005), rx: .098, ry: .105 }, { p: H(0, .235, -.008), rx: .05, ry: .055 }, { p: H(0, .245, -.008), r: .01 }], { n: 18, k: 3, c: sk, up,
+      paint: (sd, al, c, sn) => folk === 'dragon' && sd > .22 && sd < .5 ? mix(c, dark(sk, .4), .5) : c });
+    s.loft([{ p: H(0, .075, .117), r: .009 }, { p: H(0, .045, .135), r: .013 }, { p: H(0, .032, .132), r: .012 }, { p: H(0, .024, .118), r: .004 }], { n: 8, k: 2, c: mix(sk, '#c0604a', .1) });
+    for (const x of [1, -1]) {
+      if (folk === 'cat') { s.loft([{ p: H(x * .07, .175, -.01), rx: .05, ry: .022 }, { p: H(x * .088, .245, -.005), rx: .036, ry: .014 }, { p: H(x * .1, .32, .005), r: .002 }], { n: 10, k: 3, c: hair, up: [x * .4, 0, .9], paint: (sd, al, c) => sd < .25 ? mix(c, '#d99a90', .8) : c }); }
+      else { const L = folk === 'elf' ? .115 : folk === 'dragon' ? .1 : .045; s.loft([{ p: H(x * .108, .055, -.008), rx: .03, ry: .016 }, { p: H(x * (.12 + L * .35), .068 + L * .28, -.014 - L * .2), rx: .026, ry: .012 }, { p: H(x * (.118 + L * .9), .07 + L * .75, -.02 - L * .55), rx: folk === 'human' ? .014 : .002, ry: .006 }], { n: 8, k: 3, c: mix(sk, '#c0604a', .08), up: [0, 0, 1] }); }
+      if (folk === 'dragon') s.loft([[.055, .2, .03], [.075, .265, -.02], [.082, .315, -.09], [.07, .335, -.17]].map((p, i) => ({ p: H(x * p[0], p[1], p[2]), r: [.021, .017, .011, .001][i], c: mix('#efe2c4', '#5a4a40', i / 3) })), { n: 8, k: 3 });
+    }
+  });
+  for (const [n, x] of [['L', 1], ['R', -1]]) {
+    s.on('eye' + n, () => s.at(x * .05, HEAD + .085, .1, () => {
+      s.ball(0, 0, 0, .028, '#f7f2ea', { ry_: .024, rz_: .014, flat: 1, n: 14, k: 8 });
+      s.ball(x * -.002, -.001, .0075, .0175, (a, b) => mix(eye, dark(eye, .5), clamp(b * .8 + .2)), { ry_: .0205, rz_: .009, n: 12, k: 8 });
+      s.ball(x * -.002, -.001, .012, .0085, '#0c0a0e', { ry_: folk === 'cat' || folk === 'dragon' ? .016 : .0105, rz_: .0062, flat: 1, s: folk === 'cat' || folk === 'dragon' ? [.6, 1, 1] : 1, n: 8, k: 6 });
+      s.ball(.006, .008, .0165, .0046, new T.Color(1.4, 1.4, 1.4), { flat: 1, n: 6, k: 4 });
+      s.loft([{ p: [x * -.028, .012, .008], r: .003 }, { p: [0, .0255, .0125], rx: .0045, ry: .006 }, { p: [x * .03, .013, .004], r: .0045 }, { p: [x * .037, .018, -.002], r: .001 }], { n: 6, k: 3, c: '#221a1e' });
+    }, { ry: x * .3 }));
+    s.on('brow' + n, () => s.loft([{ p: [x * .024, HEAD + .127, .12], r: .003 }, { p: [x * .05, HEAD + .136, .115], rx: .004, ry: .0065 }, { p: [x * .08, HEAD + .127, .094], r: .002 }], { n: 6, k: 3, c: dark(hair, .25) }));
+  }
+  s.on('mouth', () => { s.loft([-2, -1, 0, 1, 2].map(i => ({ p: [i * .0125, HEAD + .002 + i * i * .0017, .1165 - i * i * .0016], rx: .004, ry: i % 2 || !i ? .0055 : .002 })), { n: 6, k: 2, c: mix(sk, '#7a2424', .75) }); });
+  hairOn(s, style, hair, H, folk);
+  if (folk === 'cat' || folk === 'dragon') {
+    const c = folk === 'cat' ? hair : sk, r = folk === 'cat' ? 1 : 1.7;
+    s.loft([{ p: [0, HIP + .02, -.08], r: .03 * r, b: 'tail1' }, { p: [0, HIP - .1, -.17], r: .027 * r, b: 'tail1' }, { p: [0, HIP - .2, -.27], r: .024 * r, b: 'tail2' }, { p: [0, HIP - .28, -.45], r: .022 * r * (r > 1 ? .7 : 1), b: 'tail3' }, { p: [0, HIP - .24, -.62], r: .02 * (r > 1 ? .7 : 1), b: 'tail3' }, { p: [0, HIP - .16, -.72], r: .003, b: 'tail3', c: folk === 'cat' ? light(c, .4) : dark(c, .3) }], { n: 10, k: 3, c });
+  }
+  const mesh = new T.SkinnedMesh(s.build(true), material());
+  mesh.add(bones[0]); mesh.bind(new T.Skeleton(bones));
+  mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+  const bone = {}; bones.forEach(b => { bone[b.name] = b; b.userData.at = b.position.clone(); });
+  return { mesh, bone };
+}
+
+function hairOn(s, style, c, H, folk) {
+  const r = rng(style.length * 13 + 5), hi = light(c, .18), lo = dark(c, .3);
+  // A cap over the skull. How far down it reaches depends on the direction.
+  const cap = (front, side, back, fat = 1) => s.on('head', () => {
+    const n = 26, k = 7, rows = [];
+    for (let j = 0; j <= k; j++) {
+      const row = [];
+      for (let i = 0; i <= n; i++) {
+        const a = i / n * PI * 2, f = cos(a), reach = f > 0 ? mixN(side, front, Math.pow(f, 1.5)) : mixN(side, back, -f), p = j / k * reach;
+        const bump = 1 + (j > 0 ? sin(i * 2.4) * .012 : 0), R = [.125, .132, .133];
+        row.push(s.vert(...H(sin(a) * sin(p) * R[0] * fat * bump, .124 + cos(p) * R[1] * (fat * .5 + .56), cos(a) * sin(p) * R[2] * fat * bump - .006), mix(hi, c, clamp(j / 2.5)).lerp(col(lo), clamp((j - 4) / 5) + (i % 2) * .1)));
+      }
+      s.seams.push([row[0], row[n]]); rows.push(row);
+    }
+    s.seams.push(rows[0]);
+    for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) s.quad(rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]);
+  });
+  const lock = (pts, w, bone = 'head', flat = .45) => s.on(bone, () => s.loft(pts.map((p, i) => ({ p: H(...p), rx: w * [.8, 1, .85, .6, .3][Math.min(i, 4)] * (i === pts.length - 1 ? .08 : 1), ry: w * flat * (i === pts.length - 1 ? .1 : 1), c: i ? mix(c, i === pts.length - 1 ? hi : c, .7) : c })), { n: 7, k: 3, up: [0, 0, 1] }));
+  const bangs = (l, n = 5) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) / n * .2; lock([[x * .5, .238, .05], [x * .95, .205, .105], [x * 1.12, .165 - l * .3, .123 - Math.abs(x) * .16], [x * 1.22 + .008, .15 - l, .12 - Math.abs(x) * .22]], .026); } };
+  const sides = (len, w = .03) => { for (const x of [1, -1]) lock([[x * .07, .22, .05], [x * .112, .14, .062], [x * .125, .05 - len * .3, .055], [x * .118, -len, .05]], w); };
+  const back = (len, wide = .12, bone) => { for (let i = 0; i < 9; i++) { const a = PI + (i - 4) * .36, x = sin(a), z = cos(a); lock([[x * .07, .2, z * .07], [x * wide * 1.05, .1, z * .135], [x * wide * 1.1, -.02 - len * .3, z * .138 - .005], [x * wide * (1.05 + len * .35), -len * .75, z * .14 - .012], [x * wide * 1.02, -len - r() * .04, z * .15 - .01]], .046, bone); } };
+  switch (style) {
+    case 'short': cap(.95, 1.65, 2.15); bangs(.005, 5); break;
+    case 'bob': cap(.95, 1.8, 2.2, 1.03); bangs(.015, 6); sides(.045, .036); back(.05, .125); break;
+    case 'long': cap(.95, 1.8, 2.2, 1.02); bangs(0, 4); sides(.2, .033); back(.34, .13); break;
+    case 'tail': cap(.98, 1.7, 2.0); bangs(.01, 4); sides(.02, .02);
+      s.loft([{ p: H(0, .15, -.115), r: .03, b: 'head' }, { p: H(0, .155, -.165), r: .035, b: 'pony1' }, { p: H(0, .09, -.21), rx: .048, ry: .045, b: 'pony1' }, { p: H(0, -.05, -.215), rx: .046, ry: .04, b: 'pony2' }, { p: H(0, -.18, -.19), rx: .03, ry: .025, b: 'pony2' }, { p: H(0, -.25, -.17), r: .002, b: 'pony2' }], { n: 10, k: 3, c, up: [0, 1, 0] });
+      s.on('head', () => s.ball(...H(0, .152, -.135), .036, '#c79a3c', { rz_: .014 })); break;
+    case 'braids': cap(1.0, 1.75, 2.1); bangs(0, 4); for (const x of [1, -1]) s.on('head', () => { for (let i = 0; i < 9; i++) s.ball(...H(x * (.118 + (i % 2 ? .006 : -.006)), .03 - i * .032, .035 + (i > 3 ? .02 : i * .006)), .024 - i * .0008, i === 8 ? hi : c, { ry_: .024, n: 8, k: 6 }); s.ball(...H(x * .118, -.245, .055), .014, '#c79a3c'); s.ball(...H(x * .118, -.275, .056), .018, hi, { ry_: .03 }); }); break;
+    case 'curly': cap(1.0, 1.9, 2.3, 1.05); s.on('head', () => { for (let i = 0; i < 62; i++) { const a = r() * PI * 2, f = cos(a), max = f > .3 ? 1.02 : 2.35, p = Math.acos(1 - r() * (1 - cos(max))); s.ball(...H(sin(a) * sin(p) * .138, .115 + cos(p) * .135, cos(a) * sin(p) * .14 - .008), .03 + r() * .016, mix(c, r() < .5 ? hi : lo, r() * .5), { n: 7, k: 5 }); } }); break;
+    case 'spiky': cap(.95, 1.6, 2.1); s.on('head', () => { for (let i = 0; i < 26; i++) { const a = i * 2.4, p = .25 + (i / 26) * 1.5, f = cos(a); if (f > .4 && p > 1.1) continue; const d = [sin(a) * sin(p), cos(p), cos(a) * sin(p)], q = .115, l = .07 + r() * .04; s.loft([{ p: H(d[0] * q, .118 + d[1] * q, d[2] * q - .005), r: .034 }, { p: H(d[0] * (q + l * .6), .125 + d[1] * (q + l * .6), d[2] * (q + l * .6) - .012), r: .02 }, { p: H(d[0] * (q + l), .135 + d[1] * (q + l), d[2] * (q + l) - .03), r: .001, c: hi }], { n: 6, k: 2, c }); } }); bangs(.01, 5); break;
+    case 'bun': cap(1.0, 1.7, 2.1); bangs(-.01, 3); sides(.0, .018); s.on('head', () => { s.ball(...H(0, .25, -.07), .058, c, { ry_: .05 }); for (let i = 0; i < 6; i++) s.ball(...H(sin(i * 1.05) * .036, .255 + cos(i * 1.05) * .01, -.07 + cos(i * 1.05) * .036), .03, i % 2 ? hi : c, { n: 8, k: 6 }); s.ball(...H(0, .215, -.062), .045, '#c79a3c', { ry_: .012 }); }); break;
+  }
+}
+
+// ---------- Poses ----------
+const REST = { y: 0, z: 0, lie: 0, turn: 0, tilt: 0, lean: 0, sp: 0, tw: 0, sz: 0, hx: 0, hy: 0, hz: 0, lax: 0, laz: .09, lay: 0, lfx: -.16, rax: 0, raz: .09, ray: 0, rfx: -.16, lhx: 0, rhx: 0, ltx: 0, ltz: .03, lsx: 0, rtx: 0, rtz: .03, rsx: 0, lf: 0, rf: 0, mo: .0, sm: .3, br: 0, eye: 1 };
+const NUMS = Object.keys(REST);
+
+// name is "legs+arms", for example "sit+read"; either half can stand alone
+export function personPose(name, t, o = {}) {
+  const p = { ...REST }, [a, b] = name.split('+'), breath = sin(t * 1.7);
+  p.sp = breath * .012; p.hy = sin(t * .43) * .22; p.hx = sin(t * .7) * .04; p.lax = sin(t * .9) * .03; p.rax = -sin(t * .9) * .03;
+  const step = (rate, reach, bend) => { const q = t * rate * PI * 2; p.ltx = -sin(q) * reach; p.rtx = sin(q) * reach; p.lsx = Math.max(0, cos(q)) * bend + .06; p.rsx = Math.max(0, -cos(q)) * bend + .06; p.lax = sin(q) * reach * .9; p.rax = -sin(q) * reach * .9; p.y = -Math.abs(sin(q)) * reach * .055; p.tw = sin(q) * .08; p.hy = 0; p.lf = -p.ltx * .3; p.rf = -p.rtx * .3; };
+  const seat = h => { p.y = h - HIP; p.ltx = p.rtx = -1.48; p.lsx = p.rsx = 1.42; p.lax = p.rax = -.42; p.lfx = p.rfx = -.75; p.ltz = p.rtz = .1; };
+  const sm = v => { p.sm = v; };
+  switch (a) {
+    case 'walk': step(1.05, .5, .85); break;
+    case 'sneak': step(.6, .35, .7); p.lean = .35; p.y -= .08; p.lfx = p.rfx = -1.4; p.lax -= .3; p.rax -= .3; break;
+    case 'run': step(1.6, .85, 1.5); p.lean = .16; p.lfx = p.rfx = -1.5; sm(.8); break;
+    case 'sit': seat(.55); break;
+    case 'floor': p.y = .13 - HIP; p.ltx = p.rtx = -1.45; p.ltz = p.rtz = .62; p.lsx = p.rsx = 2.1; p.lax = p.rax = -.35; p.lfx = p.rfx = -.7; break;
+    case 'kneel': p.y = -.36; p.z = -.05; p.ltx = -1.35; p.lsx = 1.5; p.rtx = .2; p.rsx = 1.55; p.rf = .7; p.lean = .16; break;
+    case 'squat': p.y = -.42; p.ltx = p.rtx = -1.75; p.lsx = p.rsx = 2.2; p.ltz = p.rtz = .25; p.lean = .3; break;
+    case 'lie': p.lie = 1; p.lax = p.rax = -.15; p.laz = p.raz = .22; p.lfx = p.rfx = -.3; p.eye = o.awake ? 1 : .06; p.hy = .25; p.sp = breath * .03; p.hx = .12; break;
+    case 'tub': seat(.36); p.ltx = p.rtx = -1.2; p.lsx = p.rsx = .5; p.lean = -.28; p.laz = p.raz = .5; p.lax = p.rax = -.3; sm(.8); p.eye = .5; break;
+    case 'swim': p.y = -.62; p.lean = .3; { const q = t * 2.6; p.lax = -1.6 + sin(q) * .7; p.rax = -1.6 - sin(q) * .7; p.laz = p.raz = .5; p.ltx = sin(q * 1.4) * .4; p.rtx = -p.ltx; } sm(.9); break;
+    case 'ride': p.y = 0; p.ltx = p.rtx = -1.15; p.ltz = p.rtz = .58; p.lsx = p.rsx = 1.2; p.lax = p.rax = -.75; p.lfx = p.rfx = -.8; p.lean = .1 + sin(t * 5) * .03; sm(1); break;
+    case 'dance': { const q = t * 5.2, m = Math.floor(t / 3.1) % 4; p.y = -Math.abs(sin(q)) * .05; p.sz = sin(q) * .14; p.tw = sin(q * .5) * .35; p.hz = -sin(q) * .16; p.ltx = -Math.max(0, sin(q)) * .55; p.lsx = Math.max(0, sin(q)) * 1; p.rtx = -Math.max(0, -sin(q)) * .55; p.rsx = Math.max(0, -sin(q)) * 1;
+      if (m === 0) { p.lax = -1.3 + sin(q) * .5; p.rax = -1.3 - sin(q) * .5; p.lfx = p.rfx = -1.3; } else if (m === 1) { p.laz = 2.3 + sin(q) * .3; p.raz = 2.3 - sin(q) * .3; } else if (m === 2) { p.turn = t * 5; p.laz = p.raz = 1.35; } else { p.laz = 1.2 + sin(q) * .9; p.raz = 1.2 + sin(q + PI) * .9; p.lfx = p.rfx = -1; }
+      sm(1); p.eye = .8; break; }
+    case 'jump': { const u = Math.abs(sin(t * 5)); p.y = u * .24 - .04; p.ltx = p.rtx = -.5 * (1 - u); p.lsx = p.rsx = 1 * (1 - u); p.laz = p.raz = 2.3 + u * .5; p.lfx = p.rfx = -.2; sm(1); p.mo = .7; break; }
+    case 'archer': p.turn = -1.2; p.ltz = p.rtz = .16; break;
+  }
+  const arms = (lx, rx, lf, rf, lz = .09, rz = .09) => { p.lax = lx; p.rax = rx; p.lfx = lf; p.rfx = rf; p.laz = lz; p.raz = rz; };
+  switch (b || (['idle', 'walk', 'sit', 'floor'].includes(a) ? '' : a)) {
+    case 'talk': p.rax = -.55 + sin(t * 2.3) * .3; p.rfx = -1.2 + sin(t * 3.1) * .4; p.raz = .25 + sin(t * 1.9) * .15; p.lfx = -.7 + sin(t * 2) * .2; p.mo = Math.max(0, sin(t * 9) * .5 + sin(t * 5.3) * .4); p.hx = sin(t * 2.6) * .08; p.hz = sin(t * 1.4) * .08; p.hy = 0; sm(.6); break;
+    case 'listen': p.hx = .06 + Math.max(0, sin(t * 2.2)) * .1; p.hz = .1; p.hy = 0; sm(.5); break;
+    case 'laugh': p.sp = .12 + sin(t * 14) * .035; p.hx = -.2 + sin(t * 14) * .04; p.mo = .8; sm(1); arms(-.5, -.6, -1.5, -1.5, .15, .15); p.eye = .3; p.hy = 0; break;
+    case 'tell': p.lax = -.9 + sin(t * 1.3) * .4; p.rax = -.9 + sin(t * 1.3 + 2) * .4; p.laz = .5 + sin(t * 1.1) * .4; p.raz = .5 + sin(t * 1.1 + 1) * .4; p.lfx = p.rfx = -.8; p.mo = Math.max(0, sin(t * 8) * .6); p.br = .5; p.hy = sin(t * .8) * .4; sm(.7); break;
+    case 'read': arms(-.62, -.62, -1.35, -1.35, -.06, -.06); p.hx = .32; p.hy = sin(t * 1.3) * .1; sm(.4); break;
+    case 'write': arms(-.6, -.75 + sin(t * 6) * .02, -1.0, -.95, .1, .02 + sin(t * 5) * .06); p.hx = .36; p.sp = .16; p.hy = 0; break;
+    case 'eat': p.lax = -.5; p.lfx = -1.15; { const u = Math.max(0, sin(t * 2.4)); p.rax = -.55 - u * .5; p.rfx = -1.2 - u * 1.05; p.raz = .06; p.mo = u > .8 ? .6 : Math.abs(sin(t * 9)) * .25; } p.hx = .1; p.hy = 0; sm(.6); break;
+    case 'drink': p.rax = -1.0 - Math.max(0, sin(t)) * .25; p.rfx = -1.7 - Math.max(0, sin(t)) * .3; p.hx = -Math.max(0, sin(t)) * .2; p.eye = .6; break;
+    case 'cook': arms(-.5, -.75 + sin(t * 4) * .14, -1.0, -.85, .12, .1 + cos(t * 4) * .14); p.hx = .26; p.sp = .07; p.hy = 0; break;
+    case 'paint': arms(-.2, -1.05 + sin(t * 2.1) * .25, -1.3, -.6 + sin(t * 3) * .1, .12, .1 + sin(t * 1.4) * .25); p.hy = sin(t * .8) * .15; p.hx = .02; sm(.5); break;
+    case 'strum': arms(-.5, -.45, -1.6, -1.45 + sin(t * 9) * .1, .35, .05 + sin(t * 9) * .1); p.lay = .3; p.hz = sin(t * 2) * .12; p.hx = .12; sm(.8); p.sz = sin(t * 2) * .05; break;
+    case 'harp': arms(-1.1 + sin(t * 3) * .12, -1.0 + sin(t * 3.4 + 1) * .15, -.7 + sin(t * 5) * .12, -.75 + sin(t * 4.4) * .12, .02, .02); p.hz = .14; p.eye = .5; sm(.7); break;
+    case 'drum': arms(-.7 - Math.max(0, sin(t * 11)) * .4, -.7 - Math.max(0, -sin(t * 11)) * .4, -1.1, -1.1, .15, .15); p.hx = .1 + sin(t * 11) * .08; sm(1); break;
+    case 'wave': p.raz = 2.55 + sin(t * 9) * .28; p.rfx = -.35; sm(1); p.hy = 0; break;
+    case 'call': arms(-1.3, -1.3, -2.1, -2.1, .3, .3); p.mo = .8; p.hx = -.12; break;
+    case 'cheer': p.laz = 2.6 + sin(t * 12) * .15; p.raz = 2.6 - sin(t * 12) * .15; p.lfx = p.rfx = -.3; p.mo = .7; sm(1); p.hx = -.15; break;
+    case 'clap': { const u = .12 + Math.abs(sin(t * 8)) * .22; arms(-1.0, -1.0, -.95, -.95, -.18 + u, -.18 + u); p.lay = -.5; p.ray = -.5; sm(1); break; }
+    case 'think': p.rax = -.75; p.rfx = -2.2; p.raz = -.05; p.lax = -.45; p.lfx = -1.5; p.laz = -.15; p.hx = .12; p.hz = .12; p.br = .4; sm(.1); break;
+    case 'point': p.rax = -1.45; p.rfx = -.05; p.raz = .1; p.br = -.3; break;
+    case 'sad': p.hx = .45; p.sp = .16; arms(.05, .05, -.1, -.1); p.br = .9; sm(-1); p.eye = .6; p.hy = 0; break;
+    case 'angry': arms(-.62, -.72, -1.75, -1.65, -.2, -.24); p.br = -1; sm(-.7); p.hx = .06; p.hy = sin(t * 3) * .1; break;
+    case 'argue': p.rax = -1.1 + sin(t * 7) * .18; p.rfx = -.7; p.lfx = -1.7; p.laz = .5; p.mo = Math.abs(sin(t * 8)) * .8; p.br = -1; sm(-.8); p.hx = .08; p.hy = 0; break;
+    case 'hug': arms(-1.35, -1.25, -.75, -.8, .28, .28); p.lay = -.7; p.ray = -.7; p.hz = .22; p.eye = .06; p.sp = .1; sm(1); p.hy = .2; break;
+    case 'pet': p.rax = -.95 + sin(t * 3.4) * .22; p.rfx = -.35; p.raz = .05; p.lax = -.5; p.lfx = -.9; p.hx = .3; p.sp = .22; p.hy = 0; sm(1); break;
+    case 'offer': arms(-.9, -1.05, -.75, -.4, .05, .02); p.hx = .22; p.hy = 0; sm(.8); break;
+    case 'cuddle': arms(-.95, -.95, -1.45, -1.45, .1, .1); p.lay = -.5; p.ray = -.5; p.hx = .35; p.hz = .15 + sin(t * 1.6) * .08; p.sz = sin(t * 1.6) * .06; sm(1); p.eye = .4; p.hy = 0; break;
+    case 'brush': p.rax = -1.0 + sin(t * 3) * .35; p.rfx = -.4; p.lax = -.9; p.lfx = -.5; p.hx = .25; p.sp = .15; p.hy = 0; sm(.8); break;
+    case 'throw': { const q = t * .55 % 1; p.rax = q < .3 ? 1.0 - q * 2 : q < .45 ? -2.4 : -.6; p.rfx = q < .3 ? -1.4 : -.2; p.tw = q < .3 ? -.4 : .3; p.lax = -.5; sm(1); p.hy = 0; break; }
+    case 'dig': { const u = sin(t * 3.4); arms(-1.1 - u * .55, -1.0 - u * .55, -.4, -.5, .0, .0); p.sp = .25 + u * -.18; p.hx = .2; p.lean = .1; p.hy = 0; break; }
+    case 'water': arms(-.75, -1.0 + sin(t * 1.6) * .1, -.8, -.45, .05, .05); p.tw = sin(t * 1.1) * .25; p.hx = .3; p.hy = 0; break;
+    case 'pick': arms(-1.0 + sin(t * 3) * .3, -1.0 - sin(t * 3) * .3, -.4, -.4, .08, .08); p.hx = .3; p.sp = .3; p.hy = 0; break;
+    case 'wash': arms(-1.0 + sin(t * 6) * .15, -1.0 - sin(t * 6) * .15, -.9, -.9, .0, .0); p.hx = .2; p.sp = .15; p.hy = 0; break;
+    case 'scrub': p.lax = -1.3; p.lfx = -.6; p.rax = -.7 + sin(t * 8) * .3; p.rfx = -1.5; p.hz = sin(t * 4) * .1; p.eye = .4; sm(.8); break;
+    case 'sweep': { const u = sin(t * 3.6); arms(-.75 + u * .1, -.6 + u * .1, -.9, -.75, .05 + u * .2, .05 - u * .2); p.tw = u * .3; p.hx = .28; p.sp = .1; p.hy = 0; break; }
+    case 'cast': arms(-1.9 + sin(t * 2.2) * .15, -1.9 - sin(t * 2.2) * .15, -.45, -.45, .35, .35); p.hx = -.2; p.br = .5; p.eye = .8; p.sp = -.08; break;
+    case 'scope': arms(-1.35, -1.4, -1.35, -1.35, .02, .02); p.hx = -.12; p.sp = .1; p.eye = .5; p.hy = 0; break;
+    case 'chess': { const u = clamp(sin(t * .8) * 3); p.rax = -.6 - u * .55; p.rfx = -1.4 + u * .7; p.lax = -.6; p.lfx = -2.1; p.laz = -.1; p.hx = .24; p.hy = 0; p.br = -.2; break; }
+    case 'spar': { const u = sin(t * 6.5); arms(-1.1 + u * .7, -.9 - u * .6, -.9, -.7 + u * .3, .1, .15); p.ltx = -.4; p.lsx = .5; p.rtx = .35; p.rsx = .3; p.tw = u * .35; p.y = -.06; p.br = -.5; sm(.6); p.hy = 0; break; }
+    case 'bow': arms(-1.5, -1.45, -.05, -2.0 + (t * .5 % 1 > .8 ? .8 : 0), .75, .55); p.hy = 1.1; p.br = -.3; break;
+    case 'roast': p.rax = -.95; p.rfx = -.35 + sin(t * 1.2) * .08; p.lax = -.4; p.lfx = -.9; p.hx = .15; sm(.8); break;
+    case 'yawn': p.mo = clamp(sin(t * 1.1) * 1.4) * .9; p.eye = 1 - p.mo; p.laz = 1.2 + p.mo * 1.1; p.lfx = -1.4; p.rax = -1.2 * p.mo; p.rfx = -2 * p.mo - .2; p.hx = -.2 * p.mo; break;
+    case 'whistle': p.rax = -1.0; p.rfx = -2.35; p.raz = -.15; p.mo = .3; sm(-.2); p.hx = -.05; break;
+    case 'carry': arms(-.85, -.85, -1.0, -1.0, .06, .06); break;
+    case 'meditate': arms(-.35, -.35, -.75, -.75, .5, .5); p.eye = .05; p.hy = 0; sm(.6); break;
+    case 'shiver': arms(-.7, -.7, -1.9, -1.9, -.18, -.18); p.sz = sin(t * 30) * .015; p.hx = .2; p.hy = sin(t * 30) * .03; break;
+    case 'reins': p.lfx = p.rfx = -.85 + sin(t * 5) * .06; break;
+  }
+  return p;
+}
+
+export class Person {
+  constructor(look) { Object.assign(this, buildPerson(look)); this.look = look; this.p = { ...REST }; this.blinkAt = 1; this.scale = 1; }
+  update(dt, t, name, o = {}) {
+    const want = personPose(name, t, o), p = this.p, B = this.bone, f = 1 - Math.exp(-dt * (o.snap ? 60 : 10)), fast = 1 - Math.exp(-dt * 24), go = /^(walk|run|dance|jump)/.test(name);
+    for (const n of NUMS) { if (n === 'turn') { let d = want.turn - p.turn; d -= Math.round(d / (PI * 2)) * PI * 2; p.turn += d * f; } else p[n] += (want[n] - p[n]) * (go ? fast : f); }
+    this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 1.8 + Math.random() * 3.5;
+    const eye = this.blinkAt < .12 ? .06 : p.eye, L = p.lie;
+    B.hips.position.set(0, mixN(HIP + p.y, .1, L), mixN(p.z, -HIP, L)); // lying: head toward -z ... turned below
+    B.hips.rotation.set(p.lean - L * PI / 2, p.turn, p.tilt, 'YXZ');
+    B.spine.rotation.set(p.sp * .5, p.tw * .5, p.sz * .5); B.chest.rotation.set(p.sp * .5, p.tw * .5, p.sz * .5);
+    B.neck.rotation.set(p.hx * .35 - p.lean * .5, p.hy * .4, p.hz * .4); B.head.rotation.set(p.hx * .65 - p.lean * .3, p.hy * .6, p.hz * .6);
+    B.armL.rotation.set(p.lax, p.lay, p.laz, 'XZY'); B.armR.rotation.set(p.rax, -p.ray, -p.raz, 'XZY');
+    B.foreL.rotation.set(p.lfx, 0, 0); B.foreR.rotation.set(p.rfx, 0, 0);
+    B.legL.rotation.set(p.ltx - p.lean * (1 - L), 0, p.ltz); B.legR.rotation.set(p.rtx - p.lean * (1 - L), 0, -p.rtz);
+    B.shinL.rotation.x = p.lsx; B.shinR.rotation.x = p.rsx; B.footL.rotation.x = p.lf - (p.ltx + p.lsx) * .35 * (1 - L); B.footR.rotation.x = p.rf - (p.rtx + p.rsx) * .35 * (1 - L);
+    B.eyeL.scale.y = B.eyeR.scale.y = Math.max(.08, eye);
+    B.browL.rotation.z = -p.br * .3; B.browR.rotation.z = p.br * .3; B.browL.position.y = B.browL.userData.at.y + Math.abs(p.br) * .006 * Math.sign(p.br + .2); B.browR.position.y = B.browL.position.y;
+    B.mouth.scale.set(1 + p.sm * .25 - p.mo * .35, (p.sm < 0 ? -1 : 1) * (1 + Math.abs(p.sm) * .4) + p.mo * 2.6, 1);
+    B.pony1.rotation.x = sin(t * 2) * .06 - p.lean * .5 + (go ? sin(t * 12) * .12 : 0); B.pony2.rotation.x = sin(t * 2 - 1) * .08 + (go ? sin(t * 12 - 1) * .15 : 0);
+    B.tail1.rotation.set(L ? .9 : 0, sin(t * 1.4) * .25, 0); B.tail2.rotation.y = sin(t * 1.4 - .8) * .3; B.tail3.rotation.y = sin(t * 1.4 - 1.6) * .35;
+  }
+  spot(name, out = new T.Vector3()) {
+    if (name === 'head') return out.set(0, .36, 0).applyMatrix4(this.bone.head.matrixWorld);
+    if (name === 'mouth') return out.set(0, .02, .14).applyMatrix4(this.bone.head.matrixWorld);
+    return out.set(0, 0, 0).applyMatrix4(this.bone.handR.matrixWorld);
+  }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.skeleton.dispose(); }
+}
