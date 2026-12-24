@@ -32,7 +32,7 @@ const tile = (v, min, max) => Math.max(min, Math.min(max - 1, Math.floor(v))), p
 const near = p => { const [w, d] = size(hold.id, hold.r); return p[0] > hold.x - .8 && p[0] < hold.x + w + .8 && p[1] > hold.z - .8 && p[1] < hold.z + d + .8; };
 const size = (id, r) => hold?.kit ? [hold.kit.w, hold.kit.d] : r % 2 ? [BY[id].d, BY[id].w] : [BY[id].w, BY[id].d];
 function done() { Sound.play('build'); G.S.rebuild(); G.W.sync(); draw(); }
-function takeKit(k) { if (!G.S.endless && G.S.coins < kitPrice(k)) return poor(); drop(); chosen = null; const v = G.W.want; hold = { kit: k, r: 0, x: Math.floor(v.x), z: Math.floor(v.z), price: kitPrice(k) }; nearest(v); v.x = hold.x + k.w / 2; v.z = hold.z + k.d / 2; v.dist = Math.max(v.dist, 15); ghost(); draw(); }
+function takeKit(k) { if (!G.S.endless && G.S.coins < kitPrice(k)) return poor(); window.Reader?.say(`${k.name}. ${k.about}`); drop(); chosen = null; const v = G.W.want; hold = { kit: k, r: 0, x: Math.floor(v.x), z: Math.floor(v.z), price: kitPrice(k) }; nearest(v); v.x = hold.x + k.w / 2; v.z = hold.z + k.d / 2; v.dist = Math.max(v.dist, 15); ghost(); draw(); }
 function drop() { if (hold?.from) G.W.hide(hold.from, false); hold = null; G.W.unghost(); G.W.plate.visible = false; }
 function choose(it) { drop(); chosen = it; const [w, d] = G.S.size(it); G.W.area(it.x, it.z, w, d); draw(); }
 function take(id, o = {}) { drop(); chosen = null; const v = G.W.want; hold = { id, r: o.r ?? 0, x: Math.floor(v.x), z: Math.floor(v.z), price: o.price ?? BY[id].price, ...o }; if (o.from) { hold.x = o.from.x; hold.z = o.from.z; G.W.hide(o.from, true); } else { nearest(v); const [w, d] = size(id, hold.r); v.x = hold.x + w / 2; v.z = hold.z + d / 2; } ghost(); draw(); }
@@ -69,7 +69,7 @@ function door(p) {
 function razed() { const S = G.S, q = S.rooms[room]; if (S.rooms.length < 2) return toast('The last room has to stay.', 'house'); S.rooms.splice(room, 1); S.earn(Math.round(q.w * q.d * TILE * .5)); room = -1; G.W.plate.visible = false; settle(); done(); }
 
 const kitPic = k => { const id = 'kit-' + k.id; if (!pics.has(id)) pics.set(id, G.W.picture({ kit: k }, 240, '#b9c49a')); return pics.get(id); };
-function buyLand(l) { const S = G.S; if (!S.buyLand(l.id)) return poor(); settle(); done(); Sound.play('good'); G.W.look(l.id === 'w' ? -4 : l.id === 'e' ? 31 : 12, l.id === 'n' ? -4 : 10, 20); toast(`${l.name} is yours now.`, l.icon); }
+function buyLand(l) { const S = G.S; if (!S.buyLand(l.id)) return poor(); settle(); done(); Sound.play('good'); G.W.look(l.id === 'w' ? -4 : l.id === 'e' ? 31 : 12, l.id === 'n' ? -4 : 10, 20); toast(`${l.name} is yours now.`, l.icon); window.Reader?.say(`${l.name}. ${l.about}`); }
 
 // ---------- The tray ----------
 const TOOLS = [['buy', 'Things', 'chair'], ['kit', 'Ready rooms', 'home'], ['room', 'New room', 'expand'], ['land', 'More land', 'land'], ['door', 'Doors', 'door'], ['floor', 'Floors', 'floor'], ['wall', 'Walls', 'paint'], ['gone', 'Remove room', 'hammer']];

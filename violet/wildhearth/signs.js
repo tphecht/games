@@ -3,6 +3,8 @@ const S = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="
 const line = d => `<path d="${d}" ${S}/>`, full = d => `<path d="${d}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`;
 const LOO = '<path d="M4.6 2.6h4.6c.6 0 1 .4 1 1v6.2H20a1 1 0 0 1 1 1.1c-.3 3.4-2.2 5.8-5 6.9l.6 3.6H8l.5-4.1C5.7 16.200 3.600 13.500 3.600 10V3.600c0-.6.4-1 1-1z"/>';
 export const SIGNS = {
+  time: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8.5V13l3 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  reins: '<path d="M3 13c5 0 7-3 9-8 2 5 4 8 9 8-4 1-6 3-9 8-3-5-5-7-9-8z" fill="currentColor"/>',
   play: full('M7 4.5v15l12-7.5z'), pause: full('M6.5 5h3.2v14H6.5zM14.3 5h3.2v14h-3.2z'), fast: full('M4 6v12l8-6zM12.5 6v12l8-6z'), faster: full('M1.8 7v10l6.2-5zM8.8 7v10l6.2-5zM15.8 7v10l6.2-5z'),
   sound: full('M3 9.2h3.6L11.6 5v14l-5-4.2H3z') + line('M15 9c1.5 1.8 1.5 4.2 0 6M17.9 6.4c3 3.3 3 7.9 0 11.2'), mute: full('M3 9.2h3.6L11.6 5v14l-5-4.2H3z') + line('M15.6 9.3l5.6 5.6M21.2 9.3l-5.6 5.6'),
   follow: '<rect x="1.8" y="6.6" width="13.4" height="10.8" rx="2.6"/><path d="M16.4 11.1l4.3-3c.7-.5 1.6 0 1.6.8v6.2c0 .8-.9 1.3-1.6.8l-4.3-3z"/>',

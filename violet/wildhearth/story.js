@@ -153,7 +153,7 @@ P.happen = function (late) {
 P.letter = function (b) { const i = Math.floor(this.rnd() * LETTERS.length), coin = this.chance(.4) ? 15 + Math.floor(this.rnd() * 20) : 0; if (coin) this.earn(coin); else if (this.chance(.25)) { this.seen.moonberry = 1; this.add('moonberry', 1); } this.hooks.popup({ kind: 'letter', title: 'Night Post', icon: 'feather', text: LETTERS[i], picks: [{ n: 0, t: 'Keep the letter' }], who: [b] }, () => null); };
 
 // ---------- Goals and wishes ----------
-P.goalNow = function (g) { const c = g.count; if (c[0] !== '=') return this.tally[c] || 0; const kinds = Object.keys(this.met); return { '=pets': this.pets.length, '=dragons': kinds.filter(k => BEASTS[k].dragon).length, '=kinds': kinds.length, '=night': this.met.night ? 1 : 0 }[c]; };
+P.goalNow = function (g) { const c = g.count; if (c[0] !== '=') return this.tally[c] || 0; const kinds = Object.keys(this.met); return { '=rooms': (this.tally.rooms || 0) + (this.tally.kits || 0), '=pets': this.pets.length, '=dragons': kinds.filter(k => BEASTS[k].dragon).length, '=kinds': kinds.length, '=night': this.met.night ? 1 : 0 }[c]; };
 P.checkGoals = function () { for (const g of GOALS) if (!this.goals[g.id] && this.goalNow(g) >= g.n) { this.goals[g.id] = 1; this.coins += g.coins; this.hooks.change('coins'); this.hooks.change('goals', g); } };
 P.onCount = function (w) { if (!this.checking && !w.startsWith('act:') && w !== 'earned') { this.checking = true; this.checkGoals(); this.checking = false; } };
 P.nextGoal = function () { return GOALS.find(g => !this.goals[g.id]); };

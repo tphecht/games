@@ -82,7 +82,7 @@ export const THINGS = [
   T('globe', 'Star globe', 'decor', 110, 1, 1, { slots: [any], acts: ['admire'], nice: 4 }),
   T('chest', 'Treasure chest', 'decor', 75, 1, 1, { nice: 3 }),
   T('painting', 'Finished painting', 'decor', 0, 1, 1, { hidden: 1, nice: 4 }),
-  T('arch', 'Moongate', 'decor', 0, 2, 1, { fixed: 1, slots: [{ k: 'front', p: [1, 1.38], f: PI }], acts: ['explore'], light: ['#9fb8ff', 1.2, 3], nice: 0 }),
+  T('arch', 'Moongate', 'decor', 0, 2, 1, { fixed: 1, slots: [{ k: 'front', p: [1, 1.38], f: PI }], acts: ['explore', 'borrow'], light: ['#9fb8ff', 1.2, 3], nice: 0 }),
   T('board', 'Haven board', 'decor', 0, 1, 1, { fixed: 1, slots: front(1, 1), acts: ['haven'], nice: 0 }),
   T('dresser', 'Wardrobe', 'sit', 90, 1, 1, { slots: front(1, 1), acts: ['dressup'], nice: 2 }),
   T('hedge', 'Hedge', 'garden', 12, 1, 1, { out: 1, green: 1 }),

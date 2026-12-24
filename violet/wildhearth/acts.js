@@ -246,6 +246,11 @@ add('explore', 'Go through the Moongate', 'gate', 'thing', {
   *run(S, a, it) { return yield* S.use(a, it, function* () { yield* S.act(a, { pose: 'idle+cast', mins: 4, fx: 'magic', every: 1 }); S.sound('magic', a); S.fx('portal', it); S.hooks.panel('gate', a); }); },
 });
 
+add('borrow', 'Fly on the gate griffin', 'wing', 'thing', {
+  home: 1, auto: -9, can: (S, a) => S.weather === 'storm' ? 'Not in a storm.' : a.needs.rest < 10 ? 'Too tired.' : true,
+  *run(S, a, it) { return yield* S.use(a, it, function* () { yield* S.act(a, { pose: 'idle+call', mins: 3, noise: 'whistle' }); S.fx('feather', it); S.hooks.panel('soar', { a, b: { kind: 'griffin', coat: 1, g: 1 } }); }); },
+});
+
 // ---------- With creatures ----------
 // The housemate walks up, the creature waits, and both do their part.
 function beast(id, name, icon, o) {
@@ -333,6 +338,10 @@ beast('ride', 'Ride', 'saddle', {
     let n = 0; try { while (!b.rode && n++ < 2500) { back(); a.pose = 'ride+reins'; S.give(a, 'fun', S.dt * 1.2); S.give(b, 'fun', S.dt * .8); S.give(b, 'rest', -S.dt * .15); yield; } } finally { a.riding = null; [a.x, a.z] = S.nearTo(b, b, .9); }
     S.like(a, b, 8); S.learn(a, 'brave', 10); S.feel(a, 'creature'); S.count('rides');
   },
+});
+beast('soar', 'Take the reins and fly', 'reins', {
+  auto: -9, if: (S, a, b) => S.weather === 'storm' ? 'Not in a storm.' : rideCheck(S, a, b, 1),
+  *whole(S, a, b) { b.pose = 'show'; S.sound('wings', b); S.fx('sparkle', b); yield* S.wait(a, 2); S.hooks.panel('soar', { a, b }); },
 });
 beast('fly', 'Fly together', 'wing', {
   need: { fun: 60 }, auto: (S, a, b) => rideCheck(S, a, b, 1) === true && S.weather !== 'storm' ? .15 : -9, like: ['bold', 'sleepy'], if: (S, a, b) => S.weather === 'storm' ? 'Not in a storm.' : rideCheck(S, a, b, 1),
@@ -529,7 +538,7 @@ const pself = (id, name, icon, o) => add(id, name, icon, 'petself', { *run(S, a,
 pself('roam', 'Roam', 'walk', { auto: .14, need: { fun: 3 }, move: 1, pose: 'sniff', mins: 6 });
 pself('sitdown', 'Sit', 'sit', { auto: .08, pose: 'sit', mins: 12 });
 pself('stalk', 'Stalk and pounce', 'claw', { auto: (S, a) => ['cat', 'fox', 'wingcat', 'moonfox', 'griffin'].includes(a.kind) || BEASTS[a.kind].dragon || a.g < .4 ? .1 : -9, need: { fun: 26 }, *run(S, a) { const [x, z] = spot(S, a); S.look(a, x, z); yield* S.go(a, x, z, { slow: .4, pose: 'crawl', until: () => Math.hypot(a.x - x, a.z - z) < 1.5 }); a.pose = 'crouch'; yield* S.wait(a, 3); const x0 = a.x, z0 = a.z, L = Math.hypot(x - x0, z - z0); if (L > .2 && S.clear([x0, z0], [x, z])) { let t = 0; a.dir = Math.atan2(x - x0, z - z0); while (t < 1) { yield; t = Math.min(1, t + S.dt / 1); a.x = x0 + (x - x0) * t; a.z = z0 + (z - z0) * t; a.y = Math.sin(t * PI) * .55; a.pose = 'leap'; } a.y = 0; } S.sound('thud', a); S.fx(S.chance(.5) ? 'leaf' : 'butterfly', a); a.pose = 'dig'; yield* S.wait(a, 3); S.give(a, 'fun', 26); a.pose = 'show'; yield* S.wait(a, 2); } });
-pself('howl', 'Sing to the moon', 'moon', { auto: (S, a) => S.night && !a.asleep ? .16 + (['dog', 'moonfox', 'fox', 'night'].includes(a.kind) ? .3 : 0) : -9, need: { fun: 22, love: 8 }, can: S => S.night || 'The moon is not up yet.', *run(S, a) { a.pose = 'howl'; S.sound(BEASTS[a.kind].sound, a); for (const b of S.pets) if (b !== a && S.free(b, a) && Math.hypot(b.x - a.x, b.z - a.z) < 8 && !b.task && S.chance(.6)) S.start(b, 'chorus', a); yield* S.act(a, { pose: 'howl', mins: 14, fx: 'notes', every: 3, noise: BEASTS[a.kind].sound, need: { fun: 22, love: 8 } }); } });
+pself('howl', 'Sing to the moon', 'moon', { auto: (S, a) => S.night && !a.asleep && S.t > (a.sang || 0) ? .1 + (['dog', 'moonfox', 'fox', 'night'].includes(a.kind) ? .2 : 0) : -9, need: { fun: 22, love: 8 }, can: S => S.night || 'The moon is not up yet.', *run(S, a) { a.sang = S.t + 400; a.pose = 'howl'; S.sound(BEASTS[a.kind].sound, a); for (const b of S.pets) if (b !== a && S.free(b, a) && Math.hypot(b.x - a.x, b.z - a.z) < 8 && !b.task && S.chance(.6)) S.start(b, 'chorus', a); yield* S.act(a, { pose: 'howl', mins: 14, fx: 'notes', every: 3, noise: BEASTS[a.kind].sound, need: { fun: 22, love: 8 } }); } });
 add('chorus', '', 'note', 'none', { *run(S, b, a) { S.look(b, a.x, a.z); yield* S.wait(b, S.range(1, 4)); S.sound(BEASTS[b.kind].sound, b); yield* S.act(b, { pose: 'howl', mins: 9, fx: 'notes', every: 4, need: { fun: 14, love: 8 } }); S.like(a, b, 3); } });
 pself('snowroll', 'Roll in the snow', 'snow', { out: 1, move: 1, auto: (S, a) => S.weather === 'snow' ? (['dog', 'fox', 'frost', 'moonfox', 'pony'].includes(a.kind) ? .4 : .1) : -9, can: S => S.weather === 'snow' || 'There is no snow.', need: { fun: 34, clean: 6 }, pose: 'belly', mins: 9, fx: 'sparkle', every: 2, done: (S, a) => { a.pose = 'shake'; } });
 pself('liedown', 'Lie down', 'sleep', { auto: (S, a) => mannerOf(a) === 'lazy' ? .25 : .05, need: { rest: 4 }, pose: 'lie', mins: 20 });
@@ -537,7 +546,7 @@ pself('groomself', 'Clean itself', 'brush', { auto: .05, need: { clean: 14, fun:
 pself('stretchit', 'Stretch', 'wing', { auto: .03, pose: 'stretch', mins: 5 });
 pself('zoom', 'Race around', 'run', { auto: (S, a) => ['wild', 'brave', 'cheeky'].includes(mannerOf(a)) || a.g < .5 ? .12 : -.05, need: { fun: 24, rest: -5 }, pose: 'play', mins: 2, *run(S, a) { for (let i = 0; i < 3; i++) yield* S.go(a, ...spot(S, a), { run: 1 }); S.give(a, 'fun', 24); S.give(a, 'rest', -4); a.pose = 'play'; yield* S.wait(a, 3); } });
 pself('digup', 'Dig a hole', 'claw', { auto: (S, a) => ['dog', 'fox', 'rabbit', 'jackalope'].includes(a.kind) || mannerOf(a) === 'wild' ? .06 : -9, need: { fun: 28, clean: -12 }, move: 1, out: 1, pose: 'dig', mins: 9, noise: 'scratch', fx: 'dirt', every: 1.5, done: (S, a) => { if (S.roomAt(a.x, a.z) >= 0) return; a.muddy = true; if (S.chance(.18)) { const f = S.pick(['gem', 'carrot', 'herb']); S.add(f, 1, a); S.toast(`${a.name} dug up something: ${FOODS[f].name.toLowerCase()}!`, FOODS[f].icon, a); } else if (S.chance(.4)) S.mess('dug', a.x, a.z); } });
-pself('callout', 'Make a noise', 'note', { auto: (S, a) => Math.min(...Object.values(a.needs)) < 25 ? .4 : .02, pose: 'call', mins: 4, before: (S, a) => { S.sound(BEASTS[a.kind].sound, a); const n = a.needs, low = Object.keys(n).reduce((x, y) => n[y] < n[x] ? y : x); if (n[low] < 40) S.bubble(a, { food: 'bowl', rest: 'sleep', fun: 'ball', love: 'heart', clean: 'bath' }[low]); } });
+pself('callout', 'Make a noise', 'note', { auto: (S, a) => S.t < (a.said || 0) ? -9 : Math.min(...Object.values(a.needs)) < 25 ? .4 : .02, pose: 'call', mins: 4, before: (S, a) => { a.said = S.t + 50; S.sound(BEASTS[a.kind].sound, a); const n = a.needs, low = Object.keys(n).reduce((x, y) => n[y] < n[x] ? y : x); if (n[low] < 40) S.bubble(a, { food: 'bowl', rest: 'sleep', fun: 'ball', love: 'heart', clean: 'bath' }[low]); } });
 pself('chasetail', 'Chase its tail', 'turn', { auto: (S, a) => ['dog', 'cat', 'fox'].includes(a.kind) || a.g < .4 ? .06 : -9, need: { fun: 16 }, pose: 'spin', mins: 5 });
 pself('napfloor', 'Nap right here', 'sleep', { need: { rest: 50 }, auto: (S, a) => a.needs.rest < 30 ? .1 : a.needs.rest < 60 && mannerOf(a) === 'lazy' ? 0 : -9, *run(S, a) { yield* petSleep(S, a, 0); } });
 pself('soar', 'Fly around the house', 'wing', { need: { fun: 40, rest: -8 }, auto: (S, a) => BEASTS[a.kind].fly && a.g >= .5 && S.weather !== 'storm' ? .12 : -9, can: (S, a) => !BEASTS[a.kind].fly ? 'It has no wings.' : a.g >= .5 || 'Its wings are still too small.', *run(S, a) { if (S.roomAt(a.x, a.z) >= 0) { const p = outside(S, a); if (!p || !(yield* S.go(a, ...p))) return false; } a.landed = false; S.sound('wings', a); const g = flight(S, a, S.range(35, 50), () => false); while (!g.next().done) { S.give(a, 'fun', S.dt); yield; } S.count('soared'); } });

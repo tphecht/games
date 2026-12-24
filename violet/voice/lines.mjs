@@ -141,6 +141,9 @@ function wildhearth() {
   out.push(...T.GOALS.flatMap(g => [g.name, g.about]), ...Object.values(T.TIPS), T.TIPS.people.replace('Who will live here? ', ''));
   for (const k of Object.values(BEASTS)) out.push(k.name, `${k.name} egg`, k.about);
   for (const g of [...Object.values(GIFTS).map(g => [g[0], g[1]]), ...MANNERS.map(m => [m.name, m.about])]) out.push(`${g[0]}. ${g[1]}`);
+  // Flying by hand, the camera, and ready rooms
+  const F = get('flights'); out.push(...F.SIGHTS.map(q => q.text), ...F.COURSES.flatMap(c => [c.name, c.about]), ...Object.values(F.FLIGHT_TEXTS), ...get('rooms').KITS.map(k => `${k.name}. ${k.about}`), ...get('sim').LANDS.map(l => `${l.name}. ${l.about}`));
+  for (const f of ['aloft', 'photos']) { const code = fs.readFileSync(path.join(violet, `wildhearth/${f}.js`), 'utf8'); for (const m of code.matchAll(/(?:\{ say: true \}, |\bsay\((?:[^']*')?|\? ')'?([A-Z](?:[^'\\]|\\.)+)'/g)) if (!/[()=]/.test(m[1])) out.push(m[1].replace(/\\/g, '')); out.push(...[...code.matchAll(/ : '([A-Z][^']+\.)'/g)].map(m => m[1])); }
   // The menus of things to do
   out.push(...Object.values(ACTS).map(a => a.name), ...THINGS.map(t => t.name), ...RECIPES.map(r => r.name), ...POTIONS.map(p => p.name), ...Object.values(FOODS).map(f => f.name), 'Back', 'Move or sell it', 'Night Post', 'Keep the letter', 'Go closer', 'Go on', 'On to the end of the path', 'You have come to the end of the path. Something is waiting here.', ...TRICKS.map(t => t.name), ...WEARS.map(w => w.name));
   // Whatever else is marked to be read in the code of the cards
