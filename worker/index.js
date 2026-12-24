@@ -1,7 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Drawings, drawings, MAX_DRAWING_BYTES } from './drawings.js';
+import { Adult, adult } from './adult.js';
 
-export { Drawings };
+export { Drawings, Adult };
 
 // Saved games. Each section + secret word gets its own small store, holding
 // { savedAt, data } for each game. A secret word is easy to guess, so nothing
@@ -35,7 +36,8 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     const isDrawings = pathname === '/api/drawings'; // described in drawings.js
-    if (pathname !== '/api/progress' && !isDrawings) return reply({ error: 'not found' }, 404);
+    const isAdult = pathname === '/api/adult'; // described in adult.js
+    if (pathname !== '/api/progress' && !isDrawings && !isAdult) return reply({ error: 'not found' }, 404);
     if (request.method !== 'POST') return reply({ error: 'use POST' }, 405);
     const maxBytes = isDrawings ? MAX_DRAWING_BYTES : MAX_BYTES;
     if (Number(request.headers.get('Content-Length')) > maxBytes) return reply({ error: 'too big' }, 413);
@@ -44,6 +46,8 @@ export default {
     if (text.length > maxBytes) return reply({ error: 'too big' }, 413);
     let body;
     try { body = JSON.parse(text); } catch { return reply({ error: 'bad JSON' }, 400); }
+
+    if (isAdult) return adult(body, request, env, reply);
 
     const { section, word, gameId, savedAt, data } = body ?? {};
     if (!SECTIONS.includes(section) || typeof word !== 'string' || !/^[a-z0-9]{3,20}$/.test(word)) {

@@ -1,6 +1,7 @@
 {
   // Cloudflare hosts this repository: the static pages, plus /api/progress for saved games
-  // and /api/drawings for Freya's drawings.
+  // /api/drawings for Freya's drawings
+  // and /api/adult for the lock on /adult.
   "name": "games",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
@@ -9,11 +10,13 @@
   "durable_objects": {
     "bindings": [
       { "name": "PROGRESS", "class_name": "Progress" },
-      { "name": "DRAWINGS", "class_name": "Drawings" }
+      { "name": "DRAWINGS", "class_name": "Drawings" },
+      { "name": "ADULT", "class_name": "Adult" }
     ]
   },
   "exports": {
     "Progress": { "type": "durable-object", "storage": "sqlite" },
-    "Drawings": { "type": "durable-object", "storage": "sqlite" }
+    "Drawings": { "type": "durable-object", "storage": "sqlite" },
+    "Adult": { "type": "durable-object", "storage": "sqlite" }
   }
 }
