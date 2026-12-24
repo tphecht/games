@@ -52,7 +52,7 @@ export function buildPerson(look) {
     s.on(F, () => {
       s.loft([{ p: [x * .177, .97, 0], rx: .034, ry: .037 }, { p: [x * .178, .92, .002], rx: .034, ry: .037 }, { p: [x * .18, .845, .002], rx: .024, ry: .027 }, { p: [x * .18, .8, .002], rx: .021, ry: .026 }], { n: 10, k: 2, up, c: sk });
       if (robe || dress) { const w = robe ? 1.7 : 1.15; s.loft([{ p: [x * .177, .965, 0], rx: .04, ry: .042 }, { p: [x * .179, .9, .001], rx: .035 * w, ry: .041 * w }, { p: [x * .181, .84, -.004], rx: .036 * w, ry: .05 * w }, { p: [x * .181, .825, -.005], rx: .037 * w, ry: .053 * w, c: c2 }, { p: [x * .181, .82, -.005], rx: .031 * w, ry: .046 * w, c: dark(c2, .3) }, { p: [x * .18, .86, -.002], rx: .028, ry: .032, c: dark(c1, .65) }], { n: 14, k: 2, up, c: sleeve, open: 1 }); }
-      else if (outfit === 'tunic' || outfit === 'armor') { s.loft([{ p: [x * .177, .955, .001], rx: .034, ry: .038, c: '#3e2a1c' }, { p: [x * .177, .95, .001], rx: .043, ry: .046 }, { p: [x * .1785, .9, .002], rx: .038, ry: .042 }, { p: [x * .18, .84, .002], rx: .031, ry: .034 }, { p: [x * .18, .836, .002], rx: .024, ry: .028, c: '#3e2a1c' }], { n: 12, k: 1, c: '#7a5636', up }); for (const y of [.925, .87]) s.loft([{ p: [x * .178, y + .007, .002], rx: .0425 - (.95 - y) * .1, ry: .046 - (.95 - y) * .1 }, { p: [x * .178, y - .007, .002], rx: .0425 - (.96 - y) * .1, ry: .046 - (.96 - y) * .1 }], { n: 12, k: 1, c: '#46301f', up, open: 1 }); }
+      else if (outfit === 'tunic' || outfit === 'armor') { s.loft([{ p: [x * .177, .955, .001], rx: .034, ry: .038, c: '#3e2a1c' }, { p: [x * .177, .95, .001], rx: .043, ry: .046 }, { p: [x * .1785, .9, .002], rx: .038, ry: .042 }, { p: [x * .18, .84, .002], rx: .031, ry: .034 }, { p: [x * .18, .836, .002], rx: .024, ry: .028, c: '#3e2a1c' }], { n: 12, k: 1, c: '#7a5636', up }); for (const y of [.925, .87]) s.loft([{ p: [x * .178, y + .007, .002], rx: .0445 - (.95 - y) * .1, ry: .048 - (.95 - y) * .1 }, { p: [x * .178, y - .007, .002], rx: .0445 - (.96 - y) * .1, ry: .048 - (.96 - y) * .1 }], { n: 12, k: 1, c: '#46301f', up, open: 1 }); }
       else s.loft([{ p: [x * .18, .852, .002], rx: .035, ry: .038 }, { p: [x * .18, .822, .002], rx: .036, ry: .039 }, { p: [x * .18, .818, .002], rx: .026, ry: .029, c: fold }], { n: 12, k: 1, c: light(sleeve, .12), up });
     });
     s.on('hand' + n, () => {
@@ -64,24 +64,26 @@ export function buildPerson(look) {
   // Skirts swing with the legs and bend at the knee: each corner follows the leg on its own side. Folds grow toward the hem.
   const skirt = (rings, c, paint, folds = .05) => {
     const from = s.pos.length / 3, y0 = rings[0].p[1], y1 = rings[rings.length - 1].p[1], long = y1 < .4;
-    s.loft(rings.map(r => ({ ...r, b: 'hips' })), { n: 40, k: 3, c, up, open: 1, paint: (sd, al, k, sn) => { const a = Math.atan2(sn, 1 - 2 * sd), q = cos(a * 9 + 1.2) * .5 + cos(a * 5) * .5, k2 = paint ? paint(sd, al, k) : k; return mix(k2, dark(k2, .4), clamp(-q * .55 * al)); } });
+    s.loft(rings.map(r => ({ ...r, b: 'hips' })), { n: 56, k: 3, c, up, open: 1, paint: (sd, al, k, sn) => { const a = Math.atan2(sn, 1 - 2 * sd), q = cos(a * 9 + 1.2) * .5 + cos(a * 5) * .5, k2 = paint ? paint(sd, al, k, a) : k; return mix(k2, dark(k2, .4), clamp(-q * .55 * al)); } });
     for (let i = from; i < s.pos.length / 3; i++) { const x = s.pos[i * 3], y = s.pos[i * 3 + 1], z = s.pos[i * 3 + 2], t = clamp((y0 - y) / (y0 - y1)), a = Math.atan2(x, z), l = clamp(.5 + x * 6), f = 1 + (cos(a * 9 + 1.2) * .5 + cos(a * 5) * .5) * folds * t; s.pos[i * 3] *= f; s.pos[i * 3 + 2] *= f;
       if (long && y < .5) { const k = smooth(clamp((.5 - y) / .12)); s.si.splice(i * 4, 4, index.legL, index.legR, index.shinL, index.shinR); s.sw.splice(i * 4, 4, l * (1 - k), (1 - l) * (1 - k), l * k, (1 - l) * k); }
       else { const w = long ? smooth(clamp((y0 - y) / (y0 - .5))) : smooth(clamp(t * 1.3)) * .88; s.si.splice(i * 4, 4, index.hips, index.legL, index.legR, 0); s.sw.splice(i * 4, 4, 1 - w, w * l, w * (1 - l), 0); } }
   };
-  if (dress || robe) skirt([{ p: [0, HIP + .11, 0], rx: .13, ry: .102 }, { p: [0, HIP + .02, 0], rx: .166, ry: .134 }, { p: [0, HIP - .06, 0], rx: .19, ry: .162 }, { p: [0, .5, 0], rx: robe ? .195 : .235, ry: robe ? .185 : .22 }, { p: [0, robe ? .06 : .24, 0], rx: robe ? .235 : .31, ry: robe ? .235 : .3, c: dark(c1, .12) }, { p: [0, robe ? .05 : .22, 0], rx: robe ? .2 : .27, ry: robe ? .2 : .26, c: dark(c1, .5) }], c1, (sd, al, c) => al > .78 && al < .88 ? col(c2) : c, .09);
+  if (dress || robe) skirt([{ p: [0, HIP + .11, 0], rx: .13, ry: .102 }, { p: [0, HIP + .02, 0], rx: .166, ry: .134 }, { p: [0, HIP - .06, 0], rx: .19, ry: .162 }, { p: [0, .5, 0], rx: robe ? .195 : .235, ry: robe ? .185 : .22 }, { p: [0, robe ? .06 : .24, 0], rx: robe ? .235 : .31, ry: robe ? .235 : .3, c: dark(c1, .12) }, { p: [0, robe ? .05 : .22, 0], rx: robe ? .2 : .27, ry: robe ? .2 : .26, c: dark(c1, .5) }], c1, (sd, al, c, a) => al > .78 && al < .88 ? col(c2) : robe && Math.abs(a) < .34 ? (Math.abs(a) > .2 ? dark(c2, .3) : col(c2)) : c, .09);
   if (outfit === 'tunic' || outfit === 'cloak') skirt([{ p: [0, HIP + .1, 0], rx: .13, ry: .102 }, { p: [0, HIP + .02, 0], rx: .162, ry: .13 }, { p: [0, HIP - .06, 0], rx: .18, ry: .152 }, { p: [0, .62, 0], rx: .19, ry: .165 }, { p: [0, .61, 0], rx: .15, ry: .125, c: dark(c1, .5) }], c1, (sd, al, c) => al > .62 && al < .74 ? mix(c, c2, .8) : c);
-  if (outfit === 'armor') { skirt([{ p: [0, HIP + .08, 0], rx: .13, ry: .104 }, { p: [0, HIP + .02, 0], rx: .164, ry: .132 }, { p: [0, HIP - .06, 0], rx: .182, ry: .156 }, { p: [0, .68, 0], rx: .19, ry: .16 }, { p: [0, .67, 0], rx: .15, ry: .12 }], '#6b4a30');
-    s.loft([{ p: [0, .98, .003], rx: .136, ry: .107, b: 'spine' }, { p: [0, 1.13, .01], rx: .16, ry: .124, b: 'chest' }, { p: [0, 1.25, .002], rx: .165, ry: .112, b: 'chest' }, { p: [0, 1.3, -.004], rx: .11, ry: .085, b: 'chest' }], { n: 18, k: 3, c: c1, up, paint: (sd, al, c) => al < .08 || al > .92 ? col('#c9a25a') : c });
-    for (const [n, x] of [['L', 1], ['R', -1]]) s.on('arm' + n, () => { for (let i = 0; i < 3; i++) s.ball(x * (.17 + i * .012), 1.268 - i * .03, -.006, .064 - i * .004, i % 2 ? light(c1, .08) : c1, { ry_: .044, rz_: .07 - i * .004, n: 14, k: 6 }); }); }
-  if (outfit === 'vest') s.loft([{ p: [0, .875, 0], rx: .168, ry: .13, b: 'hips', c: dark(c1, .3) }, { p: [0, .885, 0], rx: .169, ry: .131, b: 'hips' }, { p: [0, 1.0, .002], rx: .137, ry: .108, b: 'spine' }, { p: [0, 1.1, .008], rx: .154, ry: .12, b: 'chest', sq: .15 }, { p: [0, 1.19, .01], rx: .167, ry: .123, b: 'chest', sq: .25 }, { p: [0, 1.265, -.002], rx: .165, ry: .102, b: 'chest', sq: .2 }, { p: [0, 1.312, -.01], rx: .114, ry: .08, b: 'chest' }], { n: 24, k: 3, c: c1, up, open: 1, paint: (sd, al, c) => sd < .025 ? col('#e6dcc4') : sd < .08 ? light(c1, .2) : c });
-  if (outfit !== 'dress') s.loft([{ p: [0, HIP + .105, .001], rx: .139, ry: .11, b: 'spine' }, { p: [0, HIP + .145, .002], rx: .137, ry: .109, b: 'spine' }], { n: 18, k: 1, c: belt, up, open: 1 });
+  if (outfit === 'armor') { skirt([{ p: [0, HIP + .08, 0], rx: .13, ry: .104 }, { p: [0, HIP + .02, 0], rx: .164, ry: .132 }, { p: [0, HIP - .06, 0], rx: .182, ry: .156 }, { p: [0, .68, 0], rx: .19, ry: .16 }, { p: [0, .67, 0], rx: .15, ry: .12 }], '#6b4a30', (sd, al, c, a) => Math.abs(sin(a * 6)) < .3 ? dark(c, .55) : al > .7 && al < .82 ? mix(c, '#c9a25a', .55) : c, .02); // leather strips
+    s.loft([{ p: [0, .98, .003], rx: .136, ry: .107, b: 'spine' }, { p: [0, 1.13, .01], rx: .16, ry: .124, b: 'chest' }, { p: [0, 1.25, .002], rx: .165, ry: .112, b: 'chest' }, { p: [0, 1.3, -.004], rx: .11, ry: .085, b: 'chest' }], { n: 18, k: 3, c: c1, up});
+    for (const [n, x] of [['L', 1], ['R', -1]]) s.on('arm' + n, () => { for (let i = 2; i >= 0; i--) { const y = 1.318 - i * .042, c = i % 2 ? light(c1, .1) : c1, g = 1 - i * .06; s.loft([{ p: [x * .15, y, -.006], rx: .02, ry: .024 }, { p: [x * .158, y - .012, -.006], rx: .056 * g, ry: .062 * g }, { p: [x * .172, y - .045, -.006], rx: .068 * g, ry: .076 * g }, { p: [x * .176, y - .062, -.006], rx: .07 * g, ry: .079 * g }, { p: [x * .1762, y - .063, -.006], rx: .072 * g, ry: .081 * g, c: '#c9a25a' }, { p: [x * .178, y - .072, -.006], rx: .072 * g, ry: .081 * g, c: '#c9a25a' }, { p: [x * .1782, y - .073, -.006], rx: .056 * g, ry: .064 * g, c: dark(c1, .5) }], { n: 18, k: 1, c, up }); } }); }
+  if (outfit === 'vest') s.loft([{ p: [0, .875, 0], rx: .168, ry: .13, b: 'hips', c: dark(c1, .3) }, { p: [0, .885, 0], rx: .169, ry: .131, b: 'hips' }, { p: [0, 1.0, .002], rx: .137, ry: .108, b: 'spine' }, { p: [0, 1.1, .008], rx: .154, ry: .12, b: 'chest', sq: .15 }, { p: [0, 1.19, .01], rx: .167, ry: .123, b: 'chest', sq: .25 }, { p: [0, 1.265, -.002], rx: .165, ry: .102, b: 'chest', sq: .2 }, { p: [0, 1.312, -.01], rx: .114, ry: .08, b: 'chest' }], { n: 72, k: 3, c: c1, up, open: 1, paint: (sd, al, c) => sd < .035 * al * al ? col('#e6dcc4') : sd < .035 * al * al + .012 ? light(c1, .3) : c });
+  if (outfit !== 'dress') s.loft([{ p: [0, HIP + .105, .001], rx: outfit === 'vest' ? .148 : .139, ry: outfit === 'vest' ? .118 : .11, b: 'spine' }, { p: [0, HIP + .145, .002], rx: outfit === 'vest' ? .144 : .137, ry: outfit === 'vest' ? .115 : .109, b: 'spine' }], { n: 18, k: 1, c: belt, up, open: 1 });
   else s.loft([{ p: [0, HIP + .09, .001], rx: .139, ry: .11, b: 'spine' }, { p: [0, HIP + .15, .002], rx: .136, ry: .108, b: 'spine' }], { n: 18, k: 1, c: c2, up, open: 1 });
-  if (outfit !== 'dress') s.on('spine', () => s.box(0, HIP + .105, .11, .045, .04, .012, '#d8b566', { b: .006 }));
+  if (outfit !== 'dress') s.on('spine', () => s.box(0, HIP + .105, outfit === 'vest' ? .118 : .11, .045, .04, .012, '#d8b566', { b: .006 }));
   if (outfit === 'cloak' || robe) { // hood on the shoulders, cape down the back
     s.on('chest', () => s.loft([{ p: [0, 1.19, -.005], rx: .222, ry: .142 }, { p: [0, 1.25, -.008], rx: .208, ry: .137 }, { p: [0, 1.315, -.014], rx: .135, ry: .1 }, { p: [0, 1.35, -.02], rx: .078, ry: .078 }], { n: 18, k: 3, c: c2, up, open: 1 }));
-    if (!robe) { const y = [1.3, 1.1, .8, .5, .34], B = ['chest', 'chest', 'spine', 'hips', 'hips']; s.sheet([].concat(...y.map((q, i) => [-1, -.5, 0, .5, 1].map(x => [x * (.15 + i * .032), q, -.09 - i * .035 - (1 - x * x) * .03 - (x % 1 ? .014 : 0), B[i], i === 4 ? light(c2, .15) : c2]))), [].concat(...[0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => { const a = i * 5 + j; return [a, a + 5, a + 6, a + 1]; })))); }
+    if (!robe) { const y = [1.3, 1.1, .8, .5, .34], B = ['chest', 'chest', 'spine', 'hips', 'hips'], xs = [...Array(17)].map((_, i) => i / 8 - 1); s.sheet([].concat(...y.map((q, i) => xs.map((x, j) => { const w = cos(j * PI / 2); return [x * (.15 + i * .032), q, -.09 - i * .035 - (1 - x * x) * .03 - w * .005 * (i + .4), B[i], i === 4 ? light(c2, .15) : mix(c2, dark(c2, .4), (w + 1) * .14 * Math.min(i, 2))]; }))), [].concat(...[0, 1, 2, 3].map(i => xs.slice(1).map((_, j) => { const a = i * 17 + j; return [a, a + 17, a + 18, a + 1]; })))); }
   }
+
+  trimmings(s, { outfit, folk, c1, c2, sk, boots, top, up });
 
   // Head: rings from the chin up
   const H = (x, y, z) => [x, HEAD + y, z];
@@ -116,6 +118,79 @@ export function buildPerson(look) {
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const bone = {}; bones.forEach(b => { bone[b.name] = b; b.userData.at = b.position.clone(); });
   return { mesh, bone };
+}
+
+// The small things that make clothes look worn by somebody: laces, straps, buttons, bags, buckles
+function trimmings(s, { outfit, folk, c1, c2, sk, boots, top, up }) {
+  const gold = '#d8b566', leather = '#5d402b';
+  // Every triangle of the body and its clothes, without arms and legs, so that a strap can be laid on what is really there
+  const armBones = new Set(['armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'footL', 'footR'].map(n => s.bones[n])), P = s.pos, tris = [];
+  for (let i = 0; i < s.idx.length; i += 3) { const t = [s.idx[i], s.idx[i + 1], s.idx[i + 2]]; if (t.every(v => P[v * 3 + 1] > .6 && !armBones.has(s.si[v * 4]))) tris.push(t); }
+  const on = (x, y, out = .004, side = 1) => {
+    let z = -9, near = 0;
+    for (const [a, b, c] of tris) {
+      const ay = P[a * 3 + 1], by = P[b * 3 + 1], cy = P[c * 3 + 1]; if ((ay > y && by > y && cy > y) || (ay < y && by < y && cy < y)) continue;
+      const ax = P[a * 3], bx = P[b * 3], cx = P[c * 3], d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-9) continue;
+      const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d; if (u < 0 || v < 0 || u + v > 1) continue;
+      const q = side * (u * P[a * 3 + 2] + v * P[b * 3 + 2] + (1 - u - v) * P[c * 3 + 2]); if (q > z) { z = q; near = u > v && u > .33 ? a : v > .33 ? b : c; }
+    }
+    const p = [x, y, z < -1 ? 0 : side * (z + out)]; p.near = near; return p;
+  };
+  const bone = y => y > 1.06 ? 'chest' : y > .93 ? 'spine' : 'hips';
+  const strip = (pts, w, c, { out = .003, side = 1, th = .0035 } = {}) => {
+    const all = []; pts.forEach(([x, y], i) => { const [a, b] = pts[i + 1] || [x, y], n = i < pts.length - 1 ? Math.max(1, Math.round(Math.hypot(a - x, b - y) / .012)) : 1; for (let j = 0; j < n; j++) all.push(on(mixN(x, a, j / n), mixN(y, b, j / n), out, side)); });
+    const from = P.length / 3; s.loft(all.map(p => ({ p, rx: w, ry: th })), { n: 8, k: 1, c, up });
+    for (let i = from; i < P.length / 3; i++) { const j = Math.min(all.length - 1, Math.floor((i - from) / 9)), v = all[i === P.length / 3 - 2 ? 0 : j].near; for (let q = 0; q < 4; q++) { s.si[i * 4 + q] = s.si[v * 4 + q]; s.sw[i * 4 + q] = s.sw[v * 4 + q]; } } // it bends as the cloth below it does
+  };
+  const stud = (x, y, r, c = gold, out = .002) => s.on(bone(y), () => s.ball(...on(x, y, out), r, c, { rz_: r * .6, n: 8, k: 5 }));
+  const laces = (y0, y1, n, w, c, out) => { for (let i = 0; i < n; i++) { const a = mixN(y0, y1, i / n), b = mixN(y0, y1, (i + 1) / n); for (const x of [1, -1]) strip([[x * w, a], [0, (a + b) / 2], [-x * w, b]], .0032, c, { out: out + (x > 0 ? .002 : 0), th: .0026 }); } };
+  const legs = [['L', 1], ['R', -1]];
+
+  // Boots: laces up the front and a strap with a buckle
+  for (const [n, x] of legs) s.on('shin' + n, () => {
+    s.loft([{ p: [x * .092, .137, -.011], rx: .047, ry: .056 }, { p: [x * .092, .115, -.01], rx: .047, ry: .057 }], { n: 14, k: 1, c: dark(boots, .4), up, open: 1 });
+    s.box(x * .137, .114, -.004, .008, .024, .026, gold, { b: .003 });
+    for (let i = 0; i < 3; i++) s.loft([-1, 0, 1].map(q => ({ p: [x * .0915 + q * .02, .17 + i * .036 + q * (i % 2 ? .007 : -.007), [.034, .043, .034][q + 1] + i * .004], r: .0042 })), { n: 6, k: 2, c: '#b99a6c', up });
+  });
+
+  if (outfit === 'tunic') { // laced neck, and a bag on a strap
+    strip([[0, 1.322], [0, 1.27], [0, 1.2]], .02, sk, { out: .001 }); for (const x of [1, -1]) strip([[x * .03, 1.33], [x * .025, 1.26], [0, 1.185]], .007, c2, { out: .003 });
+    laces(1.3, 1.215, 2, .02, '#efe2c4', .005);
+    const path = [[-.082, 1.312], [-.05, 1.24], [0, 1.145], [.055, 1.04], [.1, .965], [.152, .85]];
+    for (const side of [1, -1]) strip(path, .0135, leather, { side, out: .004 });
+    s.loft([{ p: [-.081, 1.3, .045], rx: .0135, ry: .004 }, { p: [-.084, 1.33, .012], rx: .0135, ry: .004 }, { p: [-.084, 1.332, -.03], rx: .0135, ry: .004 }, { p: [-.081, 1.304, -.07], rx: .0135, ry: .004 }].map(q => ({ ...q, b: 'chest' })), { n: 8, k: 3, c: leather, up: [0, 1, 0] });
+    s.on('chest', () => s.at(...on(-.012, 1.165, .006), () => s.box(0, -.014, 0, .032, .028, .006, gold, { b: .004 }), { rz: .45 }));
+    s.on('hips', () => { s.box(.187, .765, 0, .055, .115, .15, '#7a5636', { b: .016 }); s.box(.194, .815, 0, .056, .075, .158, leather, { b: .016 }); s.box(.222, .818, 0, .008, .026, .026, gold, { b: .004 }); });
+  }
+  if (outfit === 'dress') { // laced front, gathered shoulders, a bow behind
+    strip([[0, 1.2], [0, 1.1], [0, 1.02]], .032, light(c1, .3), { out: .002 }); for (const x of [1, -1]) strip([[x * .046, 1.215], [x * .036, 1.1], [x * .026, 1.015]], .006, c2, { out: .004 });
+    laces(1.195, 1.03, 4, .03, c2, .006);
+    for (const [n, x] of legs) s.on('arm' + n, () => { s.loft([{ p: [x * .13, 1.31, -.007], rx: .02, ry: .03 }, { p: [x * .148, 1.302, -.007], rx: .058, ry: .066 }, { p: [x * .17, 1.255, -.006], rx: .071, ry: .078 }, { p: [x * .175, 1.205, -.005], rx: .062, ry: .068 }, { p: [x * .175, 1.182, -.004], rx: .05, ry: .054 }], { n: 28, k: 3, c: c1, up, paint: (sd, al, c, sn) => mix(c, dark(c1, .4), Math.abs(cos(Math.atan2(sn, 1 - 2 * sd) * 7)) * .35 * clamp(al * 1.6)) }); s.loft([{ p: [x * .175, 1.19, -.004], rx: .053, ry: .057 }, { p: [x * .175, 1.172, -.004], rx: .052, ry: .056 }], { n: 16, k: 1, c: c2, up, open: 1 }); });
+    s.on('spine', () => { for (const x of [1, -1]) { s.loft([{ p: [0, .985, -.1], rx: .01, ry: .012 }, { p: [x * .04, 1.01, -.118], rx: .03, ry: .012 }, { p: [x * .085, 1.005, -.118], rx: .034, ry: .01 }, { p: [x * .1, .995, -.112], rx: .012, ry: .006 }], { n: 10, k: 3, c: c2, up }); s.loft([{ p: [x * .008, .98, -.106], rx: .01, ry: .005 }, { p: [x * .03, .9, -.15], rx: .02, ry: .005 }, { p: [x * .045, .8, -.185], rx: .025, ry: .004 }], { n: 8, k: 3, c: dark(c2, .12), up }); } s.ball(0, .985, -.112, .018, dark(c2, .15), { n: 10, k: 6 }); });
+  }
+  if (outfit === 'vest') { // neckerchief, buttons, a pocket with something in it
+    const red = mix(c1, '#c8503c', .75);
+    s.on('chest', () => { s.loft([{ p: [0, 1.318, -.008], rx: .078, ry: .074 }, { p: [0, 1.345, -.01], rx: .068, ry: .068 }, { p: [0, 1.357, -.01], rx: .054, ry: .055 }], { n: 18, k: 2, c: red, up, open: 1 }); s.loft([{ p: [0, 1.335, .052], rx: .05, ry: .008 }, { p: [0, 1.295, .082], rx: .044, ry: .008 }, { p: [0, 1.235, .125], rx: .018, ry: .006 }, { p: [0, 1.205, .132], rx: .003, ry: .003 }], { n: 10, k: 3, c: red, up }); s.ball(0, 1.315, .076, .015, dark(red, .25), { n: 10, k: 6 }); });
+    for (const y of [1.17, 1.12, 1.07, 1.02]) stud(.02, y, .0085);
+    s.on('chest', () => { s.at(...on(.085, 1.155, .001), () => { s.box(0, -.03, 0, .056, .05, .008, light(c1, .08), { b: .004 }); s.box(0, .012, .001, .06, .013, .01, dark(c1, .3), { b: .004 }); s.box(-.01, .02, -.001, .02, .022, .005, '#efe2c4', { b: .002 }); }, { ry: .5 }); });
+  }
+  if (outfit === 'armor') { // raised edge, crest, rivets and a collar of metal
+    strip([[0, 1.262], [0, 1.18], [0, 1.08], [0, 1.0]], .005, light(c1, .25), { out: 0, th: .006 });
+    for (const x of [1, -1]) { strip([[x * .012, 1.02], [x * .06, 1.085], [x * .115, 1.12]], .005, gold, { out: .001 }); for (const [a, b] of [[.045, 1.01], [.09, 1.02], [.05, 1.262], [.095, 1.25]]) stud(x * a, b, .0068, gold, .001); }
+    s.on('chest', () => { s.at(...on(0, 1.17, .002), () => { s.box(0, -.024, 0, .048, .048, .008, gold, { b: .005 }); s.box(0, -.015, .004, .03, .03, .008, c2, { b: .004 }); }, { rz: PI / 4 }); s.loft([{ p: [0, 1.292, -.006], rx: .115, ry: .09 }, { p: [0, 1.325, -.01], rx: .082, ry: .074 }, { p: [0, 1.362, -.01], rx: .065, ry: .064 }, { p: [0, 1.37, -.01], rx: .067, ry: .066, c: gold }, { p: [0, 1.366, -.01], rx: .056, ry: .055, c: dark(c1, .5) }], { n: 20, k: 2, c: light(c1, .12), up, open: 1 }); });
+  }
+  if (outfit === 'cloak' || outfit === 'robe') s.on('chest', () => { // a clasp, and the opening of the hood
+    s.ball(0, 1.232, .138, .021, gold, { rz_: .008, n: 12, k: 6 }); s.ball(0, 1.232, .145, .0125, outfit === 'robe' ? c1 : '#4fb0a0', { rz_: .008, n: 10, k: 6 });
+    s.loft([{ p: [0, 1.198, -.005], rx: .223, ry: .143 }, { p: [0, 1.187, -.005], rx: .226, ry: .145 }, { p: [0, 1.183, -.005], rx: .214, ry: .136 }], { n: 30, k: 1, c: outfit === 'robe' ? c1 : light(c2, .22), up, open: 1 });
+    s.loft([{ p: [0, 1.325, -.055], rx: .1, ry: .075 }, { p: [0, 1.36, -.075], rx: .112, ry: .085 }, { p: [0, 1.385, -.08], rx: .098, ry: .072 }, { p: [0, 1.37, -.07], rx: .07, ry: .05, c: dark(c2, .5) }], { n: 20, k: 3, c: c2, up });
+  });
+  if (outfit === 'cloak') { // two pouches on the belt
+    s.on('hips', () => { for (const [x, w] of [[.13, .06], [-.125, .05]]) { s.at(x, .87, .098, () => { s.box(0, 0, 0, w, .07, .042, '#7a5636', { b: .012 }); s.box(0, .038, .003, w + .006, .036, .044, leather, { b: .01 }); s.ball(0, .042, .028, .006, gold, { n: 8, k: 5 }); }, { ry: x > 0 ? .75 : -.75 }); } });
+  }
+  if (outfit === 'robe') s.on('hips', () => { for (const [x, l] of [[.028, .2], [.044, .15]]) { s.loft([{ p: [x, .975, .112], r: .006 }, { p: [x + .006, .92, .142], r: .006 }, { p: [x + .01, .975 - l, .186 - (.2 - l) * .3], r: .006 }], { n: 7, k: 3, c: gold }); s.loft([{ p: [x + .01, .98 - l, .187 - (.2 - l) * .3], r: .011 }, { p: [x + .01, .94 - l, .191 - (.2 - l) * .3], r: .014 }, { p: [x + .01, .938 - l, .191 - (.2 - l) * .3], r: .004 }], { n: 8, k: 1, c: dark(gold, .15) }); } });
+
+  // Dragon folk have a row of small spines from the neck to the tail
+  if (folk === 'dragon' && outfit !== 'cloak' && outfit !== 'robe') for (const [y, h] of [[1.3, .03], [1.23, .036], [1.16, .036], [1.09, .032]]) { const p = on(0, y, 0, -1); s.loft([{ p, rx: .011, ry: .02 }, { p: [0, y - .008, p[2] - h * .6], rx: .007, ry: .012 }, { p: [0, y - .02, p[2] - h], r: .001 }].map(q => ({ ...q, b: 'chest' })), { n: 7, k: 2, c: dark(sk, .3), up: [0, 1, 0] }); }
 }
 
 function hairOn(s, style, c, H, folk) {
@@ -154,31 +229,20 @@ function hairOn(s, style, c, H, folk) {
 }
 
 // ---------- Poses ----------
-const REST = { x: 0, y: 0, z: 0, lie: 0, turn: 0, tilt: 0, lean: 0, sp: 0, tw: 0, sz: 0, hx: 0, hy: 0, hz: 0, lax: 0, laz: .09, lay: 0, lfx: -.16, rax: 0, raz: .09, ray: 0, rfx: -.16, lhx: 0, rhx: 0, ltx: 0, ltz: .03, lsx: 0, rtx: 0, rtz: .03, rsx: 0, lf: 0, rf: 0, mo: .0, sm: .3, br: 0, eye: 1 };
+const REST = { y: 0, z: 0, lie: 0, turn: 0, tilt: 0, lean: 0, sp: 0, tw: 0, sz: 0, hx: 0, hy: 0, hz: 0, lax: 0, laz: .09, lay: 0, lfx: -.16, rax: 0, raz: .09, ray: 0, rfx: -.16, lhx: 0, rhx: 0, ltx: 0, ltz: .03, lsx: 0, rtx: 0, rtz: .03, rsx: 0, lf: 0, rf: 0, mo: .0, sm: .3, br: 0, eye: 1 };
 const NUMS = Object.keys(REST);
-
-// Living things move from one stand to the next and rest there, instead of swaying all the time: a value between -1 and 1 that holds, then changes quickly
-const hold = (t, every, seed = 0, quick = 3) => { const q = t / every + seed * 7.31, n = Math.floor(q), at = k => { const v = sin(k * 12.9898 + seed * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }; return mixN(at(n - 1), at(n), smooth(clamp((q - n) * quick))); };
-// A push that is quick on the way out and slow on the way back
-const beat = q => { const u = q - Math.floor(q); return u < .28 ? smooth(u / .28) : 1 - smooth((u - .28) / .72); };
 
 // name is "legs+arms", for example "sit+read"; either half can stand alone
 export function personPose(name, t, o = {}) {
   const p = { ...REST }, [a, b] = name.split('+'), breath = sin(t * 1.7);
-  p.sp = breath * .012; p.hy = hold(t, 3.1, 1, 6) * .24; p.hx = hold(t, 2.7, 2, 5) * .06; p.lax = .02 + breath * .012; p.rax = .05 - breath * .012; p.lay = p.ray = -.12;
-  // One step: the heel lands on a straight leg, the foot stays flat while it carries, and pushes off with the toes. Hips and shoulders turn against each other.
-  const step = (rate, reach, bend) => {
-    const q = (o.ph ?? t * rate) * PI * 2, fast = bend > 1, leg = q => { const u = sin(q), c = cos(q), th = -u * reach - (fast ? .12 : .03), kn = (c > 0 ? Math.pow(c, .8) * (1 - u * .45) * bend : 0) + (c < 0 ? .1 + (fast ? .22 : .06) * -c : .1 * (1 - c)); return [th, kn, (u > 0 ? -.34 * u * u : .62 * u * u) - .65 * (th + kn)]; };
-    [p.ltx, p.lsx, p.lf] = leg(q); [p.rtx, p.rsx, p.rf] = leg(q + PI); const u = sin(q), c = cos(q), a = sin(q - .25);
-    p.x = -c * (fast ? .012 : .024); p.tilt = c * (fast ? .05 : .045); p.sz = -c * .05; p.turn = u * -.1; p.tw = u * (fast ? .34 : .22); p.y = (fast ? Math.abs(cos(q + .5)) * .07 - .05 : c * c * .018 - reach * .045); p.hy = 0; p.hz = 0; p.hx = -.02 + c * c * .02;
-    p.lax = a * reach * (fast ? .85 : .62) + .04; p.rax = -a * reach * (fast ? .85 : .62) + .04; const f = fast ? -1.55 : -.3, g = fast ? .3 : .34; p.lfx = f - Math.max(0, -sin(q - .5)) * g; p.rfx = f - Math.max(0, sin(q - .5)) * g; p.laz = p.raz = fast ? .16 : .1;
-  };
+  p.sp = breath * .012; p.hy = sin(t * .43) * .22; p.hx = sin(t * .7) * .04; p.lax = sin(t * .9) * .03; p.rax = -sin(t * .9) * .03;
+  const step = (rate, reach, bend) => { const q = (o.ph ?? t * rate) * PI * 2; p.ltx = -sin(q) * reach; p.rtx = sin(q) * reach; p.lsx = Math.max(0, cos(q)) * bend + .06; p.rsx = Math.max(0, -cos(q)) * bend + .06; p.lax = sin(q) * reach * .9; p.rax = -sin(q) * reach * .9; p.y = -Math.abs(sin(q)) * reach * .055; p.tw = sin(q) * .08; p.hy = 0; p.lf = -p.ltx * .3; p.rf = -p.rtx * .3; };
   const seat = h => { p.y = h - HIP; p.ltx = p.rtx = -1.48; p.lsx = p.rsx = 1.42; p.lax = p.rax = -.42; p.lfx = p.rfx = -.75; p.ltz = p.rtz = .1; };
   const sm = v => { p.sm = v; };
   switch (a) {
     case 'walk': step(1.05, .5, .85); break;
     case 'sneak': step(.6, .35, .7); p.lean = .35; p.y -= .08; p.lfx = p.rfx = -1.4; p.lax -= .3; p.rax -= .3; break;
-    case 'run': step(1.6, .85, 1.5); p.lean = .2; sm(.6); break;
+    case 'run': step(1.6, .85, 1.5); p.lean = .16; p.lfx = p.rfx = -1.5; sm(.8); break;
     case 'sit': seat(.55); break;
     case 'floor': p.y = .13 - HIP; p.ltx = p.rtx = -1.45; p.ltz = p.rtz = .62; p.lsx = p.rsx = 2.1; p.lax = p.rax = -.35; p.lfx = p.rfx = -.7; break;
     case 'kneel': p.y = -.36; p.z = -.05; p.ltx = -1.35; p.lsx = 1.5; p.rtx = .2; p.rsx = 1.55; p.rf = .7; p.lean = .16; break;
@@ -186,18 +250,13 @@ export function personPose(name, t, o = {}) {
     case 'lie': p.lie = 1; p.lax = p.rax = -.15; p.laz = p.raz = .22; p.lfx = p.rfx = -.3; p.eye = o.awake ? 1 : .06; p.hy = .25; p.sp = breath * .03; p.hx = .12; break;
     case 'tub': seat(.36); p.ltx = p.rtx = -1.2; p.lsx = p.rsx = .5; p.lean = -.28; p.laz = p.raz = .5; p.lax = p.rax = -.3; sm(.8); p.eye = .5; break;
     case 'swim': p.y = -.62; p.lean = .3; { const q = t * 2.6; p.lax = -1.6 + sin(q) * .7; p.rax = -1.6 - sin(q) * .7; p.laz = p.raz = .5; p.ltx = sin(q * 1.4) * .4; p.rtx = -p.ltx; } sm(.9); break;
-    case 'ride': p.y = 0; p.ltx = p.rtx = -1.15; p.ltz = p.rtz = .58; p.lsx = p.rsx = 1.2; p.lax = p.rax = -.75; p.lfx = p.rfx = -.8; p.lean = .1 + sin(t * 5) * .02; p.lf = p.rf = -.1; sm(.8); break;
-    case 'dance': { // step to one side, close, and back: the weight goes over the foot that stands, and the arms do something clear
-      const q = t * 1.55, bar = Math.floor(q / 4), sd = Math.floor(q) % 2 ? 1 : -1, w = smooth(clamp((q % 1) * 2.4)), at = mixN(-sd, sd, w), hit = beat(q), m = bar % 4;
-      p.x = at * .085; p.y = .012 - Math.sin(w * PI) * .02; p.tilt = -at * .035; p.sz = at * .1; p.hz = -at * .06; p.hy = at * .18; p.hx = hit * .07; p.tw = at * .16;
-      const free = Math.sin(w * PI); p.ltz = .1 + at * .07; p.rtz = .1 - at * .07; if (sd > 0) { p.rtx = -free * .35; p.rsx = .12 + free * .8; p.lsx = .14; } else { p.ltx = -free * .35; p.lsx = .12 + free * .8; p.rsx = .14; }
-      if (m === 0) { p.lax = -.45 - at * .4; p.rax = -.45 + at * .4; p.lfx = p.rfx = -1.75; p.laz = p.raz = .28; } else if (m === 1) { const up = bar % 8 < 4; const hip = { ax: .25, az: .62, fx: -1.5, ay: -1.1 }, high = { ax: -.35, az: 1.5 + hit * .3, fx: -.95 - hit * .3, ay: 1.2 }; const [L, R] = up ? [hip, high] : [high, hip]; p.lax = L.ax; p.laz = L.az; p.lfx = L.fx; p.lay = L.ay; p.rax = R.ax; p.raz = R.az; p.rfx = R.fx; p.ray = R.ay; }
-      else if (m === 2) { p.turn = (bar % 4 + smooth(clamp((q % 4 - .4) / 2.6))) * PI * 2; p.laz = p.raz = .95; p.lfx = p.rfx = -.7; p.lay = p.ray = .3; } else { const u = .06 + (1 - hit) * .3; p.lax = p.rax = -1.0; p.lfx = p.rfx = -1.15; p.lay = p.ray = -.42 + u; p.laz = p.raz = u * .6; }
-      sm(1); p.eye = .85; break; }
-    case 'jump': { const u = Math.abs(sin(t * 5)); p.y = u * .24 - .04; p.ltx = p.rtx = -.5 * (1 - u); p.lsx = p.rsx = 1 * (1 - u); p.lax = p.rax = .3 - u * 1.9; p.laz = p.raz = .35; p.lfx = p.rfx = -.9 + u * .4; p.lf = p.rf = u * .5; sm(1); p.mo = .7; break; }
+    case 'ride': p.y = 0; p.ltx = p.rtx = -1.15; p.ltz = p.rtz = .58; p.lsx = p.rsx = 1.2; p.lax = p.rax = -.75; p.lfx = p.rfx = -.8; p.lean = .1 + sin(t * 5) * .03; sm(1); break;
+    case 'dance': { const q = t * 5.2, m = Math.floor(t / 3.1) % 4; p.y = -Math.abs(sin(q)) * .05; p.sz = sin(q) * .14; p.tw = sin(q * .5) * .35; p.hz = -sin(q) * .16; p.ltx = -Math.max(0, sin(q)) * .55; p.lsx = Math.max(0, sin(q)) * 1; p.rtx = -Math.max(0, -sin(q)) * .55; p.rsx = Math.max(0, -sin(q)) * 1;
+      if (m === 0) { p.lax = -1.3 + sin(q) * .5; p.rax = -1.3 - sin(q) * .5; p.lfx = p.rfx = -1.3; } else if (m === 1) { p.laz = 2.3 + sin(q) * .3; p.raz = 2.3 - sin(q) * .3; } else if (m === 2) { p.turn = t * 5; p.laz = p.raz = 1.35; } else { p.laz = 1.2 + sin(q) * .9; p.raz = 1.2 + sin(q + PI) * .9; p.lfx = p.rfx = -1; }
+      sm(1); p.eye = .8; break; }
+    case 'jump': { const u = Math.abs(sin(t * 5)); p.y = u * .24 - .04; p.ltx = p.rtx = -.5 * (1 - u); p.lsx = p.rsx = 1 * (1 - u); p.laz = p.raz = 2.3 + u * .5; p.lfx = p.rfx = -.2; sm(1); p.mo = .7; break; }
     case 'archer': p.turn = -1.2; p.ltz = p.rtz = .16; break;
   }
-  if (a === 'idle') { const w = hold(t, 5.2, 3, 5); p.x = w * .022; p.tilt = w * -.035; p.sz = w * .05; p.ltz = .055 + w * .02; p.rtz = .055 - w * .02; p.hz = w * -.03; if (w > 0) { p.rsx = w * .22; p.rtx = -w * .13; } else { p.lsx = -w * .22; p.ltx = w * .13; } p.lf = -.65 * (p.ltx + p.lsx); p.rf = -.65 * (p.rtx + p.rsx); }
   if (a === 'idle' && !b) { // small things people do while they wait
     const at = t + 40, u = at / 6.5 % 1, w = smooth(clamp(Math.min(u, 1 - u) * 6)), to = q => { for (const n in q) p[n] += (q[n] - p[n]) * w; }, j = sin(t * 9);
     switch (Math.floor(at / 6.5) * 7 % 11) {
@@ -217,12 +276,12 @@ export function personPose(name, t, o = {}) {
     if (o.mood < 36) { p.hx += .24; p.sp += .12; p.sm = -.8; p.br = .5; p.lax *= .5; p.rax *= .5; } else if (o.mood > 76) { p.sm = .9; if (a === 'walk') p.y += Math.abs(sin((o.ph || 0) * PI * 2)) * .035; }
   }
   if (o.bank && !p.lie) p.tilt -= o.bank;
-  const arms = (lx, rx, lf, rf, lz = .09, rz = .09) => { p.lay = p.ray = 0; p.lax = lx; p.rax = rx; p.lfx = lf; p.rfx = rf; p.laz = lz; p.raz = rz; };
+  const arms = (lx, rx, lf, rf, lz = .09, rz = .09) => { p.lax = lx; p.rax = rx; p.lfx = lf; p.rfx = rf; p.laz = lz; p.raz = rz; };
   switch (b || (['idle', 'walk', 'sit', 'floor'].includes(a) ? '' : a)) {
-    case 'talk': { const u = hold(t, .75, 4, 3.5), v = hold(t, 1.1, 5, 4); p.lay = p.ray = 0; p.rax = -.5 + u * .22; p.rfx = -1.25 + v * .4; p.raz = .22 + u * .14; p.ray = .2 + v * .3; p.lax = -.16; p.lfx = -.75 + hold(t, 1.9, 6, 4) * .3; p.mo = Math.max(0, sin(t * 9) * .5 + sin(t * 5.3) * .4); p.hx = Math.max(0, hold(t, .7, 7, 4)) * .12; p.hz = hold(t, 1.6, 8, 4) * .08; p.hy = hold(t, 2.3, 9, 5) * .12; sm(.6); break; }
-    case 'listen': p.hx = .04 + beat(t * .55) * .13; p.hz = .07 + hold(t, 2.8, 4, 5) * .05; p.hy = 0; sm(.5); break;
-    case 'laugh': { const u = beat(t * 4.2) * clamp(hold(t, 1.6, 4, 4) * .5 + .8); p.sp = .1 + u * .07; p.hx = -.12 - u * .1; p.mo = .4 + u * .45; sm(1); arms(-.28, -.62, -1.6, -1.55, .3, .02); p.lay = -.75; p.ray = -.5; p.eye = .3; p.hy = 0; break; }
-    case 'tell': { const u = hold(t, .95, 4, 3.2), v = hold(t, 1.2, 5, 3.2); p.lax = -.75 + u * .4; p.rax = -.75 + v * .4; p.laz = .45 + v * .32; p.raz = .45 + u * .32; p.lay = p.ray = .2; p.lfx = -.95 + v * .3; p.rfx = -.95 + u * .3; p.mo = Math.max(0, sin(t * 8) * .6); p.br = .5; p.hy = hold(t, 1.7, 6, 5) * .4; p.sp += u * .05; sm(.7); break; }
+    case 'talk': p.rax = -.55 + sin(t * 2.3) * .3; p.rfx = -1.2 + sin(t * 3.1) * .4; p.raz = .25 + sin(t * 1.9) * .15; p.lfx = -.7 + sin(t * 2) * .2; p.mo = Math.max(0, sin(t * 9) * .5 + sin(t * 5.3) * .4); p.hx = sin(t * 2.6) * .08; p.hz = sin(t * 1.4) * .08; p.hy = 0; sm(.6); break;
+    case 'listen': p.hx = .06 + Math.max(0, sin(t * 2.2)) * .1; p.hz = .1; p.hy = 0; sm(.5); break;
+    case 'laugh': p.sp = .12 + sin(t * 14) * .035; p.hx = -.2 + sin(t * 14) * .04; p.mo = .8; sm(1); arms(-.5, -.6, -1.5, -1.5, .15, .15); p.eye = .3; p.hy = 0; break;
+    case 'tell': p.lax = -.9 + sin(t * 1.3) * .4; p.rax = -.9 + sin(t * 1.3 + 2) * .4; p.laz = .5 + sin(t * 1.1) * .4; p.raz = .5 + sin(t * 1.1 + 1) * .4; p.lfx = p.rfx = -.8; p.mo = Math.max(0, sin(t * 8) * .6); p.br = .5; p.hy = sin(t * .8) * .4; sm(.7); break;
     case 'read': arms(-.62, -.62, -1.35, -1.35, -.06, -.06); p.hx = .32; p.hy = sin(t * 1.3) * .1; sm(.4); break;
     case 'write': arms(-.6, -.75 + sin(t * 6) * .02, -1.0, -.95, .1, .02 + sin(t * 5) * .06); p.hx = .36; p.sp = .16; p.hy = 0; break;
     case 'eat': p.lax = -.5; p.lfx = -1.15; { const u = Math.max(0, sin(t * 2.4)); p.rax = -.55 - u * .5; p.rfx = -1.2 - u * 1.05; p.raz = .06; p.mo = u > .8 ? .6 : Math.abs(sin(t * 9)) * .25; } p.hx = .1; p.hy = 0; sm(.6); break;
@@ -231,19 +290,19 @@ export function personPose(name, t, o = {}) {
     case 'paint': arms(-.2, -1.05 + sin(t * 2.1) * .25, -1.3, -.6 + sin(t * 3) * .1, .12, .1 + sin(t * 1.4) * .25); p.hy = sin(t * .8) * .15; p.hx = .02; sm(.5); break;
     case 'strum': arms(-.5, -.45, -1.6, -1.45 + sin(t * 9) * .1, .35, .05 + sin(t * 9) * .1); p.lay = .3; p.hz = sin(t * 2) * .12; p.hx = .12; sm(.8); p.sz = sin(t * 2) * .05; break;
     case 'harp': arms(-1.1 + sin(t * 3) * .12, -1.0 + sin(t * 3.4 + 1) * .15, -.7 + sin(t * 5) * .12, -.75 + sin(t * 4.4) * .12, .02, .02); p.hz = .14; p.eye = .5; sm(.7); break;
-    case 'drum': { const u = beat(t * 1.8), v = beat(t * 1.8 + .5); arms(-.62 - u * .25, -.62 - v * .25, -1.05 - u * .4, -1.05 - v * .4, .16, .16); p.lhx = -u * .4; p.rhx = -v * .4; p.hx = .12 + beat(t * 1.8) * .08; sm(.9); break; }
-    case 'wave': p.rax = -.25; p.raz = 1.28; p.ray = 1.35; p.rfx = -1.35 + sin(t * 8.5) * .42; p.rhx = sin(t * 8.5 - .8) * .22; p.hz = -.07; sm(1); p.hy = 0; break;
+    case 'drum': arms(-.7 - Math.max(0, sin(t * 11)) * .4, -.7 - Math.max(0, -sin(t * 11)) * .4, -1.1, -1.1, .15, .15); p.hx = .1 + sin(t * 11) * .08; sm(1); break;
+    case 'wave': p.raz = 2.55 + sin(t * 9) * .28; p.rfx = -.35; sm(1); p.hy = 0; break;
     case 'call': arms(-1.3, -1.3, -2.1, -2.1, .3, .3); p.mo = .8; p.hx = -.12; break;
-    case 'cheer': { const u = beat(t * 2.1); p.lax = p.rax = -.2; p.laz = p.raz = 1.35 + u * .75; p.lay = p.ray = 1.2; p.lfx = p.rfx = -1.45 + u * .95; p.y += -.006 + u * .008; p.mo = .3 + u * .5; sm(1); p.hx = -.1 - u * .08; p.hy = 0; break; }
+    case 'cheer': p.laz = 2.6 + sin(t * 12) * .15; p.raz = 2.6 - sin(t * 12) * .15; p.lfx = p.rfx = -.3; p.mo = .7; sm(1); p.hx = -.15; break;
     case 'five': { const q = t * .7 % 1, u = q < .35 ? q / .35 : q < .5 ? 1 : 0; p.rax = -.5 - u * 1.9; p.rfx = -.7 + u * .5; p.raz = .1; sm(1); p.mo = u; p.hy = 0; break; }
     case 'count': arms(-1.75, -1.75, -1.95, -1.95, .12, .12); p.lay = p.ray = -.45; p.hx = .28; p.eye = .05; p.hy = 0; break;
     case 'shade': p.rax = -1.95; p.rfx = -1.75; p.ray = -.5; p.raz = .1; p.hy = sin(t * 1.5) * .8; p.lean = .08; break;
-    case 'clap': { const u = .05 + (1 - beat(t * 2.6)) * .26; arms(-.95, -.95, -1.15, -1.15, u * .5, u * .5); p.lay = p.ray = -.45 + u; sm(1); break; }
+    case 'clap': { const u = .12 + Math.abs(sin(t * 8)) * .22; arms(-1.0, -1.0, -.95, -.95, -.18 + u, -.18 + u); p.lay = -.5; p.ray = -.5; sm(1); break; }
     case 'think': p.rax = -.75; p.rfx = -2.2; p.raz = -.05; p.lax = -.45; p.lfx = -1.5; p.laz = -.15; p.hx = .12; p.hz = .12; p.br = .4; sm(.1); break;
     case 'point': p.rax = -1.45; p.rfx = -.05; p.raz = .1; p.br = -.3; break;
     case 'sad': p.hx = .45; p.sp = .16; arms(.05, .05, -.1, -.1); p.br = .9; sm(-1); p.eye = .6; p.hy = 0; break;
-    case 'angry': arms(-.55, -.6, -1.85, -1.75, .1, .06); p.lay = -.95; p.ray = -.95; p.br = -1; sm(-.7); p.hx = .06; p.hy = hold(t, 1.2, 4, 7) * .14; break;
-    case 'argue': { const u = beat(t * 1.7); p.rax = -.95 - u * .3; p.rfx = -1.0 + u * .55; p.raz = .08; p.lax = .28; p.lfx = -1.5; p.laz = .62; p.lay = -1.1; p.mo = Math.abs(sin(t * 8)) * .7; p.br = -1; sm(-.8); p.hx = .04 + u * .09; p.lean += u * .04; p.hy = 0; break; }
+    case 'angry': arms(-.62, -.72, -1.75, -1.65, -.2, -.24); p.br = -1; sm(-.7); p.hx = .06; p.hy = sin(t * 3) * .1; break;
+    case 'argue': p.rax = -1.1 + sin(t * 7) * .18; p.rfx = -.7; p.lfx = -1.7; p.laz = .5; p.mo = Math.abs(sin(t * 8)) * .8; p.br = -1; sm(-.8); p.hx = .08; p.hy = 0; break;
     case 'hug': arms(-1.35, -1.25, -.75, -.8, .28, .28); p.lay = -.7; p.ray = -.7; p.hz = .22; p.eye = .06; p.sp = .1; sm(1); p.hy = .2; break;
     case 'pet': p.rax = -.95 + sin(t * 3.4) * .22; p.rfx = -.35; p.raz = .05; p.lax = -.5; p.lfx = -.9; p.hx = .3; p.sp = .22; p.hy = 0; sm(1); break;
     case 'offer': arms(-.9, -1.05, -.75, -.4, .05, .02); p.hx = .22; p.hy = 0; sm(.8); break;
@@ -255,7 +314,7 @@ export function personPose(name, t, o = {}) {
     case 'pick': arms(-1.0 + sin(t * 3) * .3, -1.0 - sin(t * 3) * .3, -.4, -.4, .08, .08); p.hx = .3; p.sp = .3; p.hy = 0; break;
     case 'wash': arms(-1.0 + sin(t * 6) * .15, -1.0 - sin(t * 6) * .15, -.9, -.9, .0, .0); p.hx = .2; p.sp = .15; p.hy = 0; break;
     case 'scrub': p.lax = -1.3; p.lfx = -.6; p.rax = -.7 + sin(t * 8) * .3; p.rfx = -1.5; p.hz = sin(t * 4) * .1; p.eye = .4; sm(.8); break;
-    case 'sweep': { const u = 1 - beat(t * .62) * 2; arms(-.75 + u * .1, -.6 + u * .1, -.95, -.8, .05 + u * .16, .05 - u * .16); p.tw = u * .28; p.hx = .26; p.sp = .1; p.hy = 0; break; }
+    case 'sweep': { const u = sin(t * 3.6); arms(-.75 + u * .1, -.6 + u * .1, -.9, -.75, .05 + u * .2, .05 - u * .2); p.tw = u * .3; p.hx = .28; p.sp = .1; p.hy = 0; break; }
     case 'cast': arms(-1.9 + sin(t * 2.2) * .15, -1.9 - sin(t * 2.2) * .15, -.45, -.45, .35, .35); p.hx = -.2; p.br = .5; p.eye = .8; p.sp = -.08; break;
     case 'scope': arms(-1.35, -1.4, -1.35, -1.35, .02, .02); p.hx = -.12; p.sp = .1; p.eye = .5; p.hy = 0; break;
     case 'chess': { const u = clamp(sin(t * .8) * 3); p.rax = -.6 - u * .55; p.rfx = -1.4 + u * .7; p.lax = -.6; p.lfx = -2.1; p.laz = -.1; p.hx = .24; p.hy = 0; p.br = -.2; break; }
@@ -267,7 +326,7 @@ export function personPose(name, t, o = {}) {
     case 'carry': arms(-.85, -.85, -1.0, -1.0, .06, .06); break;
     case 'meditate': arms(-.35, -.35, -.75, -.75, .5, .5); p.eye = .05; p.hy = 0; sm(.6); break;
     case 'shiver': arms(-.7, -.7, -1.9, -1.9, -.18, -.18); p.sz = sin(t * 30) * .015; p.hx = .2; p.hy = sin(t * 30) * .03; break;
-    case 'reins': p.lfx = p.rfx = -.85 + sin(t * 5) * .04; p.lay = p.ray = -.2; break;
+    case 'reins': p.lfx = p.rfx = -.85 + sin(t * 5) * .06; break;
   }
   return p;
 }
@@ -275,21 +334,16 @@ export function personPose(name, t, o = {}) {
 export class Person {
   constructor(look) { Object.assign(this, buildPerson(look)); this.look = look; this.p = { ...REST }; this.blinkAt = 1; this.scale = 1; }
   update(dt, t, name, o = {}) {
-    const want = personPose(name, t, o), p = this.p, v = this.v ||= {}, B = this.bone, go = /^(walk|run|dance|jump)/.test(name);
-    // Every number is on a spring: it speeds up, goes a hair too far and settles. The trunk is slower than the arms, and heads are quickest.
-    for (const n of NUMS) {
-      let d = want[n] - p[n]; if (n === 'turn') d -= Math.round(d / (PI * 2)) * PI * 2; if (o.snap) { p[n] += d; v[n] = 0; continue; } if (dt <= 0) continue;
-      const w = go ? 38 : n[0] === 'h' ? 13 : n === 'eye' || n === 'mo' ? 30 : n[0] === 'l' || n[0] === 'r' ? 11.5 : 9, z = go ? 1 : .82; v[n] = ((v[n] || 0) + w * w * dt * d) / (1 + 2 * z * w * dt + w * w * dt * dt); p[n] += v[n] * dt;
-    }
+    const want = personPose(name, t, o), p = this.p, B = this.bone, f = 1 - Math.exp(-dt * (o.snap ? 60 : 10)), fast = 1 - Math.exp(-dt * 24), go = /^(walk|run|dance|jump)/.test(name);
+    for (const n of NUMS) { if (n === 'turn') { let d = want.turn - p.turn; d -= Math.round(d / (PI * 2)) * PI * 2; p.turn += d * f; } else p[n] += (want[n] - p[n]) * (go ? fast : f); }
     this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 1.8 + Math.random() * 3.5;
     const eye = this.blinkAt < .12 ? .06 : p.eye, L = p.lie;
-    B.hips.position.set(p.x * (1 - L), mixN(HIP + p.y, .1, L), mixN(p.z, -HIP, L)); // lying: head toward -z ... turned below
+    B.hips.position.set(0, mixN(HIP + p.y, .1, L), mixN(p.z, -HIP, L)); // lying: head toward -z ... turned below
     B.hips.rotation.set(p.lean - L * PI / 2, p.turn, p.tilt, 'YXZ');
     B.spine.rotation.set(p.sp * .5, p.tw * .5, p.sz * .5); B.chest.rotation.set(p.sp * .5, p.tw * .5, p.sz * .5);
     B.neck.rotation.set(p.hx * .35 - p.lean * .5, p.hy * .4, p.hz * .4); B.head.rotation.set(p.hx * .65 - p.lean * .3, p.hy * .6, p.hz * .6);
     B.armL.rotation.set(p.lax, p.lay, p.laz, 'XZY'); B.armR.rotation.set(p.rax, -p.ray, -p.raz, 'XZY');
     B.foreL.rotation.set(p.lfx, 0, 0); B.foreR.rotation.set(p.rfx, 0, 0);
-    for (const [n, a, q, h] of [['L', 'lax', 'lfx', 'lhx'], ['R', 'rax', 'rfx', 'rhx']]) B['hand' + n].rotation.x = clamp(p[h] - ((v[a] || 0) + (v[q] || 0)) * .035, -.6, .6); // hands come a little later than the arms
     B.legL.rotation.set(p.ltx - p.lean * (1 - L), 0, p.ltz); B.legR.rotation.set(p.rtx - p.lean * (1 - L), 0, -p.rtz);
     B.shinL.rotation.x = p.lsx; B.shinR.rotation.x = p.rsx; B.footL.rotation.x = p.lf - (p.ltx + p.lsx) * .35 * (1 - L); B.footR.rotation.x = p.rf - (p.rtx + p.rsx) * .35 * (1 - L);
     B.eyeL.scale.y = B.eyeR.scale.y = Math.max(.08, eye);
