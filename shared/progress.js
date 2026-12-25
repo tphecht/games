@@ -4,7 +4,7 @@
 //   await GameProgress.save('violet', 'dragon-spelling', data)  -> data is a plain JSON object
 //
 // Neither call ever throws. Every save is kept in this browser and, once a secret word
-// is set on the girl's page, also online so it can be picked up on another device.
+// is set on the child's page, also online so it can be picked up on another device.
 (() => {
   const API = new URL('../api/progress', document.currentScript.src).href;
   const memory = {}; // stands in when the browser blocks localStorage

@@ -18,7 +18,7 @@
 
 /* Landing page */
 .side.violet{isolation:isolate}
-.side.violet p{font-size:clamp(22px,2.4vw,32px);text-shadow:0 1px 8px #000b}
+.side.violet p{font-size:clamp(20px,1.9vw,32px);text-shadow:0 1px 8px #000b}
 .side.violet .friends{padding-bottom:1.5vh}
 .side.violet .beast:first-child{width:min(62%,58vh)}
 .side.violet .beast:last-child{width:min(28%,26vh);margin-left:-2%}
@@ -41,6 +41,6 @@
 .violet .secret :is(.no,.peek,.change){border-color:#a08a66;background:#e0cda4}
 
 @media(max-width:1100px) and (orientation:portrait){
-  .side.violet .beast:first-child{width:min(54%,33vh)}
-  .side.violet .beast:last-child{width:min(25%,16vh)}
+  .side.violet .beast:first-child{width:min(50%,20vh)}
+  .side.violet .beast:last-child{width:min(23%,10vh)}
 }

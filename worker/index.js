@@ -7,7 +7,7 @@ export { Drawings, Adult };
 // Saved games. Each section + secret word gets its own small store, holding
 // { savedAt, data } for each game. A secret word is easy to guess, so nothing
 // but game progress belongs here.
-const SECTIONS = ['violet', 'freya'];
+const SECTIONS = ['violet', 'freya', 'felix'];
 const MAX_BYTES = 20000;
 const MAX_GAMES = 50;
 

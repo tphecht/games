@@ -18,17 +18,17 @@ a:active .go{transform:translateY(4px)}
 .friends img:nth-child(3){animation-delay:-2.5s}
 @keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg) translateY(-1.5%)}}
 
-/* Landing page: one side for each girl */
-.sides{display:grid;grid-template-columns:1fr 1fr;height:100%;min-height:560px}
+/* Landing page: one side for each child */
+.sides{display:grid;grid-template-columns:1fr 1fr 1fr;height:100%;min-height:560px}
 .side{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;padding:clamp(20px,5vh,56px) 12px max(16px,2vh);text-align:center}
-.side .name{font-size:clamp(56px,11vw,150px)}
-.side p{margin:4px 0 clamp(12px,2.5vh,24px);font-size:clamp(20px,2.2vw,30px)}
+.side .name{font-size:clamp(56px,8.6vw,150px)}
+.side p{margin:4px 0 clamp(12px,2.5vh,24px);font-size:clamp(18px,1.75vw,30px)}
 .side .friends{width:100%}
 .side.freya .friends img:nth-child(1){width:min(42%,36vh);margin-right:-3%}
 .side.freya .friends img:nth-child(2){width:min(27%,23vh)}
 .side.freya .friends img:nth-child(3){width:min(28%,24vh)}
 
-/* Section pages: a girl's own list of games */
+/* Section pages: a child's own list of games */
 .room{min-height:100%;display:flex;flex-direction:column;background-attachment:fixed}
 .top{display:flex;align-items:center;gap:20px;padding:20px max(20px,4vw)}
 .top .name{font-size:clamp(40px,7vw,84px)}
@@ -68,19 +68,19 @@ a:active .go{transform:translateY(4px)}
 .secret .note{color:#4a3b66}
 
 @media(max-width:1100px) and (orientation:portrait){
-  .sides{grid-template-columns:1fr;grid-template-rows:1fr 1fr;min-height:640px}
-  .side{padding:20px 12px 8px}
-  .side .name{font-size:clamp(48px,15vw,84px)}
+  .sides{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);min-height:720px}
+  .side{padding:14px 12px 6px}
+  .side .name{font-size:clamp(40px,7.5vh,84px)}
   .side p{display:none}
-  .side .go{margin-top:8px}
-  .side.freya .friends img:nth-child(1){width:min(38%,21vh)}
-  .side.freya .friends img:nth-child(2){width:min(25%,14vh)}
-  .side.freya .friends img:nth-child(3){width:min(26%,14.5vh)}
+  .side .go{margin-top:6px;min-height:52px;font-size:24px}
+  .side.freya .friends img:nth-child(1){width:min(38%,14vh)}
+  .side.freya .friends img:nth-child(2){width:min(25%,9.5vh)}
+  .side.freya .friends img:nth-child(3){width:min(26%,10vh)}
 }
 @media(max-height:560px) and (orientation:landscape){
   .sides{min-height:320px}
   .side{padding:14px 12px 6px}
-  .side .name{font-size:min(11vw,64px)}
+  .side .name{font-size:min(8.6vw,64px)}
   .side p{display:none}
   .side .go{margin-top:6px;min-height:52px;font-size:22px}
 }

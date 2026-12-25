@@ -1,4 +1,4 @@
-// The secret word box on each girl's page. Needs progress.js first.
+// The secret word box on each child's page. Needs progress.js first.
 {
   const box = document.querySelector('.secret');
   const section = box.dataset.section;

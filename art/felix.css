@@ -1,0 +1,32 @@
+/* Felix's page and his side of the landing page, matching felix/dino-chomp/. Load it after site.css. */
+@font-face{font-family:"Lilita One";src:url(../felix/dino-chomp/fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Baloo 2";src:url(../felix/dino-chomp/fonts/baloo-2-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+.felix{--ink:#241a12;--bone:#fff6df;background:#8dbf4a url(dino-island.webp) 32% bottom/cover;color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif;font-weight:800}
+.felix .name{color:#ffd23e;font-family:"Lilita One",sans-serif;font-weight:400;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
+.felix .go{border:3px solid var(--ink);border-radius:20px;background:#ff8a1f;color:var(--ink);box-shadow:0 6px 0 var(--ink);padding:6px 34px;font-family:"Lilita One",sans-serif;font-weight:400}
+
+/* Landing page */
+.side.felix .friends img:nth-child(1){width:min(58%,46vh);margin-right:-6%}
+.side.felix .friends img:nth-child(2){width:min(46%,36vh)}
+
+.side.felix p{color:var(--bone);-webkit-text-stroke:.28em var(--ink);paint-order:stroke fill}
+
+/* His page */
+.room.felix{background-attachment:fixed}
+.felix .home{border:3px solid var(--ink);border-radius:20px;background:var(--bone);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+.felix .game,.felix .secret{border:4px solid var(--ink);border-radius:28px;background:var(--bone);color:var(--ink);box-shadow:0 8px 0 var(--ink)}
+.felix .game{flex-basis:320px;max-width:520px}
+.felix .pic>.cover{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
+.felix .game .pic{height:clamp(200px,33vh,340px);border-bottom:4px solid var(--ink)}
+.felix .game .info{background:none}
+.felix .game h2{font-family:"Lilita One",sans-serif;font-weight:400}
+.felix .game p{text-wrap:balance}
+.felix .game p,.felix .secret .note{color:#57432f}
+.felix .secret input{border-color:var(--ink);background:#fff;color:var(--ink);font:800 26px "Baloo 2",sans-serif;padding-top:0}
+.felix .secret button{padding:4px 22px;border:3px solid var(--ink);background:#ff8a1f;color:var(--ink);font:22px "Lilita One",sans-serif}
+.felix .secret :is(.no,.peek,.change){background:#f0dcae;color:var(--ink)}
+
+@media(max-width:1100px) and (orientation:portrait){
+  .side.felix .friends img:nth-child(1){width:min(44%,23vh)}
+  .side.felix .friends img:nth-child(2){width:min(36%,19vh)}
+}
