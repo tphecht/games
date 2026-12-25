@@ -42,7 +42,7 @@ for (const id in pages) if (pages[id].pic && !pics[pages[id].pic]) problems.push
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
 const curled = JSON.parse(JSON.stringify(pages), (k, v) =>
-  (typeof v === 'string' && !['to', 'if', 'pic'].includes(k) ? curl(v) : v));
+  (typeof v === 'string' && !['to', 'if', 'pic', 'flow'].includes(k) ? curl(v) : v));
 const story = JSON.stringify({ pages: curled, pics, endings: endings.map(curl).sort() });
 fs.writeFileSync(path.join(out, 'story.bin'), seal('story', zlib.gzipSync(story, { level: 9 })));
 for (const f of fs.readdirSync(out)) if (!keep.has(f)) fs.rmSync(path.join(out, f));

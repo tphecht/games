@@ -2,8 +2,12 @@
 //
 //   == id                 starts a page
 //   @ch  @pic  @end  @hint   chapter title, picture, ending name, a nudge under an ending
+//   @set flag, flag       flags that reading the page sets
 //   [if a&!b] [else] [end]   text or choices shown only when the conditions hold; may be nested
-//   > Choice text -> page | set flag, count+1 | if a&!b
+//   > Choice text -> page | set flag, flag | if a&!b
+//   >> page               no choice here: the text runs straight on into that page
+//
+// A page needs at least two choices, or a >>, or an @end.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -24,6 +28,8 @@ export function parse(dir) {
         page = pages[m[1]] = { body: [] };
         stack = [page.body];
       } else if ((m = /^@(ch|pic|end|hint) (.+)$/.exec(line))) page[m[1]] = m[2];
+      else if ((m = /^@set (.+)$/.exec(line))) page.set = m[1].split(',').map((s) => s.trim());
+      else if (line[0] === '@') bad(file, n, 'unknown @');
       else if ((m = /^\[if (.+)\]$/.exec(line))) {
         const block = { if: m[1], then: [], else: [] };
         stack.at(-1).push(block);
@@ -35,7 +41,8 @@ export function parse(dir) {
       } else if (line === '[end]') {
         if (stack.length < 2) bad(file, n, 'stray [end]');
         stack.pop();
-      } else if (line.startsWith('> ')) {
+      } else if ((m = /^>> (\w+)$/.exec(line))) stack.at(-1).push({ flow: m[1] });
+      else if (line.startsWith('>')) {
         m = /^> (.+) -> (\w+)((?: \| (?:set|if) [^|]+)*)$/.exec(line);
         if (!m) bad(file, n, 'choice not understood');
         const c = { say: m[1], to: m[2] };

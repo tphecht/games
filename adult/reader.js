@@ -3,7 +3,7 @@
 // A save is { name, at, steps }, where steps is every page visited as [page, flags set on the way
 // in, the words of the choice]. Flags are worked out again from the steps, so going back is just
 // dropping steps. "shared" holds what belongs to all three files: endings found, choices taken.
-import { open, apply } from './engine.js';
+import { apply, turn } from './engine.js';
 
 const TITLE = 'The Midwinter Clause';
 const DEFAULT_NAME = 'Nell';
@@ -147,8 +147,19 @@ function lookButtons() {
 
 // ---------- the shelf ----------
 const when = (at) => new Date(at).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-const chapterOf = (steps) => steps.map(([id]) => book.pages[id]?.ch).filter(Boolean).at(-1);
-const pictureOf = (steps) => steps.map(([id]) => book.pages[id]?.pic).filter(Boolean).at(-1) ?? 'cover';
+// What was read at each step: a step can run on through several pages.
+function replay(steps) {
+  let flags = {};
+  return steps.map(([id, set]) => {
+    if (!book.pages[id]) return { parts: [], choices: [], flags };
+    const t = turn(book.pages, id, apply(set, flags));
+    flags = t.flags;
+    return t;
+  });
+}
+const pagesOf = (steps) => replay(steps).flatMap((t) => t.parts.map((p) => p.page));
+const chapterOf = (steps) => pagesOf(steps).findLast((p) => p.ch)?.ch;
+const pictureOf = (steps) => pagesOf(steps).findLast((p) => p.pic)?.pic ?? 'cover';
 
 function shelf(focusSlot) {
   slot = null;
@@ -158,7 +169,7 @@ function shelf(focusSlot) {
     el('div', { className: 'bar' }, el('span'), ...lookButtons(), button('Lock', lock, '')),
     el('header', { className: 'cover' }, img('cover'), el('div', {},
       el('h1', { textContent: TITLE, tabIndex: -1 }),
-      el('p', { textContent: 'A debt, a castle with opinions, and twelve nights to choose. What happens next is up to you.' }))),
+      el('p', { textContent: 'A bad contract, a winter court, and twelve nights to choose. What happens next is up to you.' }))),
     el('div', { className: 'shelf' },
       el('div', { className: 'slots' }, ...cards),
       el('section', { className: 'endings' },
@@ -193,7 +204,7 @@ function card(n) {
       el('div', { className: 'row' }, button('Start a new story', showNew, 'solid'))));
     return box;
   }
-  const end = book.pages[save.steps.at(-1)[0]]?.end;
+  const end = pagesOf(save.steps).at(-1)?.end;
   const startOver = () => {
     box.lastChild.replaceWith(el('div', {}, el('p', { textContent: `This replaces ${save.name}’s story. The endings you’ve found are kept.` }),
       el('div', { className: 'row' }, button('Replace it', showNew, 'solid'), button('Keep it', () => shelf(n)))));
@@ -222,40 +233,45 @@ function goTo(steps) {
 
 function show() {
   const { steps, name } = saves[slot];
-  const [id] = steps.at(-1);
-  const page = book.pages[id];
-  const flags = steps.reduce((f, [, set]) => apply(set, f), {});
-  const { text, choices } = open(page, flags);
-  const before = book.pages[steps.at(-2)?.[0]]?.pic;
-
+  const turns = replay(steps);
+  const { parts, choices, flags } = turns.at(-1);
+  const { id, page: last } = parts.at(-1);
   const list = el('div', { className: 'choices' });
   for (const c of choices) {
     const mark = `${id}>${c.to}`;
-    const others = choices.length > 1 && shared().taken.includes(mark);
+    const before = shared().taken.includes(mark);
     list.append(el('button', { type: 'button', onclick: () => {
-      if (choices.length > 1 && !shared().taken.includes(mark)) put('shared', { ...shared(), taken: [...shared().taken, mark] });
+      if (!before) put('shared', { ...shared(), taken: [...shared().taken, mark] });
       goTo([...steps, [c.to, c.set ?? [], c.say]]);
-    } }, ...rich(c.say, name), others ? el('small', { textContent: 'You’ve chosen this before' }) : null));
+    } }, ...rich(c.say, name), before ? el('small', { textContent: 'You’ve chosen this before' }) : null));
   }
 
-  const article = el('article', { tabIndex: -1 },
-    page.ch ? el('h2', { textContent: page.ch }) : null,
-    ...text.map((t) => el('p', {}, ...rich(t, name))),
-    page.end ? finis(page, steps) : list);
+  // A picture is shown when it changes. The first one goes above the page.
+  let shown = turns.slice(0, -1).flatMap((t) => t.parts).findLast((p) => p.page.pic)?.page.pic;
+  const top = parts[0].page.pic && parts[0].page.pic !== shown ? img(shown = parts[0].page.pic, 'pic') : null;
+  const article = el('article', { tabIndex: -1 });
+  for (const { page, text } of parts) {
+    if (page.pic && page.pic !== shown) article.append(img(shown = page.pic, 'pic'));
+    if (page.ch) article.append(el('h2', { textContent: page.ch }));
+    article.append(...text.map((t) => el('p', {}, ...rich(t, name))));
+  }
+  article.append(last.end ? finis(last, steps, turns) : list);
   const back = button('Back', () => goTo(steps.slice(0, -1)), '');
   back.hidden = steps.length < 2;
   app.replaceChildren(
     el('div', { className: 'bar' }, button('Shelf', () => shelf(slot), ''), back, el('span'),
       button('Story so far', soFar, ''), ...lookButtons()),
-    ...(page.pic && page.pic !== before ? [img(page.pic, 'pic')] : []), article);
+    ...(top ? [top] : []), article);
   scrollTo(0, 0);
   article.focus({ preventScroll: true });
-  for (const c of choices) if (book.pages[c.to].pic) picture(book.pages[c.to].pic).catch(() => {});
+  for (const c of choices) {
+    for (const { page } of turn(book.pages, c.to, apply(c.set, flags)).parts) if (page.pic) picture(page.pic).catch(() => {});
+  }
 }
 
-function finis(page, steps) {
+function finis(page, steps, turns) {
   if (!shared().ends.includes(page.end)) put('shared', { ...shared(), ends: [...shared().ends, page.end] });
-  const clock = steps.findLastIndex(([id]) => id === 'm1');
+  const clock = turns.findLastIndex((t) => t.parts.some((p) => p.id === 'm1'));
   return el('div', { className: 'finis' }, el('strong', { textContent: page.end }),
     page.hint ? el('p', { textContent: page.hint }) : null,
     el('p', { textContent: `You’ve found ${shared().ends.length} of ${book.endings.length} endings.` }),
@@ -268,13 +284,11 @@ function finis(page, steps) {
 function soFar() {
   const { steps, name } = saves[slot];
   const list = el('ol');
-  steps.forEach(([id], i) => {
-    const page = book.pages[id];
-    if (!page) return;
+  replay(steps).forEach(({ parts }, i) => {
     const next = steps[i + 1];
-    const item = el('li', {}, page.ch ? el('h3', { textContent: page.ch }) : null);
-    if (next) item.append(el('button', { type: 'button', onclick: () => { box.close(); goTo(steps.slice(0, i + 1)); } }, ...rich(next[2], name)));
-    list.append(item);
+    const item = el('li', {}, ...parts.filter((p) => p.page.ch).map((p) => el('h3', { textContent: p.page.ch })));
+    if (next && parts.length) item.append(el('button', { type: 'button', onclick: () => { box.close(); goTo(steps.slice(0, i + 1)); } }, ...rich(next[2], name)));
+    if (item.hasChildNodes()) list.append(item);
   });
   const box = el('dialog', { onclose: () => box.remove(), onclick: (e) => { if (e.target === box) box.close(); } },
     el('header', {}, el('h2', { textContent: 'Story so far' }), button('Close', () => box.close())),

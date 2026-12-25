@@ -71,10 +71,11 @@ input { background: var(--raised); border: 1px solid var(--line); border-radius:
 .bar span { flex: 1; }
 
 /* the page */
-.pic { display: block; width: 100%; max-width: 76rem; margin: 0 auto; aspect-ratio: 16/9; max-height: 66dvh; object-fit: cover; background: var(--raised); }
+.pic { display: block; width: 100%; max-width: 76rem; margin: 0 auto; aspect-ratio: 3/2; max-height: 74dvh; object-fit: cover; object-position: 50% 25%; background: var(--raised); }
 .fade { animation: fade .7s ease-out; }
 @keyframes fade { from { opacity: 0; } }
 article { max-width: 36em; margin: 0 auto; padding: 1.8rem 1.3rem 5rem; font-size: var(--size); line-height: 1.58; }
+article .pic { --w: min(100vw, 52rem); width: var(--w); max-width: none; margin: 2.4rem calc(50% - var(--w) / 2); }
 article h2 { font-size: 2.15em; margin: .2em 0 .7em; font-style: italic; }
 article p { margin-bottom: .95em; hanging-punctuation: first; text-wrap: pretty; overflow-wrap: break-word; }
 .choices { display: grid; gap: .7rem; margin-top: 2rem; }
