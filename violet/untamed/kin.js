@@ -1,6 +1,6 @@
 // Loners, your mate, the den, the young ones, and the clan that grows out of all this.
 import { Life, nextId, pick, chance, rand, far, turnTo, cap } from './life.js';
-import { height, clamp, dry, DENS, PLACES, wood } from './map.js';
+import { height, clamp, dry, hexAt, HEXES, DENS, PLACES, wood } from './map.js';
 import { YOU, WILD, NAMES, LONERS, GREETINGS, EARNED } from './kinds.js';
 import { COATS } from './coats.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, floor } = Math;
@@ -12,7 +12,12 @@ const other = s => s === 'f' ? 'm' : 'f', say = (t, me, they) => t.replaceAll('{
 
 Object.assign(Life.prototype, {
   freeName(more = []) { const used = new Set([this.name, ...this.clan.map(c => c.name), ...this.young.map(y => y.name), ...(this.loners || []).map(l => l.name), ...more]), l = NAMES.filter(n => !used.has(n)); return pick(l.length ? l : NAMES); },
-  startLoners(saved) { this.loners = []; LONERS.forEach((L, i) => { const s = saved?.find(s => s.id === L.id) || { id: L.id, name: this.freeName(), coat: floor(rand(0, COATS[this.kind].length)), sex: i % 3 === 2 ? this.sex : other(this.sex), trust: 0, step: 0, met: false, gone: '' }; this.loners.push({ ...s, L, x: L.at[0], z: L.at[1] }); }); },
+  // Loners live where no rival does: at their own spot if it is free and not on a border, else in the nearest free land. No dice, so they are found there again after loading
+  lonerHome(L) {
+    const rival = i => this.owner[i] > 0, free = h => !rival(h.i) && !h.next.some(rival), own = hexAt(...L.at); if (own && free(own)) return L.at; const apart = h => this.loners.every(l => l.L === L || hypot(l.x - h.x, l.z - h.z) > 190) && LONERS.every(o => o === L || hypot(o.at[0] - h.x, o.at[1] - h.z) > 150), list = HEXES.filter(h => !rival(h.i)), best = [h => free(h) && apart(h), free, () => true].map(f => list.filter(f)).find(l => l.length); if (!best) return L.at;
+    const h = best.sort((a, b) => hypot(a.x - L.at[0], a.z - L.at[1]) - hypot(b.x - L.at[0], b.z - L.at[1]))[0]; let n = 0; return dry(h.x, h.z, 45, () => (n += .381) % 1);
+  },
+  startLoners(saved) { this.loners = []; LONERS.forEach((L, i) => { const s = saved?.find(s => s.id === L.id) || { id: L.id, name: this.freeName(), coat: floor(rand(0, COATS[this.kind].length)), sex: i % 3 === 2 ? this.sex : other(this.sex), trust: 0, step: 0, met: false, gone: '' }; const [x, z] = this.lonerHome(L); this.loners.push({ ...s, L, x, z }); }); },
   along() { return this.bodies.filter(b => b.with); },
   member(id) { return this.clan.find(c => c.id === id); },
   // ---------- Bodies of friends and family ----------
@@ -44,7 +49,7 @@ Object.assign(Life.prototype, {
     const l = b.loner, m = this.me, d = far(b, m); b.wait -= dt; l.x = b.x; l.z = b.z; if (b.pal) { b.pal.t -= dt; b.yaw += turnTo(b.yaw, atan2(m.x - b.x, m.z - b.z)) * min(1, dt * 5); if (b.pal.run) this.go(b, m.x + sin(this.t * 1.1) * 7, m.z + cos(this.t * 1.1) * 7, 8, dt); else this.idle(b, dt, b.pal.pose); if (b.pal.t < 0) b.pal = null; return; } if (d < 28 && !l.seen) { l.seen = true; if (!l.met) this.say('Somebody is watching you. Walk slowly, or sit down.', 'heart'); }
     if (l.step === 1 && l.L.wish.do !== 'food') { if (d > 70 && !m.fly) { const [x, z] = dry(m.x - sin(m.yaw) * 20, m.z - cos(m.yaw) * 20, 5); b.x = x; b.z = z; } if (d > 3.6) { this.go(b, m.x, m.z, min(this.K.run, max(this.K.walk, m.speed) * (d > 9 ? 1.4 : 1)), dt); b.pose = 'stand'; } else this.idle(b, dt, this.fighting ? 'growl' : 'stand'); return; }
     const calm = l.trust > 18, rude = m.speed > 7 && d < 17 && !calm; if (rude) { b.shy = 2.2; if (this.ready('rude' + l.id, 12)) { l.trust = max(0, l.trust - 2); this.say('Too fast! Come closer slowly.', 'heart'); } } if (b.shy > 0) { b.shy -= dt; this.go(b, b.x * 2 - m.x, b.z * 2 - m.z, 7, dt); b.pose = 'stand'; return; } if (d < 14) { b.yaw += turnTo(b.yaw, atan2(m.x - b.x, m.z - b.z)) * min(1, dt * 3); this.idle(b, dt, d < 5 ? calm ? 'happy' : 'look' : calm ? 'sit' : 'look'); return; }
-    if (b.wait < 0) { b.wait = rand(4, 10); const [x, z] = dry(l.L.at[0], l.L.at[1], 22); b.to = chance(.5) ? { x, z } : null; b.rest = pick(['sit', 'lie', 'stand', 'groom', 'look']); } if (b.to && hypot(b.to.x - b.x, b.to.z - b.z) > 1) { this.go(b, b.to.x, b.to.z, this.K.walk, dt); b.pose = 'stand'; } else { b.to = null; this.idle(b, dt, b.rest || 'sit'); }
+    if (b.wait < 0) { b.wait = rand(4, 10); const [x, z] = dry(b.home.x, b.home.z, 22); b.to = chance(.5) ? { x, z } : null; b.rest = pick(['sit', 'lie', 'stand', 'groom', 'look']); } if (b.to && hypot(b.to.x - b.x, b.to.z - b.z) > 1) { this.go(b, b.to.x, b.to.z, this.K.walk, dt); b.pose = 'stand'; } else { b.to = null; this.idle(b, dt, b.rest || 'sit'); }
   },
   nearLoner(r = 5) { return this.bodies.filter(b => b.loner && !b.shy && far(b, this.me) < r).sort((a, b) => far(a, this.me) - far(b, this.me))[0]; },
   meet(b) { const l = b.loner; if (!l.met) { l.met = true; this.count('met'); this.gain(15); } this.card('loner', { b, l }); },
@@ -100,7 +105,7 @@ Object.assign(Life.prototype, {
   // Go on as somebody else: a grown young one, or a friend. The one you were stays in the clan
   become(c) { const old = { id: 'e' + floor(rand(1e5, 9.99e5)), name: this.name, coat: this.coat, sex: this.sex, earned: this.earned, role: 'guard', str: 1 + floor(this.traits.str / 2), bond: 100, from: 'you', out: false }; this.clan = this.clan.filter(o => o !== c); this.clan.push(old); if (this.mate === c.id) this.mate = old.id; else if (c.from === 'born') { this.mate = null; this.loners.filter(l => l.gone === 'left').forEach(l => { l.gone = ''; }); } this.name = c.name; this.coat = c.coat; this.sex = c.sex; this.earned = c.earned || ''; this.me.coat = c.coat; const s = ['str', 'spd', 'sta', 'nose']; this.points += Math.max(0, s.reduce((a, k) => a + this.traits[k] - 1, 0) - 1); for (const k of s) this.traits[k] = 1; this.bodies = this.bodies.filter(b => b.member !== c); this.expect = 0; this.count('lives'); if (this.loners.every(l => l.gone || !this.canMate(l))) this.newcomer(); this.hooks.change('all'); this.dirty = true; },
   // When every loner has found a home, a new one comes over the pass
-  newcomer() { const l = this.loners.find(l => l.gone); if (!l) return; const i = this.loners.indexOf(l); this.loners[i] = { id: l.id, name: this.freeName(), coat: floor(rand(0, COATS[this.kind].length)), sex: other(this.sex), trust: 0, step: 0, met: false, gone: '', L: l.L, x: l.L.at[0], z: l.L.at[1] }; this.say('A stranger has come over the mountains.', 'heart'); },
+  newcomer() { const l = this.loners.find(l => l.gone); if (!l) return; const i = this.loners.indexOf(l); const [x, z] = this.lonerHome(l.L); this.loners[i] = { id: l.id, name: this.freeName(), coat: floor(rand(0, COATS[this.kind].length)), sex: other(this.sex), trust: 0, step: 0, met: false, gone: '', L: l.L, x, z }; this.say('A stranger has come over the mountains.', 'heart'); },
 });
 const soon = []; function setSoon(L, s, fn) { soon.push({ L, at: L.t + s, fn }); }
 const step = Life.prototype.step; Life.prototype.step = function (dt, i) { step.call(this, dt, i); for (let k = soon.length - 1; k >= 0; k--) { const s = soon[k]; if (s.L !== this) soon.splice(k, 1); else if (s.at <= this.t) { soon.splice(k, 1); s.fn(); } } };
