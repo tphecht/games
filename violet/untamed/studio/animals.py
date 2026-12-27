@@ -69,24 +69,24 @@ def dog(name, bulk=1, leg=1, muzzle=1, ear=1, brush=1, ruff=1, fur=.034, info=No
 
 # ---------- Cats: wildcat and the great cat ----------
 def cat(name, great=0, info=None):
-    g = great; S = 1; fur = .026 - .006 * g; P = lambda x, y, z: A(x, y, z); b = 1 + .16 * g
-    # the wildcat has a shorter face, larger ears and a fuller tail; the great cat is longer and heavier
-    J = dict(root=P(0, .60, -.40), spine=P(0, .60, -.12), chest=P(0, .60, .17), neck=P(0, .635, .36), neck2=P(0, .70, .46), head=P(0, .765, .55), jaw=P(0, .735, .60), ear=P(.056, .845, .59),
+    g = great; S = 1; fur = .026 - .006 * g; dy, dz = (.012, -.085) if g else (-.004, -.150); short = .93 if g else .84; P = lambda x, y, z: A(x, y, z * short if z < 0 else z); b = 1 + .16 * g
+    # the wildcat has a shorter face, larger ears and a fuller tail; the great cat is longer and heavier. dy, dz: where the head sits (a cat has hardly any neck)
+    hs = 1.24 if g else 1.36; H = lambda x, y, z: A(x * hs, .785 + dy + (y - .785) * hs, .60 + dz + (z - .60) * hs)
+    J = dict(root=P(0, .60, -.40), spine=P(0, .60, -.12), chest=P(0, .60, .17), neck=P(0, .640, .29), neck2=P(0, .700 + dy * .6, .46 + dz * .85), head=P(0, .765 + dy, .55 + dz), jaw=P(0, .735 + dy, .60 + dz), ear=P(.056 * hs / 1.1, .785 + dy + .056 * hs, .59 + dz),
              tail=[P(0, .605, -.52), P(0, .55, -.63), P(0, .45, -.73), P(0, .36, -.84), P(0, .32, -.97), P(0, .34, -1.10)],
              arm=[P(.075, .62, .20), P(.095, .47, .305), P(.10, .365, .19), P(.10, .14, .225), P(.10, .045, .245)],
              leg=[P(.08, .56, -.41), P(.105, .38, -.27), P(.105, .215, -.49), P(.105, .05, -.455)])
-    hs = 1.10 if g else 1.12; H = lambda x, y, z: A(x * hs, .785 + (y - .785) * hs, .60 + (z - .60) * hs)
-    an = Animal(name, step=.015, wide=.24, tall=1.06, back=-1.36, front=.92, fx=[(0, .11, .009)], fy=[(-.03, .09, .010), (H(0, .7495, 0)[1] + .012, H(0, .7495, 0)[1] - .014, .0035), (.68, .98, .008)], fz=[(.5, .84, .008), (.18, .33, .011), (-.52, -.38, .011)], fur=fur, care=dict(y=[(.68, 1., 1.6)], z=[(.5, .85, 1.9)]), info=dict(info or {}, high=.62))
+    an = Animal(name, step=.015, wide=.24, tall=1.16, back=-1.36 * short, front=.92, fx=[(0, .11, .009)], fy=[(-.03, .09, .010), (H(0, .7495, 0)[1] + .012, H(0, .7495, 0)[1] - .014, .0035), (.70, 1.04, .008)], fz=[(.34 if not g else .42, .80, .008), (.18, .33, .011), (-.52 * short, -.38 * short, .011)], fur=fur, care=dict(y=[(.70, 1.06, 1.6)], z=[(.38 if not g else .43, .80, 1.9)]), info=dict(info or {}, high=.62))
     skeleton(an, J)
     an.ball('chest', P(0, .545, .16), (.118 * b, .142 * b, .26), .06); an.ball('spine', P(0, .545, -.14), (.105 * b, .118 * b, .28), .10); an.ball('root', P(0, .555, -.40), (.112 * b, .122 * b, .17), .09, flow=(0, -.4, -1))
-    an.limb('neck', P(0, .595, .30), P(0, .69, .46), .104 * b, .088 * b, .08, flow=(0, -.4, -1), fur=fur * 1.3); an.limb('neck2', P(0, .69, .46), P(0, .765, .55), .088 * b, .076, .06, flow=(0, -.4, -1), fur=fur * 1.2); an.ball('neck', P(0, .59, .37), (.075 * b, .09, .075), .07, flow=(0, -1, -.3), fur=fur * 1.5)
+    an.limb('neck', P(0, .600, .23), P(0, .69 + dy * .6, .46 + dz * .85), .112 * b, .098 * b, .08, flow=(0, -.4, -1), fur=fur * 1.3); an.limb('neck2', P(0, .69 + dy * .6, .46 + dz * .85), P(0, .765 + dy, .55 + dz), .098 * b, .088, .06, flow=(0, -.4, -1), fur=fur * 1.2); an.ball('neck', P(0, .60, .32), ((.086 if g else .098) * b, .10, .080), .07, flow=(0, -1, -.3), fur=fur * (1.5 if g else 1.9))
     # a round head with a short broad muzzle
     an.ball('head', H(0, .800, .605), (.080 * hs, .070 * hs, .083 * hs), .045, flow=(0, .1, -1), fur=fur * .5); an.ball('head', H(.046, .765, .612), (.041 * hs, .043 * hs, .047 * hs), .04, flow=(.9, -.6, -1), fur=fur * (.7 if g else 1.35)); an.limb('head', H(0, .810, .665), H(0, .782, .708), .026 * hs, .0165 * hs, .03, flow=(0, 1, -.6), fur=fur * .12)
     an.ball('head', H(.0195, .7655, .700), (.0235 * hs, .0195 * hs, .026 * hs), .012, flow=(1, 0, -1), fur=fur * .2); an.ball('head', H(0, .782, .7215), (.0125 * hs, .0085 * hs, .009 * hs), .008, flow=(0, 0, -1), fur=.001); an.ball('head', H(.036, .828, .657), (.024 * hs, .011 * hs, .022 * hs), .018, flow=(0, .4, -1), fur=fur * .25)
-    an.limb('jaw', H(0, .738, .635), H(0, .7385, .697), .029 * hs, .0195 * hs, .010, flat=(1, .85), flow=(0, -.4, -1), fur=fur * .3); an.cut(H(0, .7495, .695), (.031 * hs, .0032, .036 * hs), k=.003)
+    an.limb('jaw', H(0, .738, .635), H(0, .7385, .697), .029 * hs, .0195 * hs, .010, flat=(1, .85), flow=(0, -.4, -1), fur=fur * .3); an.cut(H(0, .7495, .695), (.031 * hs, .0024, .036 * hs), k=.003)
     e = .75 if g else 1.05
     if g: an.ball('earL', H(.060, .852, .590), (.030, .032, .017), .02, flow=(0, 1, -.2), fur=fur * .4); an.cut(H(.062, .858, .612), (.019, .022, .014), k=.01)
-    else: an.limb('earL', H(.052, .838, .592), H(.073, .912, .582), .036, .0075, .02, flat=(1, .5), flow=(0, 1, -.1), fur=fur * .3); an.cut(H(.066, .878, .614), (.021, .040, .016), k=.01)
+    else: an.limb('earL', H(.052, .838, .592), H(.074, .918, .582), .047, .0085, .022, flat=(1, .45), flow=(0, 1, -.1), fur=fur * .3); an.cut(H(.066, .880, .616), (.029, .054, .018), k=.01)
     an.eye = [float(x) for x in H(.0355, .8055, .6665)] + [(.0165 if g else .0195) * hs]
     t = 1 + .22 * g
     an.ball('arm0L', P(.080, .53, .225), (.050 * b, .115, .085), .05, flow=(0, -1, -.4)); an.limb('arm1L', P(.092, .47, .295), P(.10, .37, .195), .056 * b, .046 * b, .04, flow=(0, -1, -.6)); an.limb('arm2L', P(.10, .37, .195), P(.10, .145, .222), .044 * t, .030 * t, .03, fur=fur * .6, soft=.012, s=(0, .5)); an.limb('arm3L', P(.10, .145, .222), P(.10, .05, .243), .030 * t, .029 * t, .02, fur=fur * .45, soft=.012, s=(.5, .8))
@@ -95,14 +95,14 @@ def cat(name, great=0, info=None):
     an.ball('leg3L', P(.105, .029, -.430), (.035 * t, .027, .046 * t), .02, fur=fur * .35, soft=.01, flow=(0, 0, 1))
     for x in (-.024, -.0085, .0085, .024):
         for bone, c in (('arm4L', P(.10 + x * t, .020, .298 * (1 if not g else 1.02) - abs(x) * .5)), ('leg3L', P(.105 + x * t, .020, -.394 + .006 * g - abs(x) * .5))): an.ball(bone, c, (.0115 * t, .0155, .017 * t), .008, fur=fur * .2, soft=.01, flow=(0, 0, 1))
-    for s in (1,): v, f = tube([H(.0125, .752, .708), H(.0125, .730 if g else .738, .705)], [.0045, .0008], 4); pair(an, v, f, 'head', 'tooth', fine=1)
+    if g: v, f = tube([H(.0125, .754, .706), H(.0125, .734 if g else .7455, .703)], [.0045, .0008], 4); pair(an, v, f, 'head', 'tooth', fine=1)
     r = [.046, .040, .037, .036, .037, .036, .012] if g else [.044, .045, .050, .055, .058, .054, .018]; tail(an, J, r, P(0, .40, -1.20), k=.04, fur=fur * (.8 if g else 1.6), s=(0, 1.2), soft=.03)
 
     def mark(an, p, n):
-        x, y, z = p.T; m = {}; hy, hz = .785 + (y - .785) / hs, .60 + (z - .60) / hs; front = z > .52
-        belly = step(-n[:, 1], -.05, .7) * step(y, .33, .43) * (1 - step(z, .5, .56)) * (z > -.55); throat = step(-n[:, 1] + n[:, 2] * .6, 0, .8) * step(z, .26, .4) * (1 - step(z, .54, .58)); muzzle = front * step(hz, .655, .69) * step(.792 - hy, -.004, .012); chin = front * step(.752 - hy, 0, .012); inner = step(.10 - x, 0, .04) * (1 - step(y, .3, .45)) * .7 * (z > -.56)
-        m['light'] = np.maximum.reduce([belly, throat, muzzle, chin, inner]); back = step(y, .55, .66) * step(n[:, 1], .1, .9) * (z < .5); m['dark'] = np.maximum.reduce([back, (z < -.55) * step(-z, 1.08, 1.16)]); m['face'] = front * step(hz, .58, .64); m['sock'] = 1 - step(y, .06, .22)
-        nose = (hz > .7165) & (hy > .7755) & (hy < .795) & (x < .0135 * hs); mouth = front & (np.abs(hy - .7495) < .0042) & (hz > .665) & (hz < .722) & (x < .036 * hs); ear_ = (x > .036 * hs) & (hy > .858) & (n[:, 2] > .4) & (hz < .635); m['part'] = np.select([nose, mouth, ear_], [1, 3, 6], 0); return m
+        x, y, z = p.T; m = {}; hy, hz = .785 + (y - dy - .785) / hs, .60 + (z - dz - .60) / hs; front = hz > .54; zz = np.where(z < 0, z / short, z); hd = dz
+        belly = step(-n[:, 1], -.05, .7) * step(y, .33, .43) * (1 - step(z, .5 + hd, .56 + hd)) * (zz > -.55); throat = step(-n[:, 1] + n[:, 2] * .6, 0, .8) * step(z, .20, .32) * (1 - step(hz, .55, .60)); muzzle = front * step(hz, .655, .69) * step(.792 - hy, -.004, .012); chin = front * step(.752 - hy, 0, .012); inner = step(.10 - x, 0, .04) * (1 - step(y, .3, .45)) * .7 * (zz > -.56)
+        m['light'] = np.maximum.reduce([belly, throat, muzzle, chin, inner]); back = step(y, .55, .66) * step(n[:, 1], .1, .9) * (z < .5 + hd); m['dark'] = np.maximum.reduce([back, (zz < -.55) * step(-zz, 1.08, 1.16)]); m['face'] = front * step(hz, .58, .64); m['sock'] = 1 - step(y, .06, .22)
+        nose = (hz > .7165) & (hy > .7755) & (hy < .795) & (x < .0135 * hs); mouth = front & (np.abs(hy - .7495) < .0030) & (hz > .665) & (hz < .722) & (x < .036 * hs); ear_ = (x > .036 * hs) & (hy > .858) & (n[:, 2] > .4) & (hz < .635); m['part'] = np.select([nose, mouth, ear_], [1, 3, 6], 0); return m
     return an, mark
 
 
