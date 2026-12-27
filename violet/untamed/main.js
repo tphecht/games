@@ -3,6 +3,7 @@ import { Life } from './life.js';
 import './wild.js';
 import './kin.js';
 import { View, QUALITY } from './view.js';
+import { HUNT } from './kinds.js';
 import { Hud } from './hud.js';
 import { Pages } from './pages.js';
 import { Pad } from './pad.js';
@@ -14,7 +15,7 @@ const NOTHING = { x: 0, z: 0 };
 
 class Game {
   constructor() {
-    this.save = { v: 1, at: 0, lives: [], options: { sound: true, music: true, look: 'auto', turn: 1, flip: false, hold: false } }; this.input = { x: 0, z: 0, run: false, sneak: false, jump: false, jumpHeld: false }; this.down = new Set(); this.scent = false; this.mode = 'menu'; this.view = new View($('view')); this.queue = []; this.touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', this.touch);
+    this.save = { v: 1, at: 0, lives: [], options: { sound: true, music: true, look: 'auto', turn: 1, flip: false, hold: false, hunt: 'easy' } }; this.input = { x: 0, z: 0, run: false, sneak: false, jump: false, jumpHeld: false }; this.down = new Set(); this.scent = false; this.mode = 'menu'; this.view = new View($('view')); this.queue = []; this.touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', this.touch);
     const act = fn => () => { const L = this.L; if (this.mode === 'play' && !Cards.open) fn(L); }; this.keys = { bite: act(L => L.bite()), jump: v => { this.input.jumpHeld = !!v; if (v && this.mode === 'play' && !Cards.open) this.input.jump = true; }, run: v => this.sprint(v), sneak: act(L => { this.sprinting = false; this.input.sneak = !this.input.sneak; }), walk: act(() => { this.walk = !this.walk; this.hud.say(this.walk ? 'Walking. Run still works.' : 'Back to a trot.', 'steps'); }), scent: act(L => this.smell(!this.scent)), mark: act(L => L.mark()), call: act(L => L.call()), growl: act(L => L.threaten()), fire: act(L => L.breath()), sit: act(L => { this.input.sneak = false; L.emote('sit'); }) };
     this.pages = new Pages(this); this.hud = new Hud(this); this.gamepad = new Pad(this); Cards.onchange = () => { document.body.classList.toggle('carded', !!Cards.open); if (!Cards.open) { this.down.clear(); this.input.jumpHeld = false; this.runHeld = false; if (this.mode === 'play') this.next(); } };
   }
@@ -26,9 +27,10 @@ class Game {
   show(d) { const l = this.save.lives[this.save.at], s = d || (l ? l : { kind: 'wolf', coat: 0, name: '', sex: 'f' }); this.mode = 'menu'; if (this.stage && this.stage.kind === s.kind) { this.stage.coat = this.stage.me.coat = s.coat; } else { const L = this.stage = new Life({ kind: s.kind, coat: s.coat, name: 'x', sex: 'f', hour: 16.8, day: 5, at: [151, 180, -.7] }); L.bodies = []; L.sites = []; } this.making = !!d; if (!this.shown) { this.shown = true; this.cut = true; } this.stageT = 0; }
   begin(d) { const L = new Life({ ...d, points: 0 }); this.save.lives.push(L.pack()); this.save.at = this.save.lives.length - 1; this.enter(L, true); this.store(); } play(i) { this.save.at = i; this.enter(new Life(this.save.lives[i])); }
   enter(L, fresh) {
-    this.L = L; this.mode = 'play'; this.stage = null; this.shown = false; $('menu').hidden = true; $('hud').hidden = false; this.view.forget(); this.view.look.yaw = L.me.yaw; this.view.look.pitch = .14; this.cut = true; this.queue = []; Sound.ear.kind = L.kind; this.smell(false); this.input.sneak = false; this.walk = this.sprinting = this.runHeld = false; this.hud.start(L); this.view.borders(L); L.hooks = { say: (t, i, o) => this.hud.say(t, i, o), sound: (n, at, v) => Sound.play(n, at, v), fx: (k, at, o) => this.view.fx(k, at, o), change: (k, v) => this.changed(k, v), card: (k, v) => { if (k === 'place') return this.hud.place(v); if (k === 'sleep') return this.sleep(v); this.queue.push([k, v]); if (!Cards.open && !this.isDark) this.next(); } };
+    this.L = L; this.huntSet(); this.mode = 'play'; this.stage = null; this.shown = false; $('menu').hidden = true; $('hud').hidden = false; this.view.forget(); this.view.look.yaw = L.me.yaw; this.view.look.pitch = .14; this.cut = true; this.queue = []; Sound.ear.kind = L.kind; this.smell(false); this.input.sneak = false; this.walk = this.sprinting = this.runHeld = false; this.hud.start(L); this.view.borders(L); L.hooks = { say: (t, i, o) => this.hud.say(t, i, o), sound: (n, at, v) => Sound.play(n, at, v), fx: (k, at, o) => this.view.fx(k, at, o), change: (k, v) => this.changed(k, v), card: (k, v) => { if (k === 'place') return this.hud.place(v); if (k === 'sleep') return this.sleep(v); this.queue.push([k, v]); if (!Cards.open && !this.isDark) this.next(); } };
     if (fresh) setTimeout(() => { if (this.L === L) { L.say('A new valley, and nobody knows your name yet.', 'paw'); L.say(this.gamepad.on ? 'Left stick to walk, right stick to look around. Tap LT to run. Press Y to follow scents.' : this.touch ? 'Left thumb to walk, right thumb to look around. Tap the running paw to run. Tap the nose to follow scents.' : 'Walk with W A S D or the arrow keys. Tap Shift to run. Press V to follow scents.', 'nose'); } }, 900); else L.say(`Welcome back, ${L.name}.`, 'paw');
   }
+  huntSet() { if (this.L) this.L.ease = HUNT[this.save.options.hunt] || HUNT.easy; }
   leave() { Cards.clear(); this.keep(); this.smell(false); this.L = null; this.view.forget(); $('hud').hidden = true; this.hud.start({ kind: 'wolf', K: { call: 'Howl' } }); $('hud').hidden = true; this.show(null); this.pages.menu(); }
   keep() { if (this.L && this.L.stage === 'play') { this.save.lives[this.save.at] = this.L.pack(); this.L.dirty = false; this.store(); } }
   store() { this.savedAt = performance.now(); GameProgress.save('violet', 'untamed', JSON.parse(JSON.stringify(this.save))); }

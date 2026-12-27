@@ -6,6 +6,13 @@ export const YOU = {
   greatcat: { name: 'Great cat', young: 'cub', youngs: 'cubs', group: 'pride', call: 'Roar', foot: 'paw', size: 1.32, r: .5, walk: 2.0, trot: 5.4, run: 14.6, wind: .72, bite: 12, sneak: .72, sneakBite: 3.4, team: 1.1, reach: 2.4, cam: 6.0, up: 1.35, say: 'The strongest bite in the valley and the fastest dash, but it tires soon.', o: { tail: 'cat', supple: .30, stripe: 34 } },
   dragon: { name: 'Dragon', young: 'hatchling', youngs: 'hatchlings', group: 'flight', call: 'Roar', foot: 'claw', size: 1.12, r: .8, walk: 2.2, trot: 5.6, run: 11.2, wind: 1.0, bite: 14, sneak: 1.25, sneakBite: 1.8, team: 1.1, reach: 3.4, cam: 9.5, up: 2.3, fly: 21, say: 'Flies over the whole valley and breathes fire. Too large to hide well.', o: { tail: 'dragon', neck: 1, supple: .12, still: false } },
 };
+// How hard hunting is (Settings). flee: speed of the prey, see: how well it notices you, wind: how long it can run, dodge: how sharply it turns,
+// leap: how far a bite springs at prey, wide: how well you must aim, bite: strength, kick: what a kick costs, grip: how fast you slip, warn: seconds to jump off, tire: how fast running tires you
+export const HUNT = {
+  easy: { flee: .72, see: .5, wind: .4, dodge: .35, leap: 4.6, wide: 2.0, bite: 1.7, kick: .4, grip: .45, warn: 1.5, tire: .6 },
+  middle: { flee: .86, see: .75, wind: .65, dodge: .65, leap: 3, wide: 1.6, bite: 1.3, kick: .7, grip: .7, warn: 1.1, tire: .8 },
+  wild: { flee: 1, see: 1, wind: 1, dodge: 1, leap: 0, wide: 1.25, bite: 1, kick: 1, grip: 1, warn: .85, tire: 1 },
+};
 // home: which kind of land it likes. many: how many live together
 export const WILD = {
   hare: { name: 'Hare', kind: 'hare', size: .42, r: .15, walk: 1.2, run: 12.0, wind: 7, hp: 5, meat: 22, sight: 20, many: [1, 3], home: 'grass', xp: 8, o: { hop: true, still: false } },
