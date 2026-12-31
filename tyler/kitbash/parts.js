@@ -35,11 +35,11 @@ const LIST = [
   body('hauler', 'Pack Hauler', 195, 0, 6, 2, { full: 15 }),
   body('priest', 'Field Medic', 150, 0, 5, 1, { heal: 12 }),
   body('ogre', 'Ogre', 270, 0, 7, 2, {}, { tier: 2 }),
-  body('fourarms', 'Four-Arms', 150, 0, 5, 4, {}, { tier: 2 }),
+  body('fourarms', 'Four-Arms', 132, 0, 5, 4, {}, { tier: 2 }),
   body('automaton', 'Automaton', 185, 3, 7, 2, {}, { head: 0, tier: 2 }),
   body('wraith', 'Wraith', 135, 0, 4, 2, { leap: 1, dodge: 20 }, { back: 0, tier: 2 }),
   body('centaur', 'Centaur', 220, 1, 3, 2, { charge: 100 }, { tier: 3 }),
-  body('colossus', 'Colossus', 285, 2, 8, 2, { splash: 15 }, { tier: 3 }),
+  body('colossus', 'Colossus', 270, 2, 8, 2, { splash: 12 }, { tier: 3 }),
 
   // One hand
   hand('club', 'Wooden Club', 1, 9, 12, 1, {}, { starter: 1 }),

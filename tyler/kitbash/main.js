@@ -1,12 +1,12 @@
 // Which screen to show, the start page, the lobby and the last page
 import { Line, newTable, store } from './net.js';
 import { $, esc, toast, pop, unpop, bandRow, points, partCard, dot, showFields } from './ui.js';
-import { ALL, PAINTS, PAINT_IDS } from './parts.js';
+import { ALL, PARTS, PAINTS, PAINT_IDS } from './parts.js';
 import { PICKS, ROUNDS, wayOf, pointsFor } from './draft.js';
 import { draft } from './draft-view.js';
 import { bench } from './bench.js';
 import { battle, leaveBattle, watched, standings, arenaForTests } from './battle.js';
-import { miniPic } from './photo.js';
+import { miniPic, partPic } from './photo.js';
 import * as sound from './sound.js';
 
 const app = $('#app'), bar = $('#bar');
@@ -147,14 +147,23 @@ function showShelf() {
 }
 
 // ---------- Last page ----------
+// Every sprue a player was handed in one round, with what they took. Open to everybody once the game is over.
+function lookBack(who, round) {
+  const rows = (S.logs?.[who] || []).slice((round - 1) * PICKS, round * PICKS);
+  pop(`<h2>The draft</h2>
+    <div class="tabs">${S.seats.map((s, i) => `<button data-do="who" data-n="${i}" class="${i === who ? 'on' : ''}" aria-pressed="${i === who}">${esc(s.name)}</button>`).join('')}</div>
+    <div class="tabs">${[1, 2, 3].map(n => `<button data-do="round" data-n="${n}" class="${n === round ? 'on' : ''}" aria-pressed="${n === round}">Round ${n}</button>`).join('')}</div>
+    <ol class="log">${rows.map(([parts, took]) => `<li><p>${took.map(k => PARTS[parts[k]].name).join(' and ')}</p><div>${parts.map((id, k) => `<span class="${took.includes(k) ? 'took' : ''}" title="${PARTS[id].name}"><img src="${partPic(id)}" alt="${PARTS[id].name}${took.includes(k) ? ', taken' : ''}"></span>`).join('')}</div></li>`).join('')}</ol>`,
+    (what, b) => lookBack(what === 'who' ? +b.dataset.n : who, what === 'round' ? +b.dataset.n : round), 'wide');
+}
 let cheered = 0;
 function final() {
   const top = Math.max(...S.seats.map(s => s.score)), best = S.seats.filter(s => s.score === top), me = S.seats[S.me].score === top;
   app.className = 'final';
   app.innerHTML = `<h1>${best.length > 1 ? `${best.map(b => esc(b.name)).join(' and ')} tie` : me ? 'You win' : `${esc(best[0].name)} wins`}</h1>
     ${bandRow((best.length > 1 && me ? S.seats[S.me] : best[0]).band, 'big')}${standings(S)}
-    <p class="row">${S.host === S.me ? '<button class="go" data-again>Play again with this table</button>' : `<span>${esc(S.seats[S.host]?.name || 'The host')} can start another game.</span>`}<button data-leave>Leave</button></p>`;
-  app.onclick = e => { if (e.target.closest('[data-again]')) send({ do: 'again' }); if (e.target.closest('[data-leave]')) location.hash = ''; };
+    <p class="row">${S.host === S.me ? '<button class="go" data-again>Play again with this table</button>' : `<span>${esc(S.seats[S.host]?.name || 'The host')} can start another game.</span>`}<button data-look>Look back at the draft</button><button data-leave>Leave</button></p>`;
+  app.onclick = e => { if (e.target.closest('[data-again]')) send({ do: 'again' }); if (e.target.closest('[data-look]')) lookBack(S.me, 1); if (e.target.closest('[data-leave]')) location.hash = ''; };
   const id = `${S.code}.${S.game}`, all = shelf();
   if (!all.some(g => g.id === id)) store.set('kitbash:shelf', JSON.stringify([{ id, day: Date.now(), place: S.seats.filter(s => s.score > S.seats[S.me].score).length + 1, score: S.seats[S.me].score, foes: S.seats.filter((_, i) => i !== S.me).map(s => s.name), band: S.seats[S.me].band }, ...all].slice(0, 15)));
   if (cheered !== S.game) { cheered = S.game; sound.play(me ? 'win' : 'lose'); }

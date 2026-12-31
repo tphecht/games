@@ -154,7 +154,7 @@ export class Kitbash extends DurableObject {
     const t = this.t, r = random(seed()), want = Math.max(t.size, t.seats.length), crew = [...BOTS.keys()].sort(() => r() - .5);
     while (t.seats.length < want) { const bot = crew.pop(); t.seats.push({ token: null, bot, name: BOTS[bot].name, score: 0, bits: [], band: [] }); }
     for (let i = t.seats.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [t.seats[i], t.seats[j]] = [t.seats[j], t.seats[i]]; }
-    for (const s of t.seats) Object.assign(s, { score: 0, bits: [], band: [], record: [], knives: 1, gone: s.gone ?? null, auto: false });
+    for (const s of t.seats) Object.assign(s, { score: 0, bits: [], band: [], record: [], log: [], knives: 1, gone: s.gone ?? null, auto: false });
     t.fields = drawFields(r);
     this.openRound(1);
   }
@@ -195,6 +195,9 @@ export class Kitbash extends DurableObject {
       t.seats.forEach((s, i) => {
         const p = this.packAt(i);
         p.seen[i] = [...new Set([...(p.seen[i] || []), ...p.parts.keys().filter(k => !p.gone[k])])];
+        // For looking back at the draft: what was on the sprue and what was taken (by place in that list)
+        const open = [...p.parts.keys()].filter(k => !p.gone[k]);
+        (s.log ||= []).push([open.map(k => p.parts[k]), [s.picked, s.second].filter(k => k !== null).map(k => open.indexOf(k))]);
         p.gone[s.picked] = 1;
         if (p.parts[s.picked] === 'knife') s.knives++; else s.bits.push(p.parts[s.picked]);
         // Two parts for one knife, which is left on the sprue in place of the second
@@ -239,6 +242,7 @@ export class Kitbash extends DurableObject {
       bits: s.bits, band: s.band, ready: !!s.ready, picked: s.picked ?? null, second: s.second ?? null, knives: s.knives ?? 0,
       fights: battle ? t.fights : [],
     };
+    if (t.phase === 'done') out.logs = t.seats.map(x => x.log || []);
     if (t.phase === 'draft') {
       const p = this.packAt(me), seen = p.seen[me] || [];
       // A clipped part shows as a gap. You are told what was there only if you saw this sprue before.

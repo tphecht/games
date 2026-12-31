@@ -118,6 +118,9 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 
 .place{color:var(--soft)}.place b{color:var(--paper)}.say .place{font-size:17px}.place button{min-height:44px;padding:4px 6px;font-size:16px}.boxhead{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.boxhead .place{font-size:15px}
 .fields{display:flex;flex-direction:column;gap:14px}.fields .now h3{color:var(--knife)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tabs button{min-height:44px;padding:6px 14px;font-size:17px}.tabs .on{background:var(--knife);color:#2a1e00}
+.log{counter-reset:pick;display:flex;flex-direction:column}.log li{counter-increment:pick;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}.log p{flex:0 0 210px;font-weight:600;color:var(--paper)}.log p::before{content:counter(pick) ". ";color:var(--soft)}.log div{flex:1 1 300px;display:flex;flex-wrap:wrap;gap:4px}
+.log span{width:52px;height:52px;border-radius:7px;background:#0a2822;padding:3px}.log img{width:100%;height:100%;object-fit:contain;opacity:.8}.log .took{background:var(--knife)}.log .took img{opacity:1}
 .knife{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:4px 16px 4px 10px}.knife img{height:34px}
 .was{position:absolute;left:12px;right:12px;bottom:8px;font-size:14px;color:var(--soft)}
 
@@ -189,8 +192,8 @@ button.slot:hover{background:#5d2a1f}
 .all{display:flex;flex-wrap:wrap;gap:6px}.all button{font-size:16px;font-weight:600}.all .win{color:var(--knife)}
 
 /* Last page */
-.final{align-items:center;gap:18px;text-align:center;justify-content:safe center}
-.final h1{font-size:clamp(54px,10vh,110px)}
+.final{align-items:center;gap:clamp(8px,1.6vh,18px);text-align:center;justify-content:safe center}
+.final h1{font-size:clamp(44px,8vh,110px)}
 .final .standings{width:min(620px,100%);text-align:left}
 .band{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;width:100%;max-width:1100px}
 .band figure{display:flex;flex-direction:column;align-items:center;text-align:center}
