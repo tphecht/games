@@ -28,7 +28,7 @@ export function draft(root, S, send) {
     }).join('')}</div>
     ${box(S)}`;
   const again = () => draft(root, S, send);
-  const pick = (slot, second = null) => { if (S.picked !== null) return; if (send(second === null ? { do: 'pick', slot } : { do: 'pick', slot, second })) { play('clip'); S.picked = slot; S.second = second; again(); } };
+  const pick = (slot, second = null) => { if (S.picked !== null) return; if (send({ do: 'pick', slot, second, at: S.round * 10 + S.pick })) { play('clip'); S.picked = slot; S.second = second; again(); } };
   root.onclick = e => {
     if (e.target.closest('[data-fields]')) return showFields(S);
     if (S.picked !== null) return;

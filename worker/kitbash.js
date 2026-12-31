@@ -121,6 +121,7 @@ export class Kitbash extends DurableObject {
       case 'start': if (!host || t.phase !== 'lobby') return 'not now'; this.start(); return;
       case 'pick': {
         if (t.phase !== 'draft' || s.picked !== null) return 'not now';
+        if (m.at !== undefined && m.at !== t.round * 10 + t.pick) return 'not now'; // meant for a sprue that has moved on
         const p = this.packAt(i);
         if (!Number.isInteger(m.slot) || !(m.slot in p.parts) || p.gone[m.slot]) return 'not there';
         const two = m.second ?? null;
