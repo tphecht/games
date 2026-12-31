@@ -102,6 +102,8 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 .sprue .gap.yours{color:var(--knife);font-weight:700}.sprue .gap.yours img{opacity:1;filter:none}
 .sprue .gap::before,.sprue .gap::after{width:7px}
 .sprue.done .cell[data-slot]{opacity:.45;cursor:default}
+/* Nine or ten parts, for five or six players: words run around a smaller picture */
+@media(min-width:760px){.sprue:is(.n9,.n10) .cell ul{clear:left}.sprue:is(.n9,.n10) .cell[data-slot]{display:block;min-height:196px;padding:10px 14px;font-size:14.5px;text-align:left}.sprue:is(.n9,.n10) .cell .pic{float:left;width:66px;height:66px;margin:0 8px 4px 0}.sprue:is(.n9,.n10) .cell .pic img{width:66px;height:66px;object-fit:contain}.sprue:is(.n9,.n10) .cell .txt{display:block}.sprue:is(.n9,.n10) .cell.on{padding-bottom:52px}.sprue:is(.n9,.n10) .clip{left:auto;right:10px;bottom:8px;width:100px;min-height:40px;font-size:19px}}
 .sprue.arrive{animation:in-w .38s cubic-bezier(.2,.8,.3,1)}.east .sprue.arrive{animation-name:in-e}
 @keyframes in-w{from{transform:translateX(-46%) rotate(-3deg);opacity:0}}
 @keyframes in-e{from{transform:translateX(46%) rotate(3deg);opacity:0}}
