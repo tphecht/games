@@ -1,10 +1,11 @@
 // The gaming table: shows one fight, blow by blow, from the list that fight.js wrote.
 import * as T from '../../violet/wildhearth/lib/three.js';
-import { Shape, mix, rng, texture } from '../../violet/wildhearth/geo.js';
+import { Shape, mix, rng } from '../../violet/wildhearth/geo.js';
 import { build, buildPart, bigOf } from './models.js';
 import { lights } from './photo.js';
 import { PARTS } from './parts.js';
 import { fight, W, H } from './fight.js';
+import { LOOKS, ground, scenery } from './scenery.js';
 import { play } from './sound.js';
 
 const SIDE = ['#ffc93c', '#ff6b57'];
@@ -17,7 +18,7 @@ export class Arena {
     const gl = this.gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     gl.toneMapping = T.NeutralToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
     this.scene = new T.Scene(); this.scene.background = new T.Color('#241a13'); this.scene.fog = new T.Fog('#241a13', 24, 46);
-    const sun = lights(this.scene, true); sun.position.set(-7, 13, 6); sun.shadow.mapSize.set(1536, 1536);
+    const sun = this.sun = lights(this.scene, true); sun.position.set(-7, 13, 6); sun.shadow.mapSize.set(1536, 1536);
     Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.camera = new T.PerspectiveCamera(32, 1, .5, 90);
     // Table distance between places. Seen from the side, ranks stand further apart so that nobody hides behind a neighbor.
@@ -48,21 +49,19 @@ export class Arena {
     s.at(L + 2.7, -.35, .9, s => { s.box(0, 0, 0, 2.6, .34, 1.9, '#23435f', { b: .04 }); s.box(0, .34, .06, 2.4, .28, 1.75, '#8b2f2a', { b: .04 }); s.box(.05, .345, 0, 2.5, .2, 1.8, '#efe7d2', { b: .01, shade: 0 }); }, { ry: .22 });
     s.at(-L - 1.6, -.33, -.9, s => { s.cyl(0, 0, 0, .09, 1.4, '#ffc93c', { n: 8 }); s.cyl(0, 1.4, 0, .06, .25, '#b9c2c9', { n: 8 }); s.box(0, 1.62, 0, .13, .5, .02, '#d9e0e5', { b: .005 }); }, { rx: Math.PI / 2, ry: .7 });
     const desk = new T.Mesh(s.build(), mat); desk.receiveShadow = desk.castShadow = true; this.scene.add(desk);
-    // The mat itself: painted ground, worn paths, a light grid
-    const tex = texture(1024, (g, n) => {
-      const q = rng(5); g.fillStyle = '#6f7d4a'; g.fillRect(0, 0, n, n);
-      for (let i = 0; i < 900; i++) { const x = q() * n, y = q() * n, d = 20 + q() * 90; const f = g.createRadialGradient(x, y, 0, x, y, d), c = ['90,106,58', '132,128,82', '84,96,52', '120,104,70'][q() * 4 | 0]; f.addColorStop(0, `rgba(${c},.35)`); f.addColorStop(1, `rgba(${c},0)`); g.fillStyle = f; g.fillRect(x - d, y - d, d * 2, d * 2); }
-      g.lineCap = 'round'; for (const [w, c] of [[120, 'rgba(142,120,86,.55)'], [80, 'rgba(164,140,102,.6)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-40, n * .56); g.bezierCurveTo(n * .3, n * .4, n * .6, n * .64, n + 40, n * .47); g.stroke(); }
-      for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${q() < .5 ? '40,48,24' : '190,186,130'},${.1 + q() * .2})`; g.fillRect(q() * n, q() * n, 1 + q() * 3, 1 + q() * 3); }
-      const bx = n * .55 / (L * 2), by = n * .55 / (D * 2), cw = (n - bx * 2) / W, ch = (n - by * 2) / H; g.lineWidth = 2; g.strokeStyle = 'rgba(255,250,220,.17)';
-      for (let i = 0; i <= W; i++) { g.beginPath(); g.moveTo(bx + i * cw, by); g.lineTo(bx + i * cw, n - by); g.stroke(); } for (let i = 0; i <= H; i++) { g.beginPath(); g.moveTo(bx, by + i * ch); g.lineTo(n - bx, by + i * ch); g.stroke(); }
-    }, false);
-    const top = new T.Mesh(new T.PlaneGeometry(L * 2 - .12, D * 2 - .12), new T.MeshStandardMaterial({ map: tex, roughness: .95 })); top.rotation.x = -Math.PI / 2; top.position.y = -.105; top.receiveShadow = true; this.scene.add(top);
-    // Low scenery along the edges
-    const e = new Shape(), q = rng(77);
-    for (let i = 0; i < 46; i++) { const a = q() < .5, x = a ? (q() < .5 ? -1 : 1) * (L - .22) : (q() * 2 - 1) * (L - .3), z = a ? (q() * 2 - 1) * (D - .3) : (q() < .5 ? -1 : 1) * (D - .22); if (q() < .5) e.ball(x, -.1, z, .12 + q() * .12, mix('#8d8a80', '#5f5d56', q()), { ry_: .1 + q() * .08, n: 7, k: 4 }); else for (let k = 0; k < 7; k++) e.at(x + (q() - .5) * .4, -.1, z + (q() - .5) * .4, s => s.cyl(0, 0, 0, .03, .16 + q() * .22, mix('#8aa04a', '#55702f', q()), { r2: .001, n: 4 }), { rx: (q() - .5) * .8, rz: (q() - .5) * .8 }); }
-    const edge = new T.Mesh(e.build(), mat); edge.castShadow = true; this.scene.add(edge);
   }
+  // The mat itself, with the ground, light and scenery of the battlefield
+  dress(field) {
+    if (this.field === field) return;
+    this.field = field; const L = (W * this.gx) / 2 + .55, D = (H * this.gz) / 2 + .55, k = LOOKS[field] || LOOKS.plain;
+    for (const o of this.dressing || []) { this.scene.remove(o); o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }
+    const top = new T.Mesh(new T.PlaneGeometry(L * 2 - .12, D * 2 - .12), new T.MeshStandardMaterial({ map: ground(field, L, D), roughness: .95 })); top.rotation.x = -Math.PI / 2; top.position.y = -.105; top.receiveShadow = true;
+    const edge = new T.Mesh(scenery(field, L, D), new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 })); edge.castShadow = edge.receiveShadow = true;
+    this.dressing = [top, edge]; this.scene.add(top, edge);
+    const [color, bright] = k.sun || ['#fff1da', 2.6]; this.sun.color.set(color); this.sun.intensity = bright; this.scene.children.find(o => o.isHemisphereLight).intensity = k.sky || 1.5;
+    this.haze();
+  }
+  haze() { const [c, near, far] = (LOOKS[this.field] || LOOKS.plain).fog || ['#241a13', 1.1, 2.4], d = this.eye?.length() || 20; this.scene.fog.color.set(c); this.scene.background.set(c); this.scene.fog.near = d * near; this.scene.fog.far = d * far; }
 
   size() {
     const { clientWidth: w, clientHeight: h } = this.canvas.parentElement; if (!w || !h) return;
@@ -74,13 +73,14 @@ export class Arena {
     const f = Math.tan(this.camera.fov * Math.PI / 360), pad = this.wide ? 1.05 : 1.02;
     const dist = Math.max(bw / 2 / f / this.camera.aspect * pad + bd / 2 * Math.cos(tip), (bd * Math.sin(tip) + 2.2) / 2 / f * 1.16);
     this.eye = new T.Vector3(Math.sin(this.turn) * Math.cos(tip), Math.sin(tip), Math.cos(this.turn) * Math.cos(tip)).multiplyScalar(dist);
-    this.camera.updateProjectionMatrix();
+    this.camera.updateProjectionMatrix(); this.haze();
   }
 
   // Sets the miniatures out. flip puts the second player on the near (or left) side.
   load(bandA, bandB, seed, flip, field, tell = () => {}) {
     for (const u of this.units) { this.figures.remove(u.obj); u.ring.geometry.dispose(); u.ring.material.dispose(); u.mesh.geometry.dispose(); u.mesh.material.dispose(); }
     for (const f of this.fx) this.scene.remove(f.obj);
+    this.dress(field);
     const f = fight(bandA, bandB, seed, true, field), bands = [bandA, bandB];
     this.fight = f; this.flip = flip; this.t = -14; this.at = 0; this.focus = null; this.fx = []; this.over_ = false; this.tell = tell; this.playing = true;
     this.units = f.units.map(u => {
