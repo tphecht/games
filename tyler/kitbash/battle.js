@@ -4,6 +4,7 @@ import { PARTS } from './parts.js';
 import { pointsFor, ROUNDS } from './draft.js';
 import { $, esc, points } from './ui.js';
 import { miniPic } from './photo.js';
+import { FIELDS } from './fields.js';
 import { fight } from './fight.js';
 import { play } from './sound.js';
 import { store } from './net.js';
@@ -30,10 +31,10 @@ function show(f, extra) {
   const flip = f.b === S.me, near = flip ? f.b : f.a, far = flip ? f.a : f.b;
   $('.after', root).hidden = true;
   const list = mineOf(S), n = list.indexOf(f);
-  $('.vs', root).innerHTML = `<b class="near">${esc(S.seats[near].name)}</b><i>vs</i><b class="far">${esc(S.seats[far].name)}</b>${extra ? '' : `<small>Fight ${n + 1} of ${list.length}, worth ${pointsFor(S.round)} point${S.round > 1 ? 's' : ''}</small>`}`;
+  $('.vs', root).innerHTML = `<b class="near">${esc(S.seats[near].name)}</b><i>vs</i><b class="far">${esc(S.seats[far].name)}</b>${extra ? '' : `<small>Fight ${n + 1} of ${list.length}, worth ${pointsFor(S.round)} point${S.round > 1 ? 's' : ''}. ${FIELDS[S.fields[S.round - 1]].name}</small>`}`;
   controls();
-  if (!arena) return done(fight(S.seats[f.a].band, S.seats[f.b].band, f.seed));
-  arena.speed = speed; arena.load(S.seats[f.a].band, S.seats[f.b].band, f.seed, flip, (what, res) => { if (what === 'end') done(res); });
+  if (!arena) return done(fight(S.seats[f.a].band, S.seats[f.b].band, f.seed, false, S.fields[S.round - 1]));
+  arena.speed = speed; arena.load(S.seats[f.a].band, S.seats[f.b].band, f.seed, flip, S.fields[S.round - 1], (what, res) => { if (what === 'end') done(res); });
 }
 function controls() {
   $('.ctrl', root).innerHTML = `${[1, 2, 4].map(s => `<button data-speed="${s}" class="${speed === s ? 'on' : ''}" aria-pressed="${speed === s}">${s}×</button>`).join('')}<button data-skip>Skip to the end</button>`;

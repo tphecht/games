@@ -38,8 +38,8 @@ export const BOTS = [
 
 // What a computer drafter clips: whatever helps its warband most, plus a little for what it loves.
 // Returns one part, or two when it uses its hobby knife.
-export function botPick(bits, choices, bot, r, left = 0, knives = 0) {
-  const taste = bot?.taste || {}, loves = bot?.loves || {}, all = [...STARTER, ...bits];
+export function botPick(bits, choices, bot, r, left = 0, knives = 0, field = 'plain') {
+  const taste = { ...bot?.taste, field }, loves = bot?.loves || {}, all = [...STARTER, ...bits];
   const now = guess(autobuild(all, r, taste, 90), taste);
   const list = [];
   for (const id of choices) {
@@ -54,7 +54,7 @@ export function botPick(bits, choices, bot, r, left = 0, knives = 0) {
   const [one, two] = list;
   return knives > 0 && two && one.id !== 'knife' && two.id !== 'knife' && two.s > 5 ? [one.id, two.id] : [one.id];
 }
-export const botBand = (bits, bot, r) => autobuild([...STARTER, ...bits], r, bot?.taste || {}, 700);
+export const botBand = (bits, bot, r, field) => autobuild([...STARTER, ...bits], r, { ...bot?.taste, field }, 700);
 
 // Everyone meets everyone once: a list of rounds, each a list of [seat, seat]
 export function schedule(seats) {

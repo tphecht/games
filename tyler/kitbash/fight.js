@@ -14,11 +14,11 @@ export function random(seed) {
 const far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 // Returns { winner: 0, 1 or -1 for a draw, time, units, log }. log is [time, what, ...] for the screen, when asked for.
-export function fight(bandA, bandB, seed, keepLog = false) {
+export function fight(bandA, bandB, seed, keepLog = false, field = 'plain') {
   const r = random(seed), log = [], units = [];
   const say = keepLog ? (...e) => log.push(e) : () => {};
   [bandA, bandB].forEach((band, side) => {
-    for (const u of muster(band)) {
+    for (const u of muster(band, field)) {
       const col = u.cell % 5, row = u.cell / 5 | 0;
       units.push({ ...u, n: units.length, side, x: side ? 4 - col : col, y: side ? 5 + row : 2 - row, move: 0, stun: 0, burn: 0, burnEnd: 0, poison: 0, dead: false, first: true, did: 0, took: 0, healed: 0, kills: 0, arms: u.arms.map(a => ({ ...a, wait: 3 + (r() * 4 | 0) })) });
     }

@@ -1,7 +1,7 @@
 // The draft: a sprue in the middle, your bits box below. Clip one part, pass the rest.
 import { PARTS, KIND_NAMES } from './parts.js';
 import { wayOf } from './draft.js';
-import { $, esc, partCard, dot, toast } from './ui.js';
+import { $, esc, partCard, dot, toast, fieldNote, showFields } from './ui.js';
 import { partPic } from './photo.js';
 import { play } from './sound.js';
 
@@ -17,6 +17,7 @@ export function draft(root, S, send) {
   root.innerHTML = `
     <div class="say"><h2>${done ? `You clipped the ${name(S.picked)}${S.second === null ? '' : ` and the ${name(S.second)}`}.` : cut ? 'Clip two parts. The knife stays on the sprue.' : S.again ? 'This sprue is back. See what is gone.' : 'Clip one part, pass the rest.'}</h2>
     <p>${done ? (waiting.length ? `Waiting for ${waiting.join(' and ')}.` : 'Passing.') : `From <b>${esc(from.name)}</b>, going to <b>${esc(to.name)}</b>${left > 1 ? ` with ${left - 1} part${left > 2 ? 's' : ''} left` : ''}.`}</p>
+    ${fieldNote(S, true)}
     ${!done && S.knives > 0 && two ? `<button class="knife ${cut ? 'on' : ''}" data-knife aria-pressed="${cut}"><img src="${partPic('knife')}" alt="">${cut ? 'Put the knife away' : `Use ${S.knives > 1 ? `a hobby knife (you have ${S.knives})` : 'your hobby knife'} to take two`}</button>` : ''}</div>
     <div class="sprue n${S.pack.length} ${fresh ? 'arrive' : ''} ${done ? 'done' : ''}">${S.pack.map((p, i) => {
       if (!p.id) return `<div class="cell gap">${p.gone === true ? '<span>Clipped</span>' : `<img src="${partPic(p.gone)}" alt=""><span>${PARTS[p.gone].name}<br>is gone</span>`}</div>`;
@@ -28,6 +29,7 @@ export function draft(root, S, send) {
   const again = () => draft(root, S, send);
   const pick = (slot, second = null) => { if (S.picked !== null) return; if (send(second === null ? { do: 'pick', slot } : { do: 'pick', slot, second })) { play('clip'); S.picked = slot; S.second = second; again(); } };
   root.onclick = e => {
+    if (e.target.closest('[data-fields]')) return showFields(S);
     if (S.picked !== null) return;
     if (e.target.closest('[data-knife]')) { cut = !cut; chosen = cut ? chosen.filter(i => S.pack[i].id !== 'knife') : chosen.slice(-1); play('tap'); return again(); }
     const c = e.target.closest('[data-slot]');

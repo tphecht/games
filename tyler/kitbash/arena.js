@@ -77,10 +77,10 @@ export class Arena {
   }
 
   // Sets the miniatures out. flip puts the second player on the near (or left) side.
-  load(bandA, bandB, seed, flip, tell = () => {}) {
+  load(bandA, bandB, seed, flip, field, tell = () => {}) {
     for (const u of this.units) { this.figures.remove(u.obj); u.ring.geometry.dispose(); u.ring.material.dispose(); u.mesh.geometry.dispose(); u.mesh.material.dispose(); }
     for (const f of this.fx) this.scene.remove(f.obj);
-    const f = fight(bandA, bandB, seed, true), bands = [bandA, bandB];
+    const f = fight(bandA, bandB, seed, true, field), bands = [bandA, bandB];
     this.fight = f; this.flip = flip; this.t = -14; this.at = 0; this.focus = null; this.fx = []; this.over_ = false; this.tell = tell; this.playing = true;
     this.units = f.units.map(u => {
       const m = bands[u.side][u.i], mesh = new T.Mesh(build(m), new T.MeshStandardMaterial({ vertexColors: true, roughness: m.paint ? .62 : .42 }));

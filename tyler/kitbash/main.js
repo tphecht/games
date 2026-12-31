@@ -1,6 +1,6 @@
 // Which screen to show, the start page, the lobby and the last page
 import { Line, newTable, store } from './net.js';
-import { $, esc, toast, pop, unpop, bandRow, points, partCard, dot } from './ui.js';
+import { $, esc, toast, pop, unpop, bandRow, points, partCard, dot, showFields } from './ui.js';
 import { ALL, PAINTS, PAINT_IDS } from './parts.js';
 import { PICKS, ROUNDS, wayOf, pointsFor } from './draft.js';
 import { draft } from './draft-view.js';
@@ -56,8 +56,8 @@ function seat(i) {
     ${S.host === S.me && i !== S.me && s.bot === null && !s.auto && s.busy ? '<p class="row"><button data-do="cover">Let the computer play for them</button></p>' : ''}`, what => { if (what === 'cover') { send({ do: 'cover', seat: i }); unpop(); } }, 'wide');
 }
 function menu() {
-  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="parts">All 60 parts</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
-    if (what === 'how') how(); if (what === 'parts') parts(); if (what === 'link') copy();
+  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="parts">All 60 parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
+    if (what === 'how') how(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
     if (what === 'sound') { sound.turn(!sound.isOn()); b.textContent = `Sound: ${sound.isOn() ? 'on' : 'off'}`; }
     if (what === 'leave') { location.hash = ''; }
   });
@@ -73,7 +73,7 @@ const RULES = [
   ['again', 'Rebuild', 'After three rounds of sprues, most points wins. You can take everything apart and rebuild between rounds.'],
 ];
 function how() {
-  pop(`<h2>How to play</h2><ol class="how">${RULES.map(r => `<li><h3>${r[1]}</h3><p>${r[2]}</p></li>`).join('')}</ol><h3>Worth knowing</h3><ul class="tips"><li>With four at the table, every sprue comes back to you once. The gaps show what the others wanted.</li><li>A weapon needs free hands. A Greatsword takes two.</li><li>Many parts have an extra that only works in one paint. Look for the colored dot.</li><li>Armor takes its number off every hit, so it stops many small blows better than one big one.</li><li>Miniatures walk to the nearest enemy. Tough ones go in front, bows behind.</li><li>Banners, crowns and medics help the miniatures standing next to them.</li><li>Bare fists do almost nothing, so arm everyone.</li></ul>`, () => {}, 'wide');
+  pop(`<h2>How to play</h2><ol class="how">${RULES.map(r => `<li><h3>${r[1]}</h3><p>${r[2]}</p></li>`).join('')}</ol><h3>Worth knowing</h3><ul class="tips"><li>With four at the table, every sprue comes back to you once. The gaps show what the others wanted.</li><li>A weapon needs free hands. A Greatsword takes two.</li><li>Many parts have an extra that only works in one paint. Look for the colored dot.</li><li>Armor takes its number off every hit, so it stops many small blows better than one big one.</li><li>Miniatures walk to the nearest enemy. Tough ones go in front, bows behind.</li><li>Banners, crowns and medics help the miniatures standing next to them.</li><li>Rounds two and three are fought on a battlefield with its own rule. You can see both from the start, so plan for them.</li><li>Bare fists do almost nothing, so arm everyone.</li></ul>`, () => {}, 'wide');
 }
 function parts() { pop(`<h2>All 60 parts</h2><p>Better parts turn up in later rounds.</p><div class="list">${ALL.filter(p => !p.starter).map(p => `<div class="cell">${partCard(p.id)}</div>`).join('')}</div>`, () => {}, 'wide'); }
 

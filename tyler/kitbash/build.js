@@ -4,6 +4,7 @@
 // A miniature is { body, hands: [ids], head, back, base, paint, cell }. A warband is a list of up to five.
 // cell is its place at the start: 0 to 4 is the front row from left to right, 5 to 9 the middle, 10 to 14 the back.
 import { PARTS, PAINTS, ALL } from './parts.js';
+import { FIELDS } from './fields.js';
 
 export const MAX_MINIS = 5, CELLS = 15, POT_COVERS = 2;
 export const STARTER = ['recruit', 'recruit', 'recruit', 'club', 'club', 'club'];
@@ -49,23 +50,24 @@ const add = (to, fx) => { for (const k in fx) to[k] = (to[k] || 0) + fx[k]; };
 export const paintCount = (band, paint) => band.reduce((n, m) => n + (m.paint === paint), 0);
 
 // The effects on one miniature, before its neighbors help
-export function effects(m, band) {
+export function effects(m, band, field = 'plain') {
   const fx = {}, parts = partsOf(m).map(id => PARTS[id]);
   for (const p of parts) { add(fx, p.fx); if (p.match && p.match[0] === m.paint) add(fx, p.match[1]); }
   if (m.paint) {
     const n = paintCount(band, m.paint), p = PAINTS[m.paint];
     add(fx, p.one); if (n >= 2) add(fx, p.two); if (n >= 4) add(fx, p.four);
   }
+  add(fx, FIELDS[field].fx(m));
   if (fx.full && isFull(m)) { fx.hpPct = (fx.hpPct || 0) + fx.full; fx.dmg = (fx.dmg || 0) + fx.full; }
   return fx;
 }
 
 const FISTS = { id: 'fists', dmg: 4, cd: 12, range: 1 };
-export function muster(band) {
+export function muster(band, field) {
   const units = band.map((m, i) => {
-    const b = PARTS[m.body], fx = effects(m, band);
+    const b = PARTS[m.body], fx = effects(m, band, field);
     const hp = Math.round((b.hp + (fx.hp || 0)) * (100 + (fx.hpPct || 0)) / 100);
-    let arms = m.hands.map(id => PARTS[id]).filter(p => p.dmg).map(p => ({ id: p.id, dmg: p.dmg, cd: p.cd, range: p.range > 1 ? p.range + (p.range > 2 ? fx.reach || 0 : 0) : 1 }));
+    let arms = m.hands.map(id => PARTS[id]).filter(p => p.dmg).map(p => ({ id: p.id, dmg: p.dmg, cd: p.cd, range: p.range > 1 ? p.range > 2 ? Math.max(3, p.range + (fx.reach || 0)) : 2 : 1 }));
     if (!arms.length) arms = [{ ...FISTS }];
     return { i, cell: m.cell, body: m.body, hp, max: hp, armor: b.armor + (fx.armor || 0), step: b.step, shield: fx.shield || 0, fx, arms, dmg: fx.dmg || 0 };
   });
@@ -80,7 +82,7 @@ export function muster(band) {
 // A rough guess at how strong a warband is. Only used to build and draft automatically, never in a fight.
 export function guess(band, taste = {}) {
   let life = 0, hurt = 0, side = 0;
-  const units = muster(band);
+  const units = muster(band, taste.field);
   units.forEach((u, i) => {
     const f = u.fx, m = band[i];
     let dps = 0;

@@ -36,8 +36,8 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 #bar{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--mat2);box-shadow:0 1px 0 var(--line)}
 .where{flex:none;display:flex;flex-direction:column;line-height:1.15}
 .where b{font-size:20px}.where span{font-size:14px;color:var(--soft)}
-.seats{flex:1;display:flex;gap:4px;align-items:center;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:3px}
-.seat{position:relative;display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 12px;font-size:17px;white-space:nowrap}
+.seats{flex:1;display:flex;gap:4px;align-items:center;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:3px}
+.seat{position:relative;flex:none;display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 12px;font-size:17px;white-space:nowrap}
 .seat b{font-weight:600}.seat span{font-weight:800;color:var(--knife)}
 .seat.me{background:#24604f}
 .seat.busy::after{content:"";position:absolute;left:12px;right:12px;bottom:5px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--knife) 40%,transparent 40%) 0/200% 100%;animation:run 1.2s linear infinite}
@@ -114,6 +114,8 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 .bit .dot{position:absolute;right:2px;bottom:3px;margin:0;width:11px;height:11px}
 .hole{width:56px;height:56px;border-radius:8px;border:2px dashed var(--line)}
 
+.place{color:var(--soft)}.place b{color:var(--paper)}.say .place{font-size:17px}.place button{min-height:44px;padding:4px 6px;font-size:16px}.boxhead{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.boxhead .place{font-size:15px}
+.fields{display:flex;flex-direction:column;gap:14px}.fields .now h3{color:var(--knife)}
 .knife{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:4px 16px 4px 10px}.knife img{height:34px}
 .was{position:absolute;left:12px;right:12px;bottom:8px;font-size:14px;color:var(--soft)}
 
@@ -134,7 +136,7 @@ button.slot{border:0;background:#0a2822}
 button.slot:hover{background:#5d2a1f}
 .off{position:absolute;right:4px;top:4px;width:44px;height:44px;padding:0;background:none;color:var(--soft);font-size:24px}
 .bitsbox{overflow:auto;border-radius:12px;background:#0f352d;padding:12px 14px}
-.bitsbox{display:flex;flex-wrap:wrap;gap:10px 22px;align-content:flex-start}.bitsbox>h3{flex:0 0 100%}
+.bitsbox{display:flex;flex-wrap:wrap;gap:10px 22px;align-content:flex-start}
 .bitsbox .bit{width:82px;height:94px;padding:4px 3px;background:#0a2822;touch-action:pan-y}
 .bitsbox .bit img{height:58px}
 .bitsbox .bit span{display:block;font:500 12px/1.05 Barlow,sans-serif;height:25px;display:grid;place-items:center;text-align:center}
@@ -219,7 +221,7 @@ button.slot:hover{background:#5d2a1f}
   main{padding:10px}
   h2{font-size:25px}
   #bar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.seats{order:5;flex:0 0 100%;justify-content:safe center}.where{flex:1;flex-direction:row;gap:8px;align-items:baseline}
-  .seat{padding:4px 9px;font-size:16px}
+  .seat{padding:4px 7px;font-size:15px;gap:6px}.seats{gap:2px}
   .sprue,.sprue:is(.n9,.n10){--rail:8px;grid-template-columns:1fr 1fr}
   .sprue .cell{flex-direction:column;gap:2px;min-height:200px;padding:8px 10px 10px}.sprue .cell .txt{align-self:stretch;flex:none}.sprue .cell.on{padding-bottom:60px}.sprue .cell.on .pic{align-self:center}.sprue .clip{width:auto;right:10px}.cell .pic,.cell .pic img{height:84px}.sprue .cell::before,.sprue .cell::after{top:38px;width:11px}
   .sprue .gap{min-height:90px}

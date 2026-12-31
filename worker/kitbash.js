@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { STARTER, checkBand } from '../tyler/kitbash/build.js';
 import { fight, random } from '../tyler/kitbash/fight.js';
+import { drawFields } from '../tyler/kitbash/fields.js';
 import { BOTS, PICKS, ROUNDS, sprue, wayOf, pointsFor, botPick, botBand, schedule } from '../tyler/kitbash/draft.js';
 
 // Live tables for tyler/kitbash/. Each table code gets its own small store, which deals the sprues, keeps every pick
@@ -148,11 +149,13 @@ export class Kitbash extends DurableObject {
   }
 
   // The game
+  field() { return this.t.fields?.[this.t.round - 1] || 'plain'; }
   start() {
     const t = this.t, r = random(seed()), want = Math.max(t.size, t.seats.length), crew = [...BOTS.keys()].sort(() => r() - .5);
     while (t.seats.length < want) { const bot = crew.pop(); t.seats.push({ token: null, bot, name: BOTS[bot].name, score: 0, bits: [], band: [] }); }
     for (let i = t.seats.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [t.seats[i], t.seats[j]] = [t.seats[j], t.seats[i]]; }
     for (const s of t.seats) Object.assign(s, { score: 0, bits: [], band: [], record: [], knives: 1, gone: s.gone ?? null, auto: false });
+    t.fields = drawFields(r);
     this.openRound(1);
   }
   openRound(n) {
@@ -177,11 +180,11 @@ export class Kitbash extends DurableObject {
   choose(i) {
     const s = this.t.seats[i], p = this.packAt(i), open = p.parts.map((id, k) => p.gone[k] ? null : id).filter(Boolean);
     // For a person who is away, the knife stays in its drawer
-    const [one, two] = botPick(s.bits, open, BOTS[s.bot], random(seed()), PICKS - this.t.pick, s.token ? 0 : s.knives);
+    const [one, two] = botPick(s.bits, open, BOTS[s.bot], random(seed()), PICKS - this.t.pick, s.token ? 0 : s.knives, this.field());
     s.second = two ? p.parts.lastIndexOf(two) : null;
     return p.parts.findIndex((id, k) => id === one && !p.gone[k]);
   }
-  makeBand(s) { return botBand(s.bits, BOTS[s.bot], random(seed())); }
+  makeBand(s) { return botBand(s.bits, BOTS[s.bot], random(seed()), this.field()); }
 
   // Moves on as soon as nobody is left to wait for
   carryOn() {
@@ -208,7 +211,7 @@ export class Kitbash extends DurableObject {
       if (t.seats.some(s => this.human(s) && !s.ready)) return;
       for (const s of t.seats) if (!this.human(s)) { if (!s.token || !s.band.length || !s.ready) s.band = this.makeBand(s); }
       t.fights = schedule(t.seats.length).map(pairs => pairs.map(([a, b]) => {
-        const dice = seed(), f = fight(t.seats[a].band, t.seats[b].band, dice), pts = pointsFor(t.round);
+        const dice = seed(), f = fight(t.seats[a].band, t.seats[b].band, dice, false, this.field()), pts = pointsFor(t.round);
         const give = (s, won) => { s.score += won * pts; s.record.push(won); };
         give(t.seats[a], f.winner < 0 ? .5 : +(f.winner === 0)); give(t.seats[b], f.winner < 0 ? .5 : +(f.winner === 1));
         return { a, b, seed: dice, winner: f.winner };
@@ -226,7 +229,7 @@ export class Kitbash extends DurableObject {
   view(me) {
     const t = this.t, s = t.seats[me], battle = t.phase === 'battle' || t.phase === 'done';
     const out = {
-      code: t.code, phase: t.phase, round: t.round, pick: t.pick, timed: t.timed, size: t.size, me, game: t.game,
+      code: t.code, phase: t.phase, round: t.round, pick: t.pick, timed: t.timed, size: t.size, me, game: t.game, fields: t.phase === 'lobby' ? [] : t.fields || ['plain', 'plain', 'plain'],
       left: t.until ? Math.max(0, t.until - Date.now()) : null, host: this.host(),
       seats: t.seats.map(x => ({
         name: x.name, bot: x.token ? null : BOTS[x.bot]?.likes ?? '', score: x.score, record: x.record || [], away: !!x.gone, auto: !!(x.token && x.auto),

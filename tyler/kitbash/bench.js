@@ -2,7 +2,7 @@
 // Tap a part and then a miniature, or drag it there. Tap a part on a miniature to put it back in the box.
 import { PARTS, PAINTS, PAINT_IDS, KIND_NAMES } from './parts.js';
 import { STARTER, MAX_MINIS, newMini, leftover, handsOf, handsUsed, hasSlot, paintCount, autobuild, checkBand } from './build.js';
-import { $, esc, partText, numbers, dot, toast, STATS } from './ui.js';
+import { $, esc, partText, numbers, dot, toast, STATS, fieldNote } from './ui.js';
 import { partPic, miniPic } from './photo.js';
 import { play } from './sound.js';
 import { practice } from './practice.js';
@@ -16,6 +16,7 @@ export function bench(r, state, tell) {
   if (key !== k) { key = k; band = structuredClone(S.band); sel = null; info = null; past = []; }
   paint();
 }
+const field = () => S.fields[S.round - 1];
 const bits = () => [...STARTER, ...S.bits];
 function changed(sound = 'snap') {
   play(sound); clearTimeout(wait); wait = setTimeout(() => { if (!S.ready) send({ do: 'band', band }); }, 500); paint();
@@ -52,7 +53,7 @@ function place(i, cell) {
 }
 
 function mini(m, i, can) {
-  const n = numbers(band, i), free = handsOf(m) - handsUsed(m);
+  const n = numbers(band, i, field()), free = handsOf(m) - handsUsed(m);
   const slot = (id, kind, k = 0) => `<button class="slot full" data-off="${i},${kind},${k}" data-tip="${id}" aria-label="Remove ${PARTS[id].name}"><img src="${partPic(id)}" alt=""></button>`;
   const hole = (kind, name) => `<span class="slot" data-hole="${kind}">${name}</span>`;
   const glow = can && fits(can, m) ? 'can' : '';
@@ -72,7 +73,7 @@ function paint() {
   root.className = 'bench' + (S.ready ? ' locked' : '');
   root.innerHTML = `
     <section class="minis" aria-label="Your warband">${band.map((m, i) => mini(m, i, can)).join('')}${Array.from({ length: MAX_MINIS - band.length }, (_, i) => `<div class="mini empty ${can && PARTS[can].kind === 'body' ? 'can' : ''}" data-mini="${band.length + i}"><span>${i ? '' : can && PARTS[can]?.kind === 'body' ? 'Tap to build here' : 'Pick a body to start another miniature'}</span></div>`).join('')}</section>
-    <section class="bitsbox" aria-label="Bits box"><h3>Bits box</h3>${groups.map(([k, ids]) => ids.length ? `<div class="group"><h4>${KIND_NAMES[k]}</h4><div class="bits">${ids.map(id => `<button class="bit ${sel?.bit === id ? 'on' : ''}" data-bit="${id}" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="" draggable="false">${left[id] > 1 ? `<b>${left[id]}</b>` : ''}${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}<span>${PARTS[id].name}</span></button>`).join('')}</div></div>` : '').join('') || ''}${groups.every(g => !g[1].length) ? '<p class="quiet">Every part is in use.</p>' : ''}</section>
+    <section class="bitsbox" aria-label="Bits box"><div class="boxhead"><h3>Bits box</h3>${fieldNote(S)}</div>${groups.map(([k, ids]) => ids.length ? `<div class="group"><h4>${KIND_NAMES[k]}</h4><div class="bits">${ids.map(id => `<button class="bit ${sel?.bit === id ? 'on' : ''}" data-bit="${id}" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="" draggable="false">${left[id] > 1 ? `<b>${left[id]}</b>` : ''}${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}<span>${PARTS[id].name}</span></button>`).join('')}</div></div>` : '').join('') || ''}${groups.every(g => !g[1].length) ? '<p class="quiet">Every part is in use.</p>' : ''}</section>
     <section class="side">
       <div class="info">${about()}</div>
       <div class="field"><p class="front">Enemy side</p><div class="cells">${Array.from({ length: 15 }, (_, c) => { const i = band.findIndex(m => m.cell === c); return `<button class="cell ${sel?.mini !== undefined ? 'can' : ''} ${sel?.mini === i && i >= 0 ? 'on' : ''}" data-cell="${c}" ${i >= 0 ? `data-has="${i}" aria-label="${PARTS[band[i].body].name}"` : 'aria-label="Empty place"'}>${i >= 0 ? `<img src="${miniPic(band[i])}" alt="" draggable="false">` : ''}</button>`; }).join('')}</div></div>
@@ -91,7 +92,7 @@ function about() {
 }
 
 const act = {
-  auto() { keep(); band = autobuild(bits(), Math.random, {}, 1500); sel = null; changed(); },
+  auto() { keep(); band = autobuild(bits(), Math.random, { field: field() }, 1500); sel = null; changed(); },
   practice() { practice(S, structuredClone(band)); },
   undo() { if (past.length) { band = past.pop(); sel = null; changed('tap'); } },
   clear() { keep(); band = []; sel = null; changed('tap'); },

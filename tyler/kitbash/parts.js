@@ -39,7 +39,7 @@ const LIST = [
   body('automaton', 'Automaton', 185, 3, 7, 2, {}, { head: 0, tier: 2 }),
   body('wraith', 'Wraith', 135, 0, 4, 2, { leap: 1, dodge: 20 }, { back: 0, tier: 2 }),
   body('centaur', 'Centaur', 220, 1, 3, 2, { charge: 100 }, { tier: 3 }),
-  body('colossus', 'Colossus', 320, 2, 8, 2, { splash: 20 }, { tier: 3 }),
+  body('colossus', 'Colossus', 285, 2, 8, 2, { splash: 15 }, { tier: 3 }),
 
   // One hand
   hand('club', 'Wooden Club', 1, 9, 12, 1, {}, { starter: 1 }),
@@ -80,7 +80,7 @@ const LIST = [
   // Backs
   back('cape', 'Cape', { hp: 45 }, { match: ['ember', { dmg: 12 }] }),
   back('quiver', 'Quiver', { shot: 28 }, { match: ['moss', { shot: 15 }] }),
-  back('keg', 'Powder Keg', { boom: 50 }, { match: ['bone', { boom: 35 }] }),
+  back('keg', 'Powder Keg', { boom: 42 }, { match: ['bone', { boom: 35 }] }),
   back('satchel', 'Medic Satchel', { heal: 12 }),
   back('banner', 'War Banner', { cheer: 18 }, { match: ['cobalt', { guard: 1 }] }),
   back('wings', 'Wings', { leap: 1, dmg: 25 }, { tier: 2 }),

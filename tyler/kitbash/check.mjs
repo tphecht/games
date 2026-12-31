@@ -6,6 +6,7 @@ import { availableParallelism } from 'node:os';
 import { ALL, PARTS, PAINT_IDS } from './parts.js';
 import { STARTER, checkBand, partsOf } from './build.js';
 import { fight, random } from './fight.js';
+import { drawFields } from './fields.js';
 import { BOTS, PICKS, ROUNDS, sprue, wayOf, botPick, botBand, schedule } from './draft.js';
 
 const spar = process.argv[2] === 'spar', games = spar ? 12 : +process.argv[2] || 80, seats = +process.argv[3] || 4, seed0 = +process.argv[4] || 7;
@@ -23,24 +24,25 @@ for (let g = 0; g < mine; g++) {
   const crew = Array.from({ length: seats }, (_, i) => i % 4 === 3 ? (g % 2 ? CARELESS : null) : BOTS[(g + i * (1 + g % 2)) % BOTS.length]);
   const bits = crew.map(() => []), knives = crew.map(() => 1);
   const total = crew.map(() => 0);
+  const fields = drawFields(r);
   for (let round = 1; round <= ROUNDS; round++) {
     let packs = crew.map(() => sprue(r, round, seats));
     if (packs.some(p => new Set(p).size !== p.length)) problem('a sprue has the same part twice');
     for (let k = 0; k < PICKS; k++) {
-      packs.forEach((p, i) => { const [id, two] = crew[i] === CARELESS ? [p[r() * p.length | 0]] : botPick(bits[i], p, crew[i], r, PICKS - k, knives[i]);
+      packs.forEach((p, i) => { const [id, two] = crew[i] === CARELESS ? [p[r() * p.length | 0]] : botPick(bits[i], p, crew[i], r, PICKS - k, knives[i], fields[round - 1]);
         if (two) { knives[i]--; cuts++; p[p.indexOf(two)] = 'knife'; bits[i].push(two); mark(picked, two, k + 1); }
         p.splice(p.indexOf(id), 1);
         if (id === 'knife') { knives[i]++; found++; } else { bits[i].push(id); mark(picked, id, k + 1); } });
       const way = wayOf(round); packs = packs.map((_, i) => packs[(i - way + seats) % seats]);
     }
-    const bands = bits.map((b, i) => botBand(b, crew[i], r));
+    const bands = bits.map((b, i) => botBand(b, crew[i], r, fields[round - 1]));
     bands.forEach((b, i) => { if (!checkBand([...STARTER, ...bits[i]], b)) problem('an automatic warband breaks the rules'); });
     bands.forEach((b, i) => { if (crew[i] !== CARELESS) typical[round - 1].push(b); });
     for (const pair of schedule(seats).flat()) {
-      const [a, b] = pair, seed = r() * 2 ** 32 >>> 0, f = fight(bands[a], bands[b], seed);
+      const [a, b] = pair, seed = r() * 2 ** 32 >>> 0, f = fight(bands[a], bands[b], seed, false, fields[round - 1]);
       fights++; times.push(f.time); if (f.winner < 0) draws++;
       const tell = x => x.winner + ' ' + x.time + ' ' + x.units.map(u => [u.hp, u.x, u.y, u.did, u.took]);
-      if (tell(fight(bands[a], bands[b], seed, true)) !== tell(f)) problem('the same fight went two ways');
+      if (tell(fight(bands[a], bands[b], seed, true, fields[round - 1])) !== tell(f)) problem('the same fight went two ways');
       pair.forEach((s, side) => {
         const v = f.winner < 0 ? .5 : +(f.winner === side), band = bands[s];
         total[s] += v * round;

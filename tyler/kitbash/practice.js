@@ -8,7 +8,7 @@ import { miniPic } from './photo.js';
 // How a warband does against ordinary ones from the same round
 function odds(S, band) {
   let n = 0, all = 0;
-  for (const [i, foe] of SPAR[S.round - 1].entries()) for (let k = 0; k < 6; k++) { const w = fight(band, foe, i * 7919 + k * 131 + 13).winner; n += w === 0 ? 1 : w < 0 ? .5 : 0; all++; }
+  for (const [i, foe] of SPAR[S.round - 1].entries()) for (let k = 0; k < 6; k++) { const w = fight(band, foe, i * 7919 + k * 131 + 13, false, S.fields[S.round - 1]).winner; n += w === 0 ? 1 : w < 0 ? .5 : 0; all++; }
   return Math.round(n / all * 100);
 }
 export function practice(S, band) {
@@ -27,5 +27,5 @@ function watch(S, band, foe) {
   let arena; const end = () => { arena?.end(); box.remove(); removeEventListener('leave', end); };
   addEventListener('leave', end);
   $('[data-end]', box).onclick = end; $('[data-end]', box).focus();
-  try { arena = new Arena($('.three', box), $('.over', box)); arena.speed = 1.5; arena.load(band, foe.band, Math.random() * 2 ** 32 >>> 0, false, (_, f) => { $('.vs small', box).textContent = f.winner < 0 ? 'A draw' : f.winner === 0 ? 'You won this one' : 'You lost this one'; }); } catch { end(); }
+  try { arena = new Arena($('.three', box), $('.over', box)); arena.speed = 1.5; arena.load(band, foe.band, Math.random() * 2 ** 32 >>> 0, false, S.fields[S.round - 1], (_, f) => { $('.vs small', box).textContent = f.winner < 0 ? 'A draw' : f.winner === 0 ? 'You won this one' : 'You lost this one'; }); } catch { end(); }
 }

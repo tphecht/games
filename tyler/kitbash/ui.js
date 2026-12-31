@@ -1,6 +1,7 @@
 // Small helpers for the screens
 import { PARTS, PAINTS, KIND_NAMES, lines, matchLine } from './parts.js';
 import { effects, muster, isFull } from './build.js';
+import { FIELDS } from './fields.js';
 import { partPic, miniPic } from './photo.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -29,8 +30,8 @@ export function partText(id) {
 }
 export const partCard = id => `<div class="pic"><img src="${partPic(id)}" alt="" draggable="false"></div><div class="txt"><h3>${PARTS[id].name}</h3><p class="kind">${KIND_NAMES[PARTS[id].kind]}</p>${partText(id)}</div>`;
 
-export function numbers(band, i) {
-  const u = muster(band)[i], fx = effects(band[i], band);
+export function numbers(band, i, field) {
+  const u = muster(band, field)[i], fx = effects(band[i], band, field);
   const dps = u.arms.reduce((n, a) => n + a.dmg * (100 + u.dmg + (a.range > 2 ? fx.shot || 0 : 0)) / 100 * 10 / a.cd * (100 + (fx.haste || 0)) / 100, 0);
   return { hp: u.hp, armor: u.armor, shield: u.shield, dps, range: Math.max(...u.arms.map(a => a.range)), full: isFull(band[i]) };
 }
@@ -39,9 +40,12 @@ export function bandRow(band, cls = '') {
   if (!band.length) return '<p class="quiet">Nothing on the table yet. You will see their miniatures at the first battle.</p>';
   return `<div class="band ${cls}">${band.map((m, i) => { const n = numbers(band, i); return `<figure><img src="${miniPic(m)}" alt=""><figcaption><b>${PARTS[m.body].name}</b><span>${[...m.hands, m.head, m.back, m.base].filter(Boolean).map(id => PARTS[id].name).join(', ') || 'Nothing added'}</span><span>${m.paint ? dot(m.paint) + PAINTS[m.paint].short : 'Unpainted'}, ${n.hp} health</span></figcaption></figure>`; }).join('')}</div>`;
 }
+// What this round's battlefield does, and what comes after it
+export const fieldNote = (S, all) => `<p class="place"><b>${FIELDS[S.fields[S.round - 1]].name}.</b> ${FIELDS[S.fields[S.round - 1]].words}${all && S.round < 3 ? ` <button class="plain" data-fields>Later rounds</button>` : ''}</p>`;
 export const STATS = {
   hp: '<svg viewBox="0 0 20 20"><path d="M10 17.5 3 10.6A4.4 4.4 0 0 1 10 5.300 4.400 4.400 0 0 1 17 10.600z"/></svg>',
   armor: '<svg viewBox="0 0 20 20"><path d="M10 2l7 2.500v5c0 4-3 7-7 8.500-4-1.500-7-4.500-7-8.500v-5z"/></svg>',
   dps: '<svg viewBox="0 0 20 20"><path d="M17 2l-1 4-7.500 7.500-2-2L14 4zM5 11.500 8.500 15l-1.500 1.500-1.300-1.300L3.500 17.500 2.500 16.500l2.300-2.200L3.500 13z"/></svg>',
   range: '<svg viewBox="0 0 20 20"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 2.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11zm0 3.300a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z"/></svg>',
 };
+export function showFields(S) { pop(`<h2>Battlefields</h2><ol class="fields">${S.fields.map((f, i) => `<li class="${i + 1 === S.round ? 'now' : ''}"><h3>Round ${i + 1}: ${FIELDS[f].name}</h3><p>${FIELDS[f].words}</p></li>`).join('')}</ol>`); }
