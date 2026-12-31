@@ -129,13 +129,14 @@ function lobby() {
     <div class="room"><h2>At the table</h2><ul>${S.seats.map((s, i) => `<li><b>${esc(s.name)}</b>${i === S.me ? '<span>You</span>' : i === S.host ? '<span>Host</span>' : ''}</li>`).join('')}${Array.from({ length: bots }, () => '<li class="bot"><b>Computer drafter</b><span>Until someone joins</span></li>').join('')}</ul>
     <fieldset ${host ? '' : 'disabled'}><legend class="hide">Options</legend>
       <div class="opt"><span>Seats</span>${[4, 5, 6].map(n => `<button data-size="${n}" class="${S.size === n ? 'on' : ''}" aria-pressed="${S.size === n}" ${n < S.seats.length ? 'disabled' : ''}>${n}</button>`).join('')}</div>
-      <div class="opt"><span>Timer</span><button data-timed="0" class="${S.timed ? '' : 'on'}" aria-pressed="${!S.timed}">Off</button><button data-timed="1" class="${S.timed ? 'on' : ''}" aria-pressed="${S.timed}">One minute a pick</button></div></fieldset>
+      <div class="opt"><span>Timer</span><button data-timed="0" class="${S.timed ? '' : 'on'}" aria-pressed="${!S.timed}">Off</button><button data-timed="1" class="${S.timed ? 'on' : ''}" aria-pressed="${S.timed}">One minute a pick</button></div>
+      <div class="opt"><span>Computers</span><button data-sharp="0" class="${S.sharp ? '' : 'on'}" aria-pressed="${!S.sharp}">Relaxed</button><button data-sharp="1" class="${S.sharp ? 'on' : ''}" aria-pressed="${S.sharp}">Sharp</button></div></fieldset>
     ${host ? '<button class="go" data-start>Open the sprues</button>' : `<p class="quiet">Waiting for ${esc(S.seats[S.host]?.name || 'the host')} to start.</p>`}
     <p class="row"><button class="plain" data-how>How to play</button><button class="plain" data-leave>Leave</button></p></div>`;
   app.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if ('copy' in b.dataset) copy(); else if ('how' in b.dataset) how(); else if ('leave' in b.dataset) location.hash = '';
-    else if (b.dataset.size) send({ do: 'options', size: +b.dataset.size }); else if (b.dataset.timed) send({ do: 'options', timed: b.dataset.timed === '1' }); else if ('start' in b.dataset) send({ do: 'start' });
+    else if (b.dataset.size) send({ do: 'options', size: +b.dataset.size }); else if (b.dataset.timed) send({ do: 'options', timed: b.dataset.timed === '1' }); else if (b.dataset.sharp) send({ do: 'options', sharp: b.dataset.sharp === '1' }); else if ('start' in b.dataset) send({ do: 'start' });
   };
 }
 

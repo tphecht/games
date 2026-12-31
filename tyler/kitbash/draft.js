@@ -46,15 +46,18 @@ export function botPick(bits, choices, bot, r, left = 0, knives = 0, field = 'pl
     const p = PARTS[id];
     if (id === 'knife') { list.push({ id, s: 1.6 + left * .12 }); continue; }
     let s = guess(autobuild([...all, id], r, taste, 90), taste) - now;
-    s += (loves[id] || 0) * 1.5 + r() * 1.5 + (p.kind === 'body' ? Math.min(2, left * .15) : 0) + (p.tier - 1) * .8;
+    s += (loves[id] || 0) * 1.5 + r() * (1.5 + (bot?.clumsy || 0)) + (p.kind === 'body' ? Math.min(2, left * .15) : 0) + (p.tier - 1) * .8;
     if (p.kind === 'paint' && taste.paint) s += p.paint === taste.paint ? 1.5 : -1.5;
     list.push({ id, s });
   }
   list.sort((a, b) => b.s - a.s);
   const [one, two] = list;
-  return knives > 0 && two && one.id !== 'knife' && two.id !== 'knife' && two.s > 5 ? [one.id, two.id] : [one.id];
+  return knives > 0 && !bot?.clumsy && two && one.id !== 'knife' && two.id !== 'knife' && two.s > 5 ? [one.id, two.id] : [one.id];
 }
-export const botBand = (bits, bot, r, field) => autobuild([...STARTER, ...bits], r, { ...bot?.taste, field }, 700);
+export const botBand = (bits, bot, r, field) => autobuild([...STARTER, ...bits], r, { ...bot?.taste, field }, bot?.clumsy ? 60 : 700);
+// Relaxed computers misjudge parts, never use the knife and build in a hurry
+export const relaxed = bot => ({ ...bot, clumsy: CLUMSY });
+const CLUMSY = 9;
 
 // Everyone meets everyone once: a list of rounds, each a list of [seat, seat]
 export function schedule(seats) {

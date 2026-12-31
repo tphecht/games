@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { STARTER, checkBand } from '../tyler/kitbash/build.js';
 import { fight, random } from '../tyler/kitbash/fight.js';
 import { drawFields } from '../tyler/kitbash/fields.js';
-import { BOTS, PICKS, ROUNDS, sprue, wayOf, pointsFor, botPick, botBand, schedule } from '../tyler/kitbash/draft.js';
+import { BOTS, PICKS, ROUNDS, sprue, wayOf, pointsFor, botPick, botBand, relaxed, schedule } from '../tyler/kitbash/draft.js';
 
 // Live tables for tyler/kitbash/. Each table code gets its own small store, which deals the sprues, keeps every pick
 // hidden, and decides the fights. Browsers talk to it over a WebSocket and are only ever told what their player may see.
@@ -26,7 +26,7 @@ export class Kitbash extends DurableObject {
 
   async open(code) {
     if (this.t) return false;
-    this.t = { code, phase: 'lobby', round: 0, pick: 0, timed: false, size: MIN_SEATS, seats: [], packs: [], fights: [], game: 1, until: null };
+    this.t = { code, phase: 'lobby', round: 0, pick: 0, timed: false, sharp: false, size: MIN_SEATS, seats: [], packs: [], fights: [], game: 1, until: null };
     await this.save();
     return true;
   }
@@ -114,6 +114,7 @@ export class Kitbash extends DurableObject {
         if (!host || t.phase !== 'lobby') return 'not now';
         if (typeof m.timed === 'boolean') t.timed = m.timed;
         if ([4, 5, 6].includes(m.size)) t.size = m.size;
+        if (typeof m.sharp === 'boolean') t.sharp = m.sharp;
         return;
       case 'start': if (!host || t.phase !== 'lobby') return 'not now'; this.start(); return;
       case 'pick': {
@@ -149,6 +150,7 @@ export class Kitbash extends DurableObject {
   }
 
   // The game
+  bot(s) { return s.token || this.t.sharp ? BOTS[s.bot] : relaxed(BOTS[s.bot]); }
   field() { return this.t.fields?.[this.t.round - 1] || 'plain'; }
   start() {
     const t = this.t, r = random(seed()), want = Math.max(t.size, t.seats.length), crew = [...BOTS.keys()].sort(() => r() - .5);
@@ -180,11 +182,11 @@ export class Kitbash extends DurableObject {
   choose(i) {
     const s = this.t.seats[i], p = this.packAt(i), open = p.parts.map((id, k) => p.gone[k] ? null : id).filter(Boolean);
     // For a person who is away, the knife stays in its drawer
-    const [one, two] = botPick(s.bits, open, BOTS[s.bot], random(seed()), PICKS - this.t.pick, s.token ? 0 : s.knives, this.field());
+    const [one, two] = botPick(s.bits, open, this.bot(s), random(seed()), PICKS - this.t.pick, s.token ? 0 : s.knives, this.field());
     s.second = two ? p.parts.lastIndexOf(two) : null;
     return p.parts.findIndex((id, k) => id === one && !p.gone[k]);
   }
-  makeBand(s) { return botBand(s.bits, BOTS[s.bot], random(seed()), this.field()); }
+  makeBand(s) { return botBand(s.bits, this.bot(s), random(seed()), this.field()); }
 
   // Moves on as soon as nobody is left to wait for
   carryOn() {
@@ -232,7 +234,7 @@ export class Kitbash extends DurableObject {
   view(me) {
     const t = this.t, s = t.seats[me], battle = t.phase === 'battle' || t.phase === 'done';
     const out = {
-      code: t.code, phase: t.phase, round: t.round, pick: t.pick, timed: t.timed, size: t.size, me, game: t.game, fields: t.phase === 'lobby' ? [] : t.fields || ['plain', 'plain', 'plain'],
+      code: t.code, phase: t.phase, round: t.round, pick: t.pick, timed: t.timed, sharp: !!t.sharp, size: t.size, me, game: t.game, fields: t.phase === 'lobby' ? [] : t.fields || ['plain', 'plain', 'plain'],
       left: t.until ? Math.max(0, t.until - Date.now()) : null, host: this.host(),
       seats: t.seats.map(x => ({
         name: x.name, bot: x.token ? null : BOTS[x.bot]?.likes ?? '', score: x.score, record: x.record || [], away: !!x.gone, auto: !!(x.token && x.auto),
