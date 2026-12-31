@@ -25,7 +25,7 @@ export function bench(r, state, tell) {
     const n = spare(S.gear, army); for (const id in n) for (const m of army) if (n[id] < 0 && m[PARTS[id].kind] === id) { m[PARTS[id].kind] = null; n[id]++; }
   }
   if (sel?.u !== undefined && !byU(sel.u)) sel = null;
-  if (bought && loose().some(x => x[0] === bought)) { sel = { part: bought }; bought = null; }
+  if (bought && loose().some(x => x[0] === bought)) { toast(`${PARTS[bought].name} is with your parts.`); bought = null; } // not picked up yet, so the next tap can't use or sell it by accident
   if (sel?.part && !loose().some(x => x[0] === sel.part)) sel = null;
   paint(); look();
 }
