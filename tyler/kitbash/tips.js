@@ -23,7 +23,7 @@ export function draftTip(S) {
 
 export function benchTip(S, army) {
   const n = spare(S.gear, army), loose = Object.keys(n).filter(id => n[id] > 0), on = onField(army), cap = capOf(S.round), idle = onBench(army);
-  if (idle.length > BENCH) return `The bench holds ${BENCH}. Sell the ones you won’t need: tap one, then Sell, or drag it onto the shop.`;
+  if (idle.length > BENCH) return `The bench holds ${BENCH}. Sell the ones you won’t need: tap one, then Sell.`;
   if (on.length < cap && idle.length) return `${cap} can fight this round. Move ${cap - on.length} more from the bench to the battlefield.`;
   const use = loose.find(id => on.some(m => !m[PARTS[id].kind] && fits(m, id))); if (use) return `${PARTS[use].name} is still lying around. Tap it, then a miniature with an empty slot.`;
   if (S.round === 1 && !S.gear.length) return 'Buy a part or two. Paint makes one miniature stronger, and more of the same paint adds a bonus.';

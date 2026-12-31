@@ -76,6 +76,17 @@ function shop() {
       <div class="two"><button data-act="reroll" ${free || S.gold >= REROLL ? '' : 'disabled'}>Reroll ${free ? `<small>${S.free} free</small>` : coin(REROLL)}</button><button data-act="freeze" class="${S.frozen ? 'on ice' : ''}" aria-pressed="${S.frozen}" ${S.round === ROUNDS ? 'disabled' : ''}>${S.frozen ? 'Frozen' : 'Freeze'}</button></div></div>
     ${S.shop.map((id, i) => id ? `<div class="ware ${S.frozen ? 'ice' : ''} t${PARTS[id].tier}" data-tip="${id}"><img src="${partPic(id)}" alt=""><div><h3>${PARTS[id].name}</h3><p class="kind">${kindOf(PARTS[id])}</p>${partText(id, paints())}</div><button class="buy ${priceOf(id) > S.gold ? 'poor' : 'go'}" data-buy="${i}" aria-label="Buy ${PARTS[id].name} for ${priceOf(id)} gold">${coin(priceOf(id))}</button></div>` : '<div class="ware sold"><span>Sold</span></div>').join('')}</section>`;
 }
+// On a phone this takes the place of the bar on top and stays put: what you have, and a place to sell
+const FLAKE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500M3 10.500l3.700-1.300L6 5.500M21 13.500l-3.700 1.300.700 3.700M21 10.500l-3.700-1.300.700-3.700M3 13.500l3.700 1.300-.7 3.700"/></svg>';
+const TURN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-3.500L3.500 10M3.500 4.500V10H9M4 13a8 8 0 0 0 14.500 3.500l2-2.500M20.500 19.500V14H15"/></svg>';
+function quick() {
+  const m = byU(sel?.u), id = sel?.part, free = S.free > 0;
+  return `<div class="quick"><p class="gold" aria-label="${S.gold} gold, round ${S.round} of ${ROUNDS}">${coin(S.gold)}<small>Round ${S.round} of ${ROUNDS}</small></p><p class="clock" hidden></p>
+    <button class="sellbox ${m || id ? 'go' : ''}" data-sell data-act="${id ? 'scrap' : 'sell'}">${m || id ? `<span>Sell ${m ? UNITS[m.id].name : PARTS[id].name}</span>${coin(m ? sellPrice(m) : priceOf(id) - 1)}` : '<span>Sell<small>Tap or drag one here</small></span>'}</button>
+    <button data-act="freeze" class="${S.frozen ? 'ice' : ''}" aria-pressed="${S.frozen}" aria-label="Freeze the shop" ${S.round === ROUNDS ? 'disabled' : ''}>${FLAKE}</button>
+    <button data-act="reroll" aria-label="Reroll the shop, ${free ? 'free' : `${REROLL} gold`}" ${free || S.gold >= REROLL ? '' : 'disabled'}>${TURN}${free ? '<small>Free</small>' : coin(REROLL)}</button>
+    <button class="menu" data-menu aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>`;
+}
 function about() {
   const id = info?.part || (!info && sel?.part), m = byU(info?.u ?? (info ? undefined : sel?.u));
   if (m) {
@@ -94,7 +105,7 @@ const need = m => { const n = army.filter(o => o.id === m.id && o.lv === m.lv).l
 function paint() {
   const y = root.scrollTop, side = $('.side', root)?.scrollTop || 0, tally = $('.coats', root)?.scrollTop || 0, on = onField(army).length, idle = onBench(army), left = loose(), over = idle.length - BENCH;
   root.className = 'bench' + (S.ready ? ' locked' : '');
-  root.innerHTML = `${shop()}
+  root.innerHTML = `${quick()}${shop()}
     <section class="side" aria-label="About"><div class="info">${about()}</div></section>
     <div class="mid"><section class="board" aria-label="Battlefield"><div class="boxhead"><h3>Battlefield <small class="${on < cap() && idle.length ? 'warn' : ''}">${on} of ${cap()} fighting</small></h3>${fieldNote(S)}</div><p class="front">Enemy side</p>
       <div class="cells">${Array.from({ length: CELLS }, (_, c) => spot(army.find(m => m.cell === c), `data-cell="${c}"`)).join('')}</div></section>
@@ -104,7 +115,7 @@ function paint() {
     <section class="coats" aria-label="Bonuses">${bonuses(army, S.factions) || '<p class="quiet">Put miniatures on the battlefield to see what they add up to.</p>'}</section></div>
     <footer class="acts">${S.ready ? `<p class="hold">${others()}</p>` : ''}<button data-act="auto" aria-label="Set up for me">Set up</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button>${alone() ? `<button data-act="practice" ${on ? '' : 'disabled'} aria-label="Practice fight">Practice</button>` : ''}
       <button class="go" data-act="ready" ${on ? '' : 'disabled'}>${S.ready ? 'Change something' : 'Ready for battle'}</button></footer>`;
-  root.scrollTop = y; $('.side', root).scrollTop = side; $('.coats', root).scrollTop = tally;
+  root.scrollTop = y; $('.side', root).scrollTop = side; $('.coats', root).scrollTop = tally; dispatchEvent(new Event('painted'));
 }
 // Trying an army out is for playing alone: with friends at the table it would only keep them waiting
 const alone = () => S.seats.filter(s => s.bot === null).length === 1;
@@ -117,7 +128,7 @@ const act = {
   undo() { if (past.length) { army = past.pop(); sel = null; changed('tap'); } },
   reroll() { ask({ do: 'reroll' }, 'roll'); },
   freeze() { ask({ do: 'freeze' }, 'tap'); },
-  sell() { if (sel?.u !== undefined) sell(sel.u); },
+  sell() { if (sel?.u !== undefined) sell(sel.u); else toast('Tap the miniature or part you want to sell first, or drag it here.'); },
   scrap() { if (sel?.part) scrap(sel.part); },
   rest() { if (sel?.u !== undefined) move(sel.u, null); },
   ready() {
@@ -158,7 +169,7 @@ addEventListener('pointermove', e => {
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
     drag.ghost = document.createElement('img'); drag.ghost.src = drag.img; drag.ghost.className = 'ghost'; document.body.append(drag.ghost);
-    sel = drag.part ? { part: drag.part } : { u: drag.u }; info = null; paint(); $('.shop', root).classList.add('selling');
+    sel = drag.part ? { part: drag.part } : { u: drag.u }; info = null; paint(); for (const el of root.querySelectorAll('.shop, .sellbox')) el.classList.add('selling');
   }
   drag.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
 });

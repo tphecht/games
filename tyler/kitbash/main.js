@@ -37,6 +37,7 @@ function scoreOf(s) {
 function top() {
   bar.hidden = S.phase === 'lobby';
   document.body.classList.toggle('playing', !bar.hidden);
+  document.body.classList.toggle('shopping', S.phase === 'build' && !S.seats[S.me].auto);
   if (bar.hidden) return;
   const way = S.phase === 'draft' ? wayOf(S.round) : 0;
   const what = { draft: `Pick ${S.pick} of ${PICKS}`, build: 'Workshop', battle: 'Battle', done: 'Final result' }[S.phase];
@@ -49,7 +50,8 @@ function top() {
   tick();
 }
 bar.onclick = e => { if (e.target.closest('[data-back]')) return send({ do: 'back' }); const s = e.target.closest('[data-seat]'); if (s) seat(+s.dataset.seat); else if (e.target.closest('[data-menu]')) menu(); };
-function tick() { const c = $('.clock', bar); if (!c || !ends) return; const s = Math.max(0, Math.ceil((ends - performance.now()) / 1000)); c.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; c.classList.toggle('late', s <= 10); }
+function tick() { if (!ends) return; const s = Math.max(0, Math.ceil((ends - performance.now()) / 1000)); for (const c of document.querySelectorAll('.clock')) { c.hidden = false; c.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; c.classList.toggle('late', s <= 10); } }
+addEventListener('painted', tick); app.addEventListener('click', e => { if (e.target.closest('[data-menu]')) menu(); });
 setInterval(tick, 500);
 
 function seat(i) {
@@ -59,8 +61,8 @@ function seat(i) {
     ${S.host === S.me && i !== S.me && s.bot === null && !s.auto && s.busy ? '<p class="row"><button data-do="cover">Let the computer play for them</button></p>' : ''}`, what => { if (what === 'cover') { send({ do: 'cover', seat: i }); unpop(); } }, 'wide');
 }
 function menu() {
-  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="folk">All characters</button><button data-do="parts">All parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
-    if (what === 'how') how(); if (what === 'folk') folk(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
+  pop(`<h2>Menu</h2><div class="stack">${S.phase === 'build' ? `<h4>Round ${S.round} of ${ROUNDS}. Tap a player to see their last army</h4><div class="mates">${S.seats.map((s, i) => `<button data-do="seat" data-n="${i}" class="${i === S.me ? 'me' : ''}">${esc(s.name)} <b>${points(scoreOf(s))}</b></button>`).join('')}</div>` : ''}<button data-do="how">How to play</button><button data-do="folk">All characters</button><button data-do="parts">All parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
+    if (what === 'seat') seat(+b.dataset.n); if (what === 'how') how(); if (what === 'folk') folk(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
     if (what === 'tips') { turnTips(!tipsOn()); b.textContent = `Tips: ${tipsOn() ? 'on' : 'off'}`; if (phase === 'draft') draft(app, S, send); if (phase === 'build') bench(app, S, send); }
     if (what === 'sound') { sound.turn(!sound.isOn()); b.textContent = `Sound: ${sound.isOn() ? 'on' : 'off'}`; }
     if (what === 'leave') { location.hash = ''; }

@@ -187,7 +187,8 @@ button.slot{border:0;background:#174a3f}.slot img{width:100%;height:42px;object-
 .coats.wide{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 20px}
 .acts{grid-column:3;grid-row:3;display:flex;flex-wrap:wrap;gap:6px}.acts button{flex:1 1 auto;padding:6px 8px;font-size:17px}
 .acts .go{flex:1 0 100%;min-height:52px;font-size:24px}
-.locked section{opacity:.55;pointer-events:none}
+.quick{display:none}.mates{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mates button{font-size:17px;padding:6px 8px}.mates b{color:var(--knife)}.mates .me{background:#24604f}
+.locked .quick>:not(.menu,.clock),.locked section{opacity:.55;pointer-events:none}
 .hold{flex:0 0 100%;text-align:center;color:var(--soft)}
 .ghost{position:fixed;left:0;top:0;width:86px;height:86px;margin:-43px 0 0 -43px;object-fit:contain;pointer-events:none;z-index:20;filter:drop-shadow(0 10px 8px #0008)}
 
@@ -263,6 +264,14 @@ button.slot{border:0;background:#174a3f}.slot img{width:100%;height:42px;object-
   .sprue .gap{min-height:90px}
   .kinds{grid-template-columns:1fr}.kinds .group{display:grid;grid-template-columns:186px 1fr;gap:8px}.kinds .bits{margin:0}.kinds .bit,.kinds .hole{width:46px;height:46px}.fhead b{font-size:16px}
   .bench{display:flex;justify-content:flex-start}.shop{grid-template-columns:1fr 1fr}.side{overflow:visible;contain:none;flex:none;order:2}.info{min-height:0}.mid{order:1;flex:none}.board,.rest{flex:none}.right{order:3;display:flex;flex:none}.loose,.coats{flex:none}.shop{order:-1}.acts{order:9}
+  .shopping #bar{display:none}.till .gold,.till .two{display:none}.till{justify-content:center}
+  .quick{display:flex;gap:6px;align-items:stretch;order:-2;position:sticky;top:-10px;z-index:4;margin:-10px -10px 0;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:var(--mat2);box-shadow:0 1px 0 var(--line)}
+  .quick .gold{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:28px}.quick .gold small{font-size:12px;line-height:1;white-space:nowrap}
+  .quick button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:46px;min-height:58px;padding:4px;font-size:16px;line-height:1}
+  .quick svg{width:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.quick button small{color:var(--knife);font-size:13px;font-weight:700;line-height:1.1}.quick .ice{background:#c9ecff;color:#0b3349}
+  .quick .clock{align-self:center;font-size:20px}
+  .quick .sellbox{flex:1;font-size:18px;border:2px dashed #4d8b79}.quick .sellbox>span:first-child{display:flex;flex-direction:column;gap:2px;text-align:center}.quick .sellbox small{color:var(--soft);font-weight:500}.quick .sellbox.go{border:0;font-weight:800;gap:5px}
+  .quick .sellbox.selling{outline:3px solid var(--paper);outline-offset:1px}.quick .sellbox.selling>*{opacity:1}.quick .sellbox.selling::after{content:none}
   .rest .cells{grid-template-columns:repeat(4,1fr)}.rest .spot{aspect-ratio:1.15}.spot{aspect-ratio:.98}
   .acts{flex-wrap:wrap;gap:6px}.acts button{flex:1;padding:6px 8px;font-size:17px}.acts .go{flex:0 0 100%;order:-1;font-size:22px;margin:0}.hold{flex:0 0 100%}
   .cols{grid-template-columns:1fr;gap:12px}.after .sheet,#pop .sheet{padding:18px 14px}
