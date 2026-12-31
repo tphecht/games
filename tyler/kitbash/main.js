@@ -4,7 +4,7 @@ import { $, esc, toast, pop, unpop, armyRow, badge, bonuses, points, partCard, s
 import { ALL } from './parts.js';
 import { ALL_UNITS, FACTIONS, FACTION_IDS, SIDES } from './units.js';
 import { PICKS, ROUNDS, wayOf, pointsFor } from './draft.js';
-import { draft, nameOf, picOf } from './draft-view.js';
+import { draft, onBar, nameOf, picOf } from './draft-view.js';
 import { bench } from './bench.js';
 import { battle, leaveBattle, watched, standings, arenaForTests } from './battle.js';
 import { miniPic } from './photo.js';
@@ -37,6 +37,7 @@ function scoreOf(s) {
 function top() {
   bar.hidden = S.phase === 'lobby';
   document.body.classList.toggle('playing', !bar.hidden);
+  document.body.classList.toggle('drafting', S.phase === 'draft');
   document.body.classList.toggle('shopping', S.phase === 'build' && !S.seats[S.me].auto);
   if (bar.hidden) return;
   const way = S.phase === 'draft' ? wayOf(S.round) : 0;
@@ -45,11 +46,12 @@ function top() {
     <div class="seats">${S.seats.map((s, i) => `${way < 0 ? `<i class="arrow">◂</i>` : ''}<button class="seat ${i === S.me ? 'me' : ''} ${s.busy ? 'busy' : ''} ${s.away ? 'away' : ''}" data-seat="${i}"><b>${esc(s.name)}</b><span>${points(scoreOf(s))}</span></button>${way > 0 ? `<i class="arrow">▸</i>` : ''}`).join('')}</div>
     ${S.seats[S.me].auto ? '<button class="go" data-back>Take back over</button>' : ''}
     <p class="clock" ${ends ? '' : 'hidden'}></p>
+    ${S.phase === 'draft' ? '<button class="small" data-cut hidden></button><button class="small" data-help aria-label="What to do now">?</button>' : ''}
     <button class="menu" data-menu aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>`;
   const row = $('.seats', bar), mine = $('.seat.me', bar); row.scrollLeft = mine.offsetLeft - row.offsetLeft - (row.clientWidth - mine.offsetWidth) / 2;
   tick();
 }
-bar.onclick = e => { if (e.target.closest('[data-back]')) return send({ do: 'back' }); const s = e.target.closest('[data-seat]'); if (s) seat(+s.dataset.seat); else if (e.target.closest('[data-menu]')) menu(); };
+bar.onclick = e => { if (e.target.closest('[data-cut]')) return onBar.cut(); if (e.target.closest('[data-help]')) return onBar.help(); if (e.target.closest('[data-back]')) return send({ do: 'back' }); const s = e.target.closest('[data-seat]'); if (s) seat(+s.dataset.seat); else if (e.target.closest('[data-menu]')) menu(); };
 function tick() { if (!ends) return; const s = Math.max(0, Math.ceil((ends - performance.now()) / 1000)); for (const c of document.querySelectorAll('.clock')) { c.hidden = false; c.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; c.classList.toggle('late', s <= 10); } }
 addEventListener('painted', tick); app.addEventListener('click', e => { if (e.target.closest('[data-menu]')) menu(); });
 setInterval(tick, 500);

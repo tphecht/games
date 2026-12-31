@@ -8,6 +8,8 @@ import { partPic, unitPic, miniPic } from './photo.js';
 import { play } from './sound.js';
 
 const gain = (id, lv) => { const [a, b] = [lv - 1, lv].map(l => levelOf(id, l)); return `Health ${a.hp} to ${b.hp}, damage ${a.dps.toFixed(0)} to ${b.dps.toFixed(0)}.`; };
+// On a phone the knife and the words about this pick live in the bar on top
+export const onBar = { cut() {}, help() {} };
 let chosen = [], cut = false, shown = '';
 export const nameOf = id => id === 'knife' ? 'hobby knife' : UNITS[id].name;
 export const picOf = id => id === 'knife' ? partPic('knife') : unitPic(id);
@@ -21,10 +23,12 @@ export function draft(root, S, send) {
   const waiting = S.seats.filter((s, i) => s.busy && i !== S.me).map(s => esc(s.name));
   const left = S.pack.filter(p => p.id).length - (done ? 1 : 0), two = S.pack.filter(p => p.id && p.id !== 'knife').length > 1;
   const name = i => nameOf(S.pack[i].id), mine = i => done && (i === S.picked || i === S.second);
+  const what = done ? `You clipped the ${name(S.picked)}${S.second === null ? '' : ` and the ${name(S.second)}`}.` : cut ? 'Clip two miniatures. The knife stays on the sprue.' : S.again ? 'This sprue is back. See who is gone.' : 'Clip one miniature, pass the rest.';
+  const where = done ? (waiting.length ? `Waiting for ${waiting.join(' and ')}.` : 'Passing.') : `From <b>${esc(from.name)}</b>, going to <b>${esc(to.name)}</b>${left > 1 ? ` with ${left - 1} left` : ''}.`;
   root.className = 'draft ' + (way > 0 ? 'west' : 'east');
   root.innerHTML = `
-    <div class="say"><h2>${done ? `You clipped the ${name(S.picked)}${S.second === null ? '' : ` and the ${name(S.second)}`}.` : cut ? 'Clip two miniatures. The knife stays on the sprue.' : S.again ? 'This sprue is back. See who is gone.' : 'Clip one miniature, pass the rest.'}</h2>
-    <p>${done ? (waiting.length ? `Waiting for ${waiting.join(' and ')}.` : 'Passing.') : `From <b>${esc(from.name)}</b>, going to <b>${esc(to.name)}</b>${left > 1 ? ` with ${left - 1} left` : ''}.`}</p>
+    <div class="say"><h2>${what}</h2>
+    <p>${where}</p>
     ${!done && tipsOn() && draftTip(S) ? `<p class="tip">${draftTip(S)}</p>` : ''}<div class="tools">${fieldNote(S)}
     ${!done && S.knives > 0 && two ? `<button class="knife ${cut ? 'on' : ''}" data-knife aria-pressed="${cut}"><img src="${partPic('knife')}" alt="">${cut ? 'Put the knife away' : `Use ${S.knives > 1 ? `a hobby knife (you have ${S.knives})` : 'your hobby knife'} to take two`}</button>` : ''}</div></div>
     <div class="sprue ${fresh ? 'arrive' : ''} ${done ? 'done' : ''}">${S.pack.map((p, i) => {
@@ -35,13 +39,19 @@ export function draft(root, S, send) {
     }).join('')}</div>
     ${collection(S)}`;
   const again = () => draft(root, S, send);
+  const swap = () => { cut = !cut; chosen = cut ? chosen.filter(i => S.pack[i].id !== 'knife') : chosen.slice(-1); play('tap'); again(); };
+  const knife = $('#bar [data-cut]'), now = $('#bar .where span'), usable = !done && S.knives > 0 && two;
+  if (knife) { knife.hidden = !usable; knife.className = 'small' + (cut ? ' on' : ''); knife.setAttribute('aria-pressed', cut); knife.setAttribute('aria-label', cut ? 'Put the knife away' : 'Use your hobby knife to take two'); knife.innerHTML = `<img src="${partPic('knife')}" alt="">${S.knives > 1 ? `<b class="x2">${S.knives}</b>` : ''}`; }
+  if (now) now.textContent = done ? (waiting.length ? `Waiting for ${waiting.length === 1 ? S.seats.find((s, i) => s.busy && i !== S.me).name : `${waiting.length} others`}` : 'Passing') : cut ? 'Clip two' : `Pick ${S.pick} of ${PICKS}`;
+  onBar.cut = () => { swap(); if (cut) toast('Clip two miniatures. The knife stays on the sprue.'); };
+  onBar.help = () => { const tip = !done && tipsOn() && draftTip(S); pop(`<h2>${what}</h2><p>${where}</p>${tip ? `<p class="tip">${tip}</p>` : ''}${usable ? `<p>You have ${S.knives > 1 ? `${S.knives} hobby knives` : 'a hobby knife'}. Tap the knife at the top to take two miniatures from this sprue. It stays on the sprue, and whoever clips it can use it next.</p>` : ''}<div class="tools">${fieldNote(S)}</div>`, () => {}, 'aid'); $('#pop [data-fields]')?.addEventListener('click', () => showFields(S)); };
   const pick = (slot, second = null) => { if (S.picked !== null) return; if (send({ do: 'pick', slot, second, at: S.round * 10 + S.pick })) { play('clip'); S.picked = slot; S.second = second; again(); } };
   root.onclick = e => {
     if (e.target.closest('[data-fields]')) return showFields(S);
     const f = e.target.closest('[data-faction]'); if (f) return showFaction(f.dataset.faction, S.army);
     const own = e.target.closest('[data-own]'); if (own) return pop(`<div class="one">${unitCard(own.dataset.own, null, '', +own.dataset.lv)}</div>${levels(own.dataset.own, +own.dataset.lv)}`);
     if (S.picked !== null) return;
-    if (e.target.closest('[data-knife]')) { cut = !cut; chosen = cut ? chosen.filter(i => S.pack[i].id !== 'knife') : chosen.slice(-1); play('tap'); return again(); }
+    if (e.target.closest('[data-knife]')) return swap();
     const c = e.target.closest('[data-slot]');
     if (!c) return;
     const slot = +c.dataset.slot;

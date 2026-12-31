@@ -105,6 +105,6 @@ export const ranged = isRanged;
 // Special battlefields: what is fought where
 export function fieldNote(S) {
   const now = S.fields[S.round - 1], next = S.fields.findIndex((f, i) => i >= S.round && f !== 'plain');
-  return `<p class="place">${now !== 'plain' ? `<b>${FIELDS[now].name}.</b> ${FIELDS[now].words}` : next > 0 ? `Round ${next + 1} is fought on the <b>${FIELDS[S.fields[next]].name}</b>.` : ''} <button class="plain" data-fields>Battlefields</button></p>`;
+  return `<p class="place">${now !== 'plain' ? `<b>${FIELDS[now].name}.</b> ${FIELDS[now].words}` : next > 0 ? `Battlefield in round ${next + 1}: <b>${FIELDS[S.fields[next]].name}</b>` : ''} <button class="plain" data-fields>Battlefields</button></p>`;
 }
 export function showFields(S) { pop(`<h2>Battlefields</h2><ol class="fields">${S.fields.map((f, i) => `<li class="${i + 1 === S.round ? 'now' : ''}"><h3>Round ${i + 1}: ${FIELDS[f].name}</h3><p>${FIELDS[f].words}</p></li>`).join('')}</ol>`); }
