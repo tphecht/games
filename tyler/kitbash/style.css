@@ -7,7 +7,9 @@
   --ember:#e2553f;--moss:#7cb552;--cobalt:#5b90f0;--bone:#efe6cc;--foe:#ff6b57;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html,body{height:100%;height:100dvh;margin:0;overscroll-behavior:none}
+/* Chrome on phones hides its own bars when a scrolling box fills the window to the pixel, and leaves the buttons at the bottom hanging. One pixel less stops that. */
+body:not(.playing){padding-top:1px}
 body{display:flex;flex-direction:column;color:var(--paper);font:500 16px/1.4 Barlow,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
   background-color:var(--mat);background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px}
 h1,h2,h3,h4,p,ul,ol,figure,fieldset{margin:0;padding:0;border:0}
@@ -254,7 +256,8 @@ button.slot{border:0;background:#174a3f}.slot img{width:100%;height:42px;object-
   .info .who{flex-direction:row;align-items:center}.info .who img{width:84px;height:92px}
   .fhead{flex-wrap:wrap;gap:3px 7px}.fhead .steps3{flex:0 0 100%}
   .sprue .pic,.sprue .cell.on .pic{height:auto}.sprue .cell{grid-template-columns:84px 1fr;gap:4px 8px;padding:8px 9px}.sprue .cell .pic img{width:84px;height:92px}.sprue .clip{width:84px}.sprue .cell .nums{gap:2px 8px;font-size:14px}
-  .acts{grid-column:1/3;grid-row:4;flex-wrap:nowrap;position:sticky;bottom:-14px;margin:0 -14px;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:var(--mat2);z-index:3}.acts button{flex:0 1 auto;padding:6px 16px}.acts .go{flex:0 0 auto;margin-left:auto;padding:8px 32px}.hold{flex:0 1 auto;align-self:center}
+  .bench{padding-bottom:0}
+  .acts{grid-column:1/3;grid-row:4;flex-wrap:nowrap;position:sticky;bottom:0;margin:0 -14px;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:var(--mat2);z-index:3}.acts button{flex:0 1 auto;padding:6px 16px}.acts .go{flex:0 0 auto;margin-left:auto;padding:8px 32px}.hold{flex:0 1 auto;align-self:center}
 }
 @media(max-width:760px){
   main{padding:10px}
@@ -265,12 +268,12 @@ button.slot{border:0;background:#174a3f}.slot img{width:100%;height:42px;object-
   .sprue .cell{display:flex;flex-direction:column;justify-content:flex-start;gap:2px;min-height:200px;padding:6px 9px 7px}.sprue .cell h3{font-size:19px}.sprue .cell ul{margin-top:3px}.sprue .cell li{font-size:14px;line-height:1.22}.sprue .cell .why{font-size:13.500px;line-height:1.2}.sprue .cell.on .pic{display:flex;align-items:center;justify-content:center;gap:4px;align-self:stretch}.sprue .cell.on .pic img{flex:1;width:0;height:max(84px,13vh)}.sprue .cell .txt{align-self:stretch;flex:none}.sprue .hints{align-self:stretch}.sprue .clip{flex:none;width:86px;padding:4px 2px;font-size:19px}.sprue .cell .pic,.sprue .cell.on .pic,.sprue .cell:not(.on) .pic img{height:max(84px,13vh)}.sprue .cell::before,.sprue .cell::after{top:38px;width:11px}
   .sprue .gap{min-height:90px}
   .kinds{grid-template-columns:1fr}.kinds .group{display:grid;grid-template-columns:186px 1fr;gap:8px}.kinds .bits{margin:0}.kinds .bit,.kinds .hole{width:46px;height:46px}.fhead b{font-size:16px}
-  .bench{display:flex;justify-content:flex-start}.shop{grid-template-columns:1fr 1fr}.side{overflow:visible;contain:none;flex:none;order:2}.info{min-height:0}.mid{order:1;flex:none}.board,.rest{flex:none}.right{order:3;display:flex;flex:none}.loose,.coats{flex:none}.shop{order:-1}.acts{order:9}
+  .bench{display:flex;justify-content:flex-start}.shop{grid-template-columns:1fr 1fr}.side{overflow:visible;contain:none;flex:none;order:2}.info{min-height:0}.mid{order:1;flex:none}.board,.rest{flex:none}.right{order:3;display:flex;align-items:stretch;flex:none}.loose,.coats{flex:none}.shop{order:-1}.acts{order:9}
   .drafting #bar{padding:5px 10px;gap:4px 6px}.drafting .where{flex-direction:column;gap:0}.drafting .where b{font-size:19px}.drafting .where span{font-size:13px;white-space:nowrap}.drafting .seat{min-height:32px;padding:2px 7px}.drafting .seat.busy::after{bottom:2px}.drafting .seats{padding:0}
   .small{position:relative;display:grid;place-items:center;flex:none;width:44px;padding:0;font-size:24px;font-weight:800}.small img{height:34px;pointer-events:none}
   .draft .say{display:none}main.draft{padding:8px}
   .bench:not(.holding) .side{display:none}.unit.info{padding:0;background:none}.unit .who img{width:120px;height:130px}.unit .who h3{font-size:25px}.unit li{font-size:16px!important}.unit .two button{min-height:48px;background:#0a2822}.unit .two{margin:10px 0}
-  .shopping #bar{display:none}.till .gold,.till .two{display:none}.till{justify-content:center}
+  .shopping{border-top:1px solid var(--mat2)}.shopping #bar{display:none}.till .gold,.till .two{display:none}.till{justify-content:center}
   .quick{display:flex;gap:6px;align-items:stretch;order:-2;position:sticky;top:-10px;z-index:4;margin:-10px -10px 0;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:var(--mat2);box-shadow:0 1px 0 var(--line)}
   .quick .gold{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:28px}.quick .gold small{font-size:12px;line-height:1;white-space:nowrap}
   .quick button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:46px;min-height:58px;padding:4px;font-size:16px;line-height:1}
