@@ -194,6 +194,7 @@ export function buildPart(id) {
   else if (p.kind === 'back') BACKS[id](s, c);
   else if (p.kind === 'base') BASES[id](s, c);
   else if (p.kind === 'body') { const a = BODIES[id](s, c); if (a.neck) s.ball(...a.neck, .07 * (a.head || 1), c.S, { n: 8, k: 5 }); const th = a.thick || 1; for (const pair of a.arms) pair.forEach((sh, k) => { const d = k ? 1 : -1, h = [sh[0] * 1.15 + d * .06, sh[1] - .4 * (a.reach || 1), sh[2] + .14]; const stone = a.sleeve === 'stone' ? c.W : c[a.sleeve]; limb(s, sh, [h[0], (sh[1] + h[1]) / 2, sh[2] + .02], .085 * th, .072 * th, stone); limb(s, [h[0], (sh[1] + h[1]) / 2, sh[2] + .02], h, .07 * th, .055 * th, stone); s.ball(...h, .07 * Math.sqrt(th), c.S, { n: 8, k: 6 }); }); }
+  else if (id === 'knife') { s.cyl(0, -.5, 0, .075, .85, '#ffc93c', { n: 10 }); for (let i = 0; i < 5; i++) s.cyl(0, .02 + i * .05, 0, .08, .02, '#2c2f36', { n: 10 }); s.cyl(0, .35, 0, .06, .14, '#b9c2c9', { n: 10, r2: .045 }); s.slab([[-.045, .47], [.045, .47], [.045, .62], [-.045, .9]], .02, '#e4ebef', { edge: '#fff' }); }
   else if (p.kind === 'paint') pot(s, PALETTES[p.paint].P);
   return s.build();
 }

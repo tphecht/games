@@ -38,7 +38,7 @@ function shoot(geometry, w, h, turn, tip) {
   gl.render(scene, camera);
   return gl.domElement.toDataURL('image/webp', .9);
 }
-const VIEW = { body: [.45, .15], hand: [1.15, .12], head: [.5, .12], back: [Math.PI - .55, .15], base: [.4, .5], paint: [.35, .35] };
+const VIEW = { body: [.45, .15], hand: [1.15, .12], head: [.5, .12], back: [Math.PI - .55, .15], base: [.4, .5], paint: [.35, .35], tool: [.25, .1] };
 const TURN = { shield: .35, buckler: .5, knives: .3, crossbow: .75, cannon: .9, pistol: 1.25, longbow: 1.45, wings: Math.PI - .15, banner: .3, servo: .5, wand: .5, staff: .5, mace: .7 };
 export function partPic(id) {
   if (!album.has(id)) { const [turn, tip] = VIEW[PARTS[id].kind]; album.set(id, shoot(buildPart(id), 300, 300, TURN[id] ?? turn, id === 'crossbow' ? .6 : tip)); }

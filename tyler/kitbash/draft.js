@@ -36,19 +36,23 @@ export const BOTS = [
   { name: 'Pinvise Pia', likes: 'Guns, and more guns', taste: { shot: 9 }, loves: { pistol: 2, cannon: 4, crossbow: 2, goggles: 3, rock: 2 } },
 ];
 
-// What a computer drafter clips: whatever helps its warband most, plus a little for what it loves
-export function botPick(bits, choices, bot, r, left = 0) {
+// What a computer drafter clips: whatever helps its warband most, plus a little for what it loves.
+// Returns one part, or two when it uses its hobby knife.
+export function botPick(bits, choices, bot, r, left = 0, knives = 0) {
   const taste = bot?.taste || {}, loves = bot?.loves || {}, all = [...STARTER, ...bits];
   const now = guess(autobuild(all, r, taste, 90), taste);
-  let best = choices[0], score = -1e9;
+  const list = [];
   for (const id of choices) {
     const p = PARTS[id];
+    if (id === 'knife') { list.push({ id, s: 1.6 + left * .12 }); continue; }
     let s = guess(autobuild([...all, id], r, taste, 90), taste) - now;
     s += (loves[id] || 0) * 1.5 + r() * 1.5 + (p.kind === 'body' ? Math.min(2, left * .15) : 0) + (p.tier - 1) * .8;
     if (p.kind === 'paint' && taste.paint) s += p.paint === taste.paint ? 1.5 : -1.5;
-    if (s > score) { score = s; best = id; }
+    list.push({ id, s });
   }
-  return best;
+  list.sort((a, b) => b.s - a.s);
+  const [one, two] = list;
+  return knives > 0 && two && one.id !== 'knife' && two.id !== 'knife' && two.s > 5 ? [one.id, two.id] : [one.id];
 }
 export const botBand = (bits, bot, r) => autobuild([...STARTER, ...bits], r, bot?.taste || {}, 700);
 

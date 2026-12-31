@@ -78,7 +78,7 @@ export class Arena {
 
   // Sets the miniatures out. flip puts the second player on the near (or left) side.
   load(bandA, bandB, seed, flip, tell = () => {}) {
-    for (const u of this.units) { this.figures.remove(u.obj); u.mesh.geometry.dispose(); u.mesh.material.dispose(); }
+    for (const u of this.units) { this.figures.remove(u.obj); u.ring.geometry.dispose(); u.ring.material.dispose(); u.mesh.geometry.dispose(); u.mesh.material.dispose(); }
     for (const f of this.fx) this.scene.remove(f.obj);
     const f = fight(bandA, bandB, seed, true), bands = [bandA, bandB];
     this.fight = f; this.flip = flip; this.t = -14; this.at = 0; this.focus = null; this.fx = []; this.over_ = false; this.tell = tell; this.playing = true;
@@ -87,9 +87,11 @@ export class Arena {
       mesh.castShadow = mesh.receiveShadow = true;
       const obj = new T.Group(); obj.add(mesh); this.figures.add(obj);
       const col = u.cell % 5, row = u.cell / 5 | 0, x = u.side ? 4 - col : col, y = u.side ? 5 + row : 2 - row, [X, Z] = px(x, y, flip);
-      const k = 1 / Math.sqrt(bigOf(m.body)) * (bigOf(m.body) > 1.25 ? 1.04 : 1); mesh.scale.setScalar(k);
+      const k = .86 / Math.sqrt(bigOf(m.body)) * (bigOf(m.body) > 1.25 ? 1.05 : 1); mesh.scale.setScalar(k);
       const s0 = u.fx.shield || 0; const mine = (u.side === 1) === flip;
-      const v = { n: u.n, side: u.side, mine, obj, mesh, tall: ({ ogre: 1.75, colossus: 1.95, centaur: 1.75, automaton: 1.6 }[m.body] || 1.6) * k, x: X, z: Z, from: [X, Z], to: [X, Z], m0: 0, m1: 0, hop: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: s0, dead: false, fall: 0, flash: 0, lunge: null, stun: 0, burn: 0, poison: 0, drop: Math.random() * 4 };
+      // A colored ring says whose it is
+      const r = .63 * bigOf(m.body) * k, ring = new T.Mesh(new T.RingGeometry(r - .02, r + .075, 40), new T.MeshBasicMaterial({ color: SIDE[mine ? 0 : 1] })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.085; obj.add(ring);
+      const v = { n: u.n, side: u.side, mine, obj, mesh, ring, tall: ({ ogre: 1.75, colossus: 1.95, centaur: 1.75, automaton: 1.6 }[m.body] || 1.6) * k, x: X, z: Z, from: [X, Z], to: [X, Z], m0: 0, m1: 0, hop: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: s0, dead: false, fall: 0, flash: 0, lunge: null, stun: 0, burn: 0, poison: 0, drop: Math.random() * 4 };
       obj.position.set(X, 0, Z); obj.rotation.y = v.face; return v;
     });
   }
@@ -115,7 +117,7 @@ export class Arena {
     }
     else if (what === 'hurt') { u.hp = c; u.shield = d; const hit = e === 'hit'; if (hit) { u.flash = 1; u.jolt = now; } if (e === 'poison') u.poison = now; if (e === 'burn') u.burn = now; if (!silent) this.words(u, `${b}`, e === 'poison' ? '#a6e35a' : e === 'burn' ? '#ff9a3c' : '#fff', hit ? Math.min(30, 15 + b * .35) : 14); }
     else if (what === 'heal') { u.hp = c; if (b >= 3 && !silent) this.words(u, `+${b}`, '#7dffa0', 15); }
-    else if (what === 'dodge') { u.jolt = now; if (!silent) this.words(u, 'Dodge', '#bfe6ff', 15); }
+    else if (what === 'dodge') { u.jolt = now; if (!silent) this.words(u, 'Dodge', '#bfe6ff', 13); }
     else if (what === 'stun') { u.stun = now + 10; if (!silent) this.words(u, 'Stunned', '#ffe27a', 16); }
     else if (what === 'ward') { u.shield = b; if (!silent) this.words(u, 'Shield back', '#8fc0ff', 16); }
     else if (what === 'stubborn') { if (!silent) this.words(u, 'Refuses to fall', '#b9ef8a', 17); }
@@ -152,7 +154,12 @@ export class Arena {
   }
   beam(u, v) { const m = new T.Mesh(new T.SphereGeometry(.11, 8, 6), this.glow('#7dff9a')), a = new T.Vector3(u.x, 1.1, u.z), b = new T.Vector3(v.x, .9, v.z); this.add(m, 4, k => { m.position.lerpVectors(a, b, ease(k)); m.position.y += Math.sin(k * Math.PI) * .5; m.material.opacity = 1 - k * .6; }); }
   blast(x, z, r, c) { const m = new T.Mesh(new T.SphereGeometry(1, 16, 10), this.glow(c, .75)), ring = new T.Mesh(new T.RingGeometry(.8, 1, 32), this.glow(c)); ring.rotation.x = -Math.PI / 2; ring.position.y = .04 - .1; m.scale.y = .6; const o = new T.Group(); o.add(m, ring); o.position.set(x, .1, z); this.add(o, 4.5, k => { const e = 1 - (1 - k) ** 3; m.scale.set(r * e * .8, r * e * .5, r * e * .8); m.material.opacity = .7 * (1 - k); ring.scale.setScalar(r * e); ring.material.opacity = 1 - k; }); }
-  words(u, text, color, size) { (this.say ||= []).push({ u, text, color, size, t: 0, dx: (Math.random() - .5) * 34 }); if (this.say.length > 60) this.say.shift(); }
+  words(u, text, color, size) {
+    // Hits in quick succession add up to one number
+    const p = (this.say ||= []).findLast(s => s.u === u && s.color === color && s.t < .22);
+    if (p && /^\+?\d+$/.test(text) && /^\+?\d+$/.test(p.text)) { p.text = (text[0] === '+' ? '+' : '') + (parseInt(p.text) + parseInt(text)); p.size = Math.max(p.size, size); return; }
+    this.say.push({ u, text, color, size, t: 0, dx: (Math.random() - .5) * 34 }); if (this.say.length > 60) this.say.shift();
+  }
 
   frame(dt) {
     if (!this.fight) return;
@@ -181,7 +188,9 @@ export class Arena {
       u.flash = Math.max(0, u.flash - dt * 7);
       const e = u.mesh.material.emissive, hot = u.burn && t - u.burn < 6 ? .22 : 0, sick = u.poison && t - u.poison < 6 ? .14 : 0;
       e.setRGB(u.flash * .38 + hot, u.flash * .34 + hot * .35 + sick, u.flash * .3);
-      if (u.dead) u.mesh.material.color.setScalar(1 - Math.min(1, u.fall) * .5);
+      u.ring.visible = o.position.y < .5 && !u.fall;
+      // Fallen miniatures lie there a moment, then come off the table
+      if (u.dead) { u.mesh.material.color.setScalar(1 - Math.min(1, u.fall) * .5); o.scale.setScalar(Math.max(.001, 1 - ease((t - u.fell - 14) / 7))); }
     }
     this.fx = this.fx.filter(f => { const k = (t - f.t0) / f.len; if (k >= 1) { this.scene.remove(f.obj); f.obj.traverse?.(m => { m.geometry?.dispose(); m.material?.dispose?.(); }); return false; } f.go(Math.max(0, k)); return true; });
     this.shake = Math.max(0, this.shake - dt * .6);
@@ -189,7 +198,7 @@ export class Arena {
     // Drift closer to wherever the fighting is
     const on = this.units.filter(u => !u.dead); let [x0, x1, z0, z1] = [9, -9, 9, -9];
     for (const u of on) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); z0 = Math.min(z0, u.z); z1 = Math.max(z1, u.z); }
-    const L = W * GAP + 1, D = H * GAP + 1, want = !on.length ? 1 : Math.max(.58, Math.min(1, Math.max((x1 - x0 + 3.4) / L, (z1 - z0 + 3.4) / D))), ease1 = Math.min(1, dt * 1.6);
+    const L = W * GAP + 1, D = H * GAP + 1, want = !on.length ? 1 : Math.max(.52, Math.min(1, Math.max((x1 - x0 + 3.4) / L, (z1 - z0 + 3.4) / D))), ease1 = Math.min(1, dt * 2.6);
     const c = this.focus ||= { x: 0, z: 0, k: 1 }; c.k += (want - c.k) * ease1; const free = (1 - c.k) * 1.6;
     c.x += ((on.length ? Math.max(-L * free / 2, Math.min(L * free / 2, (x0 + x1) / 2)) : 0) - c.x) * ease1; c.z += ((on.length ? Math.max(-D * free / 2, Math.min(D * free / 2, (z0 + z1) / 2)) : 0) - c.z) * ease1;
     this.camera.position.copy(this.eye).multiplyScalar(c.k).add(new T.Vector3(c.x + (Math.random() - .5) * j, (Math.random() - .5) * j, c.z)); this.camera.lookAt(c.x, (this.wide ? .1 : -.4) + (1 - c.k), c.z);

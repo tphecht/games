@@ -99,11 +99,13 @@ const LIST = [
   base('plinth', 'Display Plinth', { full: 40 }, { tier: 3 }),
 ];
 
+// Never on a new sprue: everyone starts with one, and it stays behind on the sprue it was used on
+LIST.push({ id: 'knife', name: 'Hobby Knife', kind: 'tool', tier: 1, starter: 1, fx: {} });
 for (const id of PAINT_IDS) LIST.push({ id, name: PAINTS[id].name, kind: 'paint', paint: id, tier: 1, fx: {} });
 
 export const PARTS = Object.fromEntries(LIST.map(p => [p.id, p]));
 export const ALL = LIST;
-export const KIND_NAMES = { body: 'Body', hand: 'Weapon', head: 'Head', back: 'Back', base: 'Base', paint: 'Paint' };
+export const KIND_NAMES = { body: 'Body', hand: 'Weapon', head: 'Head', back: 'Back', base: 'Base', paint: 'Paint', tool: 'Tool' };
 
 const WORDS = {
   hp: n => `+${n} health`,
@@ -148,6 +150,7 @@ export const describe = fx => Object.entries(fx).map(([k, n]) => WORDS[k](n));
 
 // What a card says, line by line
 export function lines(part) {
+  if (part.kind === 'tool') return ['Use it once to clip two parts from one sprue', 'It then stays on that sprue for someone else to take'];
   if (part.kind === 'paint') {
     const w = PAINTS[part.paint].words;
     return ['Covers two miniatures', w[0], `2 painted: ${w[1]}`, `4 painted: ${w[2]}`];

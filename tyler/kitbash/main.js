@@ -21,7 +21,7 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { held
 function arrive(s) {
   if (held) { waiting = s; return; }
   S = s; ends = s.left === null ? 0 : performance.now() + s.left;
-  if (phase !== s.phase) { if (s.phase !== 'battle') leaveBattle(); app.onclick = app.ondblclick = app.onkeydown = app.onsubmit = null; phase = s.phase; unpop(); app.scrollTop = 0; scrollTo(0, 0); }
+  if (phase !== s.phase) { dispatchEvent(new Event('leave')); if (s.phase !== 'battle') leaveBattle(); app.onclick = app.ondblclick = app.onkeydown = app.onsubmit = null; phase = s.phase; unpop(); app.scrollTop = 0; scrollTo(0, 0); }
   top();
   if (s.phase === 'lobby') lobby(); else if (s.phase === 'draft') draft(app, S, send); else if (s.phase === 'build') bench(app, S, send); else if (s.phase === 'battle') battle(app, S, send); else final();
 }
@@ -67,6 +67,7 @@ async function copy() { try { await navigator.clipboard.writeText(linkOf()); toa
 
 const RULES = [
   ['clip', 'Clip', `Everyone opens a sprue of parts. Take one, pass the rest, and do it again with the sprue you are handed. You get ${PICKS} parts a round.`],
+  ['cut', 'Cut twice', 'You start with one hobby knife. Use it to clip two parts from one sprue. The knife stays on that sprue, and whoever clips it can use it next.'],
   ['build', 'Build', 'Put your parts on up to five miniatures. Paint is a pick too: each pot covers two miniatures, and miniatures painted alike share a bonus.'],
   ['fight', 'Fight', 'Place your warband and watch it fight everyone at the table by itself. Wins are worth 1 point in the first round, 2 in the second and 3 in the third.'],
   ['again', 'Rebuild', 'After three rounds of sprues, most points wins. You can take everything apart and rebuild between rounds.'],
@@ -95,8 +96,8 @@ function home(note = '') {
     <form><label>Your name<input name="who" maxlength="16" autocomplete="nickname" value="${esc(name())}" required></label>
     ${code ? `<button class="go" value="join">Join table ${code}</button><button type="button" data-new class="plain">Start my own table instead</button>` : `<button class="go" value="new">Start a table</button>
     <div class="or"><label>Or join a friend’s<input name="code" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button value="join">Join</button></div>`}</form>
-    <button class="plain" data-how>How to play</button></div>`;
-  app.onclick = e => { if (e.target.closest('[data-how]')) how(); if (e.target.closest('[data-new]')) { history.replaceState(null, '', location.pathname + location.search); home(); } };
+    <p class="row"><button class="plain" data-how>How to play</button>${shelf().length ? '<button class="plain" data-shelf>Your shelf</button>' : ''}</p></div>`;
+  app.onclick = e => { if (e.target.closest('[data-shelf]')) showShelf(); if (e.target.closest('[data-how]')) how(); if (e.target.closest('[data-new]')) { history.replaceState(null, '', location.pathname + location.search); home(); } };
   app.onsubmit = async e => {
     e.preventDefault(); const f = e.target, who = f.who.value.trim(); if (!who) return;
     store.set('kitbash:name', who);
@@ -138,6 +139,13 @@ function lobby() {
   };
 }
 
+// Finished warbands, kept in this browser
+function shelf() { try { return JSON.parse(store.get('kitbash:shelf')) || []; } catch { return []; } }
+function showShelf() {
+  const th = n => ['', '1st', '2nd', '3rd'][n] || n + 'th';
+  pop(`<h2>Your shelf</h2><p>The warbands you finished with, on this device.</p><div class="shelf">${shelf().map(g => `<div><h4>${th(g.place)} with ${points(g.score)} points <small>${new Date(g.day).toLocaleDateString()}, against ${esc(g.foes.join(', '))}</small></h4>${bandRow(g.band)}</div>`).join('')}</div>`, () => {}, 'wide');
+}
+
 // ---------- Last page ----------
 let cheered = 0;
 function final() {
@@ -147,6 +155,8 @@ function final() {
     ${bandRow((best.length > 1 && me ? S.seats[S.me] : best[0]).band, 'big')}${standings(S)}
     <p class="row">${S.host === S.me ? '<button class="go" data-again>Play again with this table</button>' : `<span>${esc(S.seats[S.host]?.name || 'The host')} can start another game.</span>`}<button data-leave>Leave</button></p>`;
   app.onclick = e => { if (e.target.closest('[data-again]')) send({ do: 'again' }); if (e.target.closest('[data-leave]')) location.hash = ''; };
+  const id = `${S.code}.${S.game}`, all = shelf();
+  if (!all.some(g => g.id === id)) store.set('kitbash:shelf', JSON.stringify([{ id, day: Date.now(), place: S.seats.filter(s => s.score > S.seats[S.me].score).length + 1, score: S.seats[S.me].score, foes: S.seats.filter((_, i) => i !== S.me).map(s => s.name), band: S.seats[S.me].band }, ...all].slice(0, 15)));
   if (cheered !== S.game) { cheered = S.game; sound.play(me ? 'win' : 'lose'); }
 }
 

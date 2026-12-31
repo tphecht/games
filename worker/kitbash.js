@@ -119,7 +119,9 @@ export class Kitbash extends DurableObject {
         if (t.phase !== 'draft' || s.picked !== null) return 'not now';
         const p = this.packAt(i);
         if (!Number.isInteger(m.slot) || !(m.slot in p.parts) || p.gone[m.slot]) return 'not there';
-        s.picked = m.slot; this.carryOn(); return;
+        const two = m.second ?? null;
+        if (two !== null && (!Number.isInteger(two) || two === m.slot || !(two in p.parts) || p.gone[two] || !s.knives || p.parts[two] === 'knife' || p.parts[m.slot] === 'knife')) return 'not there';
+        s.picked = m.slot; s.second = two; this.carryOn(); return;
       }
       case 'band': case 'ready': {
         if (t.phase !== 'build') return 'not now';
@@ -150,19 +152,19 @@ export class Kitbash extends DurableObject {
     const t = this.t, r = random(seed()), want = Math.max(t.size, t.seats.length), crew = [...BOTS.keys()].sort(() => r() - .5);
     while (t.seats.length < want) { const bot = crew.pop(); t.seats.push({ token: null, bot, name: BOTS[bot].name, score: 0, bits: [], band: [] }); }
     for (let i = t.seats.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [t.seats[i], t.seats[j]] = [t.seats[j], t.seats[i]]; }
-    for (const s of t.seats) Object.assign(s, { score: 0, bits: [], band: [], record: [], gone: s.gone ?? null, auto: false });
+    for (const s of t.seats) Object.assign(s, { score: 0, bits: [], band: [], record: [], knives: 1, gone: s.gone ?? null, auto: false });
     this.openRound(1);
   }
   openRound(n) {
     const t = this.t, r = random(seed());
     t.round = n; t.pick = 1; t.phase = 'draft'; t.fights = [];
-    t.packs = t.seats.map((_, i) => ({ at: i, parts: sprue(r, n, t.seats.length), gone: [], seen: {} }));
+    t.packs = t.seats.map((_, i) => ({ at: i, parts: sprue(r, n, t.seats.length), gone: [], seen: {}, swap: {} }));
     for (const p of t.packs) p.gone = p.parts.map(() => 0);
     this.newPick();
   }
   packAt(i) { return this.t.packs.find(p => p.at === i); }
   clock(phase) { this.t.until = this.t.timed ? Date.now() + TIMES.on[phase] : null; }
-  newPick() { for (const s of this.t.seats) s.picked = null; this.clock('draft'); }
+  newPick() { for (const s of this.t.seats) s.picked = s.second = null; this.clock('draft'); }
   human(s) { return s.token && !s.auto; }
 
   timeUp() {
@@ -174,7 +176,10 @@ export class Kitbash extends DurableObject {
   }
   choose(i) {
     const s = this.t.seats[i], p = this.packAt(i), open = p.parts.map((id, k) => p.gone[k] ? null : id).filter(Boolean);
-    return p.parts.indexOf(botPick(s.bits, open, BOTS[s.bot], random(seed()), PICKS - this.t.pick));
+    // For a person who is away, the knife stays in its drawer
+    const [one, two] = botPick(s.bits, open, BOTS[s.bot], random(seed()), PICKS - this.t.pick, s.token ? 0 : s.knives);
+    s.second = two ? p.parts.lastIndexOf(two) : null;
+    return p.parts.findIndex((id, k) => id === one && !p.gone[k]);
   }
   makeBand(s) { return botBand(s.bits, BOTS[s.bot], random(seed())); }
 
@@ -187,7 +192,10 @@ export class Kitbash extends DurableObject {
       t.seats.forEach((s, i) => {
         const p = this.packAt(i);
         p.seen[i] = [...new Set([...(p.seen[i] || []), ...p.parts.keys().filter(k => !p.gone[k])])];
-        p.gone[s.picked] = 1; s.bits.push(p.parts[s.picked]);
+        p.gone[s.picked] = 1;
+        if (p.parts[s.picked] === 'knife') s.knives++; else s.bits.push(p.parts[s.picked]);
+        // Two parts for one knife, which is left on the sprue in place of the second
+        if (s.second !== null) { s.knives--; s.bits.push(p.parts[s.second]); p.swap[s.second] = p.parts[s.second]; p.parts[s.second] = 'knife'; }
       });
       const n = t.seats.length, way = wayOf(t.round);
       for (const p of t.packs) p.at = (p.at + way + n) % n;
@@ -222,16 +230,16 @@ export class Kitbash extends DurableObject {
       left: t.until ? Math.max(0, t.until - Date.now()) : null, host: this.host(),
       seats: t.seats.map(x => ({
         name: x.name, bot: x.token ? null : BOTS[x.bot]?.likes ?? '', score: x.score, record: x.record || [], away: !!x.gone, auto: !!(x.token && x.auto),
-        busy: t.phase === 'draft' ? x.picked === null && !!x.token : t.phase === 'build' || t.phase === 'battle' ? !x.ready && !!x.token : false,
+        knives: x.knives ?? 0, busy: t.phase === 'draft' ? x.picked === null && !!x.token : t.phase === 'build' || t.phase === 'battle' ? !x.ready && !!x.token : false,
         band: x.shown || [],
       })),
-      bits: s.bits, band: s.band, ready: !!s.ready, picked: s.picked ?? null,
+      bits: s.bits, band: s.band, ready: !!s.ready, picked: s.picked ?? null, second: s.second ?? null, knives: s.knives ?? 0,
       fights: battle ? t.fights : [],
     };
     if (t.phase === 'draft') {
       const p = this.packAt(me), seen = p.seen[me] || [];
       // A clipped part shows as a gap. You are told what was there only if you saw this sprue before.
-      out.pack = p.parts.map((id, k) => p.gone[k] ? { gone: seen.includes(k) ? id : true } : { id });
+      out.pack = p.parts.map((id, k) => p.gone[k] ? { gone: seen.includes(k) ? id : true } : p.swap[k] && seen.includes(k) ? { id, was: p.swap[k] } : { id });
       out.again = seen.length > 0;
     }
     return out;

@@ -5,6 +5,7 @@ import { STARTER, MAX_MINIS, newMini, leftover, handsOf, handsUsed, hasSlot, pai
 import { $, esc, partText, numbers, dot, toast, STATS } from './ui.js';
 import { partPic, miniPic } from './photo.js';
 import { play } from './sound.js';
+import { practice } from './practice.js';
 
 const KINDS = ['head', 'back', 'base', 'paint'];
 let band = [], key = '', sel = null, info = null, S, send, root, wait, past = [];
@@ -77,7 +78,7 @@ function paint() {
       <div class="field"><p class="front">Enemy side</p><div class="cells">${Array.from({ length: 15 }, (_, c) => { const i = band.findIndex(m => m.cell === c); return `<button class="cell ${sel?.mini !== undefined ? 'can' : ''} ${sel?.mini === i && i >= 0 ? 'on' : ''}" data-cell="${c}" ${i >= 0 ? `data-has="${i}" aria-label="${PARTS[band[i].body].name}"` : 'aria-label="Empty place"'}>${i >= 0 ? `<img src="${miniPic(band[i])}" alt="" draggable="false">` : ''}</button>`; }).join('')}</div></div>
       <div class="coats">${PAINT_IDS.map(p => [p, paintCount(band, p)]).filter(x => x[1]).map(([p, n]) => `<div class="coat ${p}"><h4>${dot(p)}${PAINTS[p].name} <small>${n} painted</small></h4><ul>${[1, 2, 4].map((need, k) => `<li class="${n >= need ? 'yes' : ''}">${need > 1 ? `${need}: ` : ''}${PAINTS[p].words[k]}</li>`).join('')}</ul></div>`).join('') || '<p class="quiet">Paint miniatures alike and they share a bonus, at two and at four.</p>'}</div>
     </section>
-    <footer class="acts"><button data-act="auto">Build for me</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button><button data-act="clear" ${band.length ? '' : 'disabled'}>Take all apart</button>
+    <footer class="acts"><button data-act="auto">Build for me</button><button data-act="practice" ${band.length ? '' : 'disabled'}>Practice fight</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button><button data-act="clear" ${band.length ? '' : 'disabled'}>Take all apart</button>
       <button class="go" data-act="ready" ${band.length ? '' : 'disabled'}>${S.ready ? 'Change something' : 'Ready for battle'}</button></footer>
     ${S.ready ? `<p class="hold">${others()}</p>` : ''}`;
   $('.bitsbox', root).scrollTop = scroll; root.scrollTop = y;
@@ -91,6 +92,7 @@ function about() {
 
 const act = {
   auto() { keep(); band = autobuild(bits(), Math.random, {}, 1500); sel = null; changed(); },
+  practice() { practice(S, structuredClone(band)); },
   undo() { if (past.length) { band = past.pop(); sel = null; changed('tap'); } },
   clear() { keep(); band = []; sel = null; changed('tap'); },
   ready() {
