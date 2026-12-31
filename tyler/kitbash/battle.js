@@ -32,7 +32,7 @@ function show(f, extra) {
   const flip = f.b === S.me, near = flip ? f.b : f.a, far = flip ? f.a : f.b;
   $('.after', root).hidden = true; $('.sums', root).innerHTML = armyside(near, 'near') + armyside(far, 'far');
   const list = mineOf(S), n = list.indexOf(f);
-  $('.vs', root).innerHTML = `<b class="near">${esc(S.seats[near].name)}</b><i>vs</i><b class="far">${esc(S.seats[far].name)}</b>${extra ? '' : `<small>Fight ${n + 1} of ${list.length}, worth ${pointsFor(S.round)} point${S.round > 1 ? 's' : ''}. ${FIELDS[S.fields[S.round - 1]].name}</small>`}`;
+  $('.vs', root).innerHTML = `<b class="near">${esc(S.seats[near].name)}</b><i>vs</i><b class="far">${esc(S.seats[far].name)}</b>${extra ? '' : `<small>Fight ${n + 1} of ${list.length}, worth ${pointsFor(S.round)} point${pointsFor(S.round) > 1 ? 's' : ''}. ${FIELDS[S.fields[S.round - 1]].name}</small>`}`;
   controls();
   if (!arena) return done(fight(S.seats[f.a].army, S.seats[f.b].army, f.seed, false, S.fields[S.round - 1]));
   arena.speed = speed; arena.load(S.seats[f.a].army, S.seats[f.b].army, f.seed, flip, S.fields[S.round - 1], (what, res) => { if (what === 'end') done(res); });

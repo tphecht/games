@@ -73,8 +73,9 @@ function about() {
     const u = UNITS[m.id], n = numbers(army, m, field()), chosen = sel?.u === m.u;
     return `<div class="who"><img src="${miniPic(m)}" alt=""><div><h3>${u.name} ${stars(m.lv)}</h3><p class="kind">${badge(u.faction)}${FACTIONS[u.faction].name} <em class="r${u.rarity}">${RARITY[u.rarity]}</em>${n.full ? ' <em class="r3">Complete</em>' : ''}</p>${nums(n)}</div></div>
       <div class="slots">${SLOTS.map(k => m[k] ? `<button class="slot" data-off="${m.u},${k}" data-tip="${m[k]}" aria-label="Take off ${PARTS[m[k]].name}"><img src="${partPic(m[k])}" alt=""></button>` : `<span class="slot">${KIND_NAMES[k]}</span>`).join('')}</div>
+      ${chosen ? `<p class="two"><button data-act="sell">Sell ${coin(sellPrice(m))}</button>${m.cell === null ? '' : '<button data-act="rest">To the bench</button>'}</p>` : ''}
       <ul>${describe(fxOf(army, m, field())).map(l => `<li>${l}</li>`).join('')}</ul>
-      ${chosen ? `<p class="two"><button data-act="sell">Sell ${coin(sellPrice(m))}</button>${m.cell === null ? '' : '<button data-act="rest">To the bench</button>'}</p>` : ''}${m.lv < 3 ? `<p class="quiet">${need(m)}</p>` : ''}`;
+      ${m.lv < 3 ? `<p class="quiet">${need(m)}</p>` : ''}`;
   }
   if (id) return `<h3>${PARTS[id].name}</h3><p class="kind">${kindOf(PARTS[id])}</p>${partText(id, paints())}${sel?.part === id ? `<p class="two"><button data-act="scrap">Sell ${coin(priceOf(id) - 1)}</button></p><p class="quiet">Now tap the miniature that gets it.</p>` : ''}`;
   return tipsOn() ? `<p class="tip">${benchTip(S, army)}</p>` : '<p class="quiet">Tap a miniature or a part, then where it goes.</p>';
