@@ -3,9 +3,9 @@
 // and sent along.
 import { UNITS, FACTIONS, RARITY } from './units.js';
 import { PARTS, KIND_NAMES, SLOTS, describe, priceOf } from './parts.js';
-import { BENCH, CELLS, autofield, capOf, checkArmy, copies, fits, onBench, onField, sellPrice, spare } from './army.js';
+import { HP, DMG, BENCH, CELLS, autofield, capOf, checkArmy, copies, fits, onBench, onField, sellPrice, spare } from './army.js';
 import { REROLL, ROUNDS } from './draft.js';
-import { $, badge, bonuses, coin, dot, esc, fieldNote, fxOf, kindOf, nums, numbers, partText, showFaction, showFields, stars, toast } from './ui.js';
+import { $, grows, badge, bonuses, coin, dot, esc, fieldNote, fxOf, kindOf, nums, numbers, partText, showFaction, showFields, stars, toast } from './ui.js';
 import { tipsOn, benchTip } from './tips.js';
 import { partPic, miniPic } from './photo.js';
 import { play } from './sound.js';
@@ -89,7 +89,7 @@ function about() {
   if (id) return `<h3>${PARTS[id].name}</h3><p class="kind">${kindOf(PARTS[id])}</p>${partText(id, paints())}${sel?.part === id ? `<p class="two"><button data-act="scrap">Sell ${coin(priceOf(id) - 1)}</button></p><p class="quiet">Now tap the miniature that gets it.</p>` : ''}`;
   return tipsOn() ? `<p class="tip">${benchTip(S, army)}</p>` : '<p class="quiet">Tap a miniature or a part, then where it goes.</p>';
 }
-const need = m => { const n = army.filter(o => o.id === m.id && o.lv === m.lv).length, k = (m.lv === 1 ? 3 : 2) - n; return `${copies(army, m.id)} ${copies(army, m.id) === 1 ? 'copy' : 'copies'} so far. ${k} more of level ${m.lv} make${k === 1 ? 's' : ''} level ${m.lv + 1}.`; };
+const need = m => { const n = army.filter(o => o.id === m.id && o.lv === m.lv).length, k = (m.lv === 1 ? 3 : 2) - n; return `${copies(army, m.id)} ${copies(army, m.id) === 1 ? 'copy' : 'copies'} so far. ${k} more of level ${m.lv} make${k === 1 ? 's' : ''} level ${m.lv + 1}: health ×${(HP[m.lv + 1] / HP[m.lv]).toFixed(1)}, damage ×${(DMG[m.lv + 1] / DMG[m.lv]).toFixed(1)}${grows(m.id) ? ', stronger ability' : ''}.`; };
 
 function paint() {
   const y = root.scrollTop, side = $('.side', root)?.scrollTop || 0, tally = $('.coats', root)?.scrollTop || 0, on = onField(army).length, idle = onBench(army), left = loose(), over = idle.length - BENCH;

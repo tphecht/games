@@ -39,7 +39,7 @@ export const STATS = {
   hp: '<svg viewBox="0 0 20 20"><path d="M10 17.500 3 10.600A4.400 4.400 0 0 1 10 5.300 4.400 4.400 0 0 1 17 10.600z"/></svg>',
   armor: '<svg viewBox="0 0 20 20"><path d="M10 2l7 2.500v5c0 4-3 7-7 8.500-4-1.500-7-4.500-7-8.500v-5z"/></svg>',
   dps: '<svg viewBox="0 0 20 20"><path d="M17 2l-1 4-7.500 7.500-2-2L14 4zM5 11.500 8.500 15l-1.500 1.500-1.300-1.300L3.500 17.500 2.500 16.500l2.300-2.200L3.500 13z"/></svg>',
-  range: '<svg viewBox="0 0 20 20"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 2.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11zm0 3.300a2.200 2.200 0 1 0 0 4.400 2.200 2.200 0 0 0 0-4.400z"/></svg>',
+  range: '<svg viewBox="0 0 20 20"><path style="fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round" d="M4.500 2.500C11 1.800 18.200 9 17.500 15.500"/><path style="fill:none;stroke:var(--soft);stroke-width:1.100" d="M4.500 2.500 5.500 14.500 17.500 15.500"/><path style="fill:none;stroke:var(--soft);stroke-width:1.700;stroke-linecap:round" d="M2.500 17.500 15.500 4.500"/><path d="M19 1 17.700 6.900 13.100 2.300z"/></svg>',
 };
 // The numbers of one miniature, as it would enter the fight
 export function numbers(army, m, place = 'plain') {
@@ -47,21 +47,31 @@ export function numbers(army, m, place = 'plain') {
   return { hp: u.hp, armor: u.armor, shield: u.shield, dps: u.power * (100 + u.dmg + (u.range > 2 ? fx.shot || 0 : 0)) / 100 * 10 / u.cd * (100 + (fx.haste || 0)) / 100, range: u.range, full: isFull(m) };
 }
 export const nums = n => `<p class="nums"><span title="Health">${STATS.hp}${n.hp}</span><span title="Damage a second">${STATS.dps}${n.dps.toFixed(0)}</span>${n.armor ? `<span title="Armor">${STATS.armor}${n.armor}</span>` : ''}${n.shield ? `<span class="sh" title="Shield">${STATS.armor}${n.shield}</span>` : ''}${n.range > 1 ? `<span title="Range">${STATS.range}${n.range}</span>` : ''}</p>`;
-const bare = id => ({ ...newMini(id, 1), cell: null });
+const bare = (id, lv = 1) => ({ ...newMini(id, 1, lv), cell: null });
+const SHORT = { heal: 'Healing', boom: 'Burst', burn: 'Burn', scorch: 'Burn around it', thorns: 'Hurts attackers', poison: 'Poison', shield: 'Shield', regen: 'Healing a second', cheer: 'Neighbors’ damage', raise: 'Raises level', spawn: 'Raises' };
+export const grows = id => { const a = effects(bare(id, 1), []), b = effects(bare(id, 2), []); return Object.keys(a).some(k => a[k] !== b[k]); };
+export const levelOf = (id, lv) => numbers([], bare(id, lv));
+const strong = (id, lv) => { const n = numbers([], bare(id, lv)); return `${n.hp} health, ${n.dps.toFixed(0)} damage`; };
+// What each level of a character is worth, side by side
+export function levels(id, lv = 1) {
+  const row = l => { const n = numbers([], bare(id, l)); return [n.hp, n.dps.toFixed(0), n.armor, ...grown.map(k => fx(l)[k])]; }, fx = l => effects(bare(id, l), []), at = [1, 2, 3].map(fx);
+  const grown = Object.keys(at[0]).filter(k => at[0][k] !== at[2][k]), all = [1, 2, 3].map(row), heads = ['Health', 'Damage', 'Armor', ...grown.map(k => SHORT[k] || 'Ability')];
+  return `<table class="levels"><tr><th>Level</th>${[1, 2, 3].map(l => `<th class="${l === lv ? 'now' : ''}">${l}</th>`).join('')}</tr>${heads.map((h, i) => `<tr><td>${h}</td>${all.map((r, l) => `<td class="${l + 1 === lv ? 'now' : ''}">${r[i]}</td>`).join('')}</tr>`).join('')}</table><p class="quiet">Three copies make level 2, and two of level 2 make level 3.</p>`;
+}
 export const fxOf = (army, m, place) => effects(m, m.cell === null ? [{ ...m, cell: 0 }] : onField(army), place);
 
 // Why a character might be a good pick for this player: a copy to merge, a bonus to reach
 export function hints(army, id) {
   const out = [], f = UNITS[id].faction, F = FACTIONS[f], n1 = army.filter(m => m.id === id && m.lv === 1).length, lv2 = army.some(m => m.id === id && m.lv === 2), up = wouldMerge(army, id);
-  if (up) out.push([1, `Makes level ${up}!`]); else if (n1) out.push([0, `You have ${n1}. ${n1 === 2 ? 'One' : 'Two'} more for level ${lv2 ? 3 : 2}`]); else if (lv2) out.push([0, 'Three more for level 3']);
+  if (up) out.push([1, `Makes level ${up}: ${strong(id, up)}`]); else if (n1) out.push([0, `You have ${n1}. ${n1 === 2 ? 'One' : 'Two'} more for level ${lv2 ? 3 : 2}`]); else if (lv2) out.push([0, 'Three more for level 3']);
   if (!copies(army, id)) { const n = new Set(army.filter(m => UNITS[m.id].faction === f).map(m => m.id)).size + 1, next = F.at.find(a => a >= n); if (next) out.push(n === next ? [1, `${F.name} ${n}: ${F.words[F.at.indexOf(n)].replace(F.name + ' ', '').replace(/^get /, '')}`] : [0, `${F.name} ${n} of ${next}`]); }
   return out;
 }
 // clip: a button to put under the picture
-export function unitCard(id, army, clip = '') {
-  const u = UNITS[id], why = army ? hints(army, id) : [];
-  return `<div class="pic"><img src="${unitPic(id)}" alt="" draggable="false">${clip}</div><div class="txt"><h3>${u.name}</h3><p class="kind">${badge(u.faction)}${FACTIONS[u.faction].name} <em class="r${u.rarity}">${RARITY[u.rarity]}</em></p>${nums(numbers([], bare(id)))}
-    <ul>${describe(u.fx).map(l => `<li>${l}</li>`).join('')}</ul></div>${why.length ? `<div class="hints">${why.map(([big, t]) => `<p class="why ${big ? 'big' : ''}">${t}</p>`).join('')}</div>` : ''}`;
+export function unitCard(id, army, clip = '', lv = 1) {
+  const u = UNITS[id], m = bare(id, lv), why = army ? hints(army, id) : [];
+  return `<div class="pic"><img src="${unitPic(id, lv)}" alt="" draggable="false">${clip}</div><div class="txt"><h3>${u.name} ${lv > 1 ? stars(lv) : ''}</h3><p class="kind">${badge(u.faction)}${FACTIONS[u.faction].name} <em class="r${u.rarity}">${RARITY[u.rarity]}</em></p>${nums(numbers([], m))}
+    <ul>${describe(effects(m, [])).map(l => `<li>${l}</li>`).join('')}</ul></div>${why.length ? `<div class="hints">${why.map(([big, t]) => `<p class="why ${big ? 'big' : ''}">${t}</p>`).join('')}</div>` : ''}`;
 }
 // paints: the paints you use, to show which extras would work for you
 export function partText(id, paints = []) {

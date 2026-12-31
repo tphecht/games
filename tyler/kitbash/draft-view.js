@@ -2,11 +2,12 @@
 import { UNITS, FACTIONS } from './units.js';
 import { wayOf, PICKS } from './draft.js';
 import { sellPrice } from './army.js';
-import { $, badge, esc, unitCard, partText, stars, toast, fieldNote, showFields, showFaction, pop } from './ui.js';
+import { $, levels, levelOf, badge, esc, unitCard, partText, stars, toast, fieldNote, showFields, showFaction, pop } from './ui.js';
 import { tipsOn, draftTip } from './tips.js';
 import { partPic, unitPic, miniPic } from './photo.js';
 import { play } from './sound.js';
 
+const gain = (id, lv) => { const [a, b] = [lv - 1, lv].map(l => levelOf(id, l)); return `Health ${a.hp} to ${b.hp}, damage ${a.dps.toFixed(0)} to ${b.dps.toFixed(0)}.`; };
 let chosen = [], cut = false, shown = '';
 export const nameOf = id => id === 'knife' ? 'hobby knife' : UNITS[id].name;
 export const picOf = id => id === 'knife' ? partPic('knife') : unitPic(id);
@@ -14,7 +15,7 @@ export function draft(root, S, send) {
   const key = `${S.game}.${S.round}.${S.pick}`, fresh = shown !== key, way = wayOf(S.round), n = S.seats.length;
   if (fresh) {
     chosen = []; cut = false; shown = key; if (S.pick > 1) play('pass'); root.scrollTop = 0; scrollTo(0, 0);
-    const up = S.pick > 1 && S.news.find(x => x[1] > 1); if (up) { play('merge'); toast(`${UNITS[up[0]].name} is now level ${up[1]}!`); }
+    const up = S.pick > 1 && S.news.find(x => x[1] > 1); if (up) { play('merge'); toast(`${UNITS[up[0]].name} is now level ${up[1]}! ${gain(up[0], up[1])}`); }
   }
   const from = S.seats[(S.me - way + n) % n], to = S.seats[(S.me + way + n) % n], done = S.picked !== null;
   const waiting = S.seats.filter((s, i) => s.busy && i !== S.me).map(s => esc(s.name));
@@ -38,7 +39,7 @@ export function draft(root, S, send) {
   root.onclick = e => {
     if (e.target.closest('[data-fields]')) return showFields(S);
     const f = e.target.closest('[data-faction]'); if (f) return showFaction(f.dataset.faction, S.army);
-    const own = e.target.closest('[data-own]'); if (own) return pop(`<div class="one">${unitCard(own.dataset.own)}</div>`);
+    const own = e.target.closest('[data-own]'); if (own) return pop(`<div class="one">${unitCard(own.dataset.own, null, '', +own.dataset.lv)}</div>${levels(own.dataset.own, +own.dataset.lv)}`);
     if (S.picked !== null) return;
     if (e.target.closest('[data-knife]')) { cut = !cut; chosen = cut ? chosen.filter(i => S.pack[i].id !== 'knife') : chosen.slice(-1); play('tap'); return again(); }
     const c = e.target.closest('[data-slot]');
@@ -61,7 +62,7 @@ function collection(S) {
     <div class="kinds">${S.factions.map(f => {
       const F = FACTIONS[f], own = S.army.filter(m => UNITS[m.id].faction === f), n = new Set(own.map(m => m.id)).size, groups = {};
       for (const m of own) (groups[m.id + m.lv] ||= { m, n: 0 }).n++;
-      return `<div class="group"><button class="fhead" data-faction="${f}">${badge(f)}<b>${F.name}</b><span class="steps3">${F.at.map(a => `<i class="${n >= a ? 'on' : ''}">${a}</i>`).join('')}</span></button><div class="bits">${Object.values(groups).sort((a, b) => sellPrice(b.m) - sellPrice(a.m)).map(({ m, n }) => `<button class="bit" data-own="${m.id}" aria-label="${UNITS[m.id].name}, level ${m.lv}${n > 1 ? `, ${n} copies` : ''}"><img src="${miniPic({ id: m.id, lv: m.lv })}" alt="">${stars(m.lv)}${n > 1 ? `<b class="x2">×${n}</b>` : ''}</button>`).join('') || '<i class="hole"></i>'}</div></div>`;
+      return `<div class="group"><button class="fhead" data-faction="${f}">${badge(f)}<b>${F.name}</b><span class="steps3">${F.at.map(a => `<i class="${n >= a ? 'on' : ''}">${a}</i>`).join('')}</span></button><div class="bits">${Object.values(groups).sort((a, b) => sellPrice(b.m) - sellPrice(a.m)).map(({ m, n }) => `<button class="bit" data-own="${m.id}" data-lv="${m.lv}" aria-label="${UNITS[m.id].name}, level ${m.lv}${n > 1 ? `, ${n} copies` : ''}"><img src="${miniPic({ id: m.id, lv: m.lv })}" alt="">${stars(m.lv)}${n > 1 ? `<b class="x2">×${n}</b>` : ''}</button>`).join('') || '<i class="hole"></i>'}</div></div>`;
     }).join('')}</div></section>`;
 }
 export { PICKS };

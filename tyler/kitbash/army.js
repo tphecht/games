@@ -11,7 +11,7 @@ import { FIELDS } from './fields.js';
 export const W = 6, CELLS = 18, BENCH = 8, LEVELS = 3;
 export const NEED = { 1: 3, 2: 2 }; // how many of a level make one of the next
 export const capOf = round => 4 + round; // five miniatures in the first round, one more each round
-const HP = [0, 1, 1.85, 3.3], DMG = [0, 1, 1.7, 2.9], FX = [0, 1, 1.6, 2.5];
+export const HP = [0, 1, 1.85, 3.3], DMG = [0, 1, 1.7, 2.9], FX = [0, 1, 1.6, 2.5];
 const GROWS = ['heal', 'boom', 'burn', 'scorch', 'thorns', 'poison', 'shield', 'regen'];
 
 export const newMini = (id, u, lv = 1) => ({ u, id, lv, cell: null, weapon: null, head: null, back: null, base: null, paint: null });

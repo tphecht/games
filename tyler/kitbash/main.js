@@ -72,7 +72,7 @@ async function copy() { try { await navigator.clipboard.writeText(linkOf()); toa
 const RULES = [
   ['Clip', `Everyone opens a sprue of miniatures. Take one, pass the rest, and do it again with the sprue you are handed, until you have clipped ${PICKS}.`],
   ['Cut twice', 'You start with one hobby knife. Use it to clip two miniatures from one sprue. The knife stays on that sprue, and whoever clips it can use it next.'],
-  ['Merge', 'Three copies of a character merge into level 2, and two of level 2 into level 3. It happens by itself, and no parts are lost.'],
+  ['Merge', 'Three copies of a character merge into level 2, and two of level 2 into level 3. Level 2 has almost twice the health and 70% more damage, and level 3 over three times the health and almost three times the damage. Many abilities grow too.'],
   ['Shop', 'Spend gold on weapons, gear and paint, or save it. Reroll for other goods, or freeze the shop to keep them for next round.'],
   ['Fight', `Five fight in round one, and one more every round. Your army fights everyone at the table by itself. After ${ROUNDS} rounds, most points wins.`],
 ];
