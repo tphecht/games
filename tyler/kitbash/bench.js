@@ -48,6 +48,15 @@ function move(u, cell, swap) {
   if (cell !== null && m.cell === null && !other && onField(army).length >= cap()) return toast(`Only ${cap()} can fight this round. Swap with someone, or tap them first.`);
   keep(); if (other) other.cell = m.cell; m.cell = cell; sel = null; changed('tap');
 }
+// The bench keeps the order of the list. before: whose place it takes, or nothing for the end
+function reorder(u, before) {
+  const m = byU(u); sel = null; if (!m || u === before) return paint();
+  const idle = onBench(army).map(o => o.u), later = idle.indexOf(u) < idle.indexOf(before);
+  keep(); army = army.filter(o => o !== m); m.cell = null;
+  const at = before === undefined ? army.length : army.findIndex(o => o.u === before) + (later ? 1 : 0);
+  army.splice(at, 0, m); changed('tap');
+}
+const byKind = (a, b) => UNITS[a.id].faction.localeCompare(UNITS[b.id].faction) || a.id.localeCompare(b.id) || b.lv - a.lv;
 function buy(slot) {
   const id = S.shop[slot]; if (!id) return;
   if (priceOf(id) > S.gold) return toast(`That costs ${priceOf(id)} gold and you have ${S.gold}. Selling miniatures you don’t need brings some in.`);
@@ -83,23 +92,26 @@ function about() {
 const need = m => { const n = army.filter(o => o.id === m.id && o.lv === m.lv).length, k = (m.lv === 1 ? 3 : 2) - n; return `${copies(army, m.id)} ${copies(army, m.id) === 1 ? 'copy' : 'copies'} so far. ${k} more of level ${m.lv} make${k === 1 ? 's' : ''} level ${m.lv + 1}.`; };
 
 function paint() {
-  const y = root.scrollTop, side = $('.side', root)?.scrollTop || 0, on = onField(army).length, idle = onBench(army), left = loose(), over = idle.length - BENCH;
+  const y = root.scrollTop, side = $('.side', root)?.scrollTop || 0, tally = $('.coats', root)?.scrollTop || 0, on = onField(army).length, idle = onBench(army), left = loose(), over = idle.length - BENCH;
   root.className = 'bench' + (S.ready ? ' locked' : '');
   root.innerHTML = `${shop()}
-    <section class="board" aria-label="Battlefield"><div class="boxhead"><h3>Battlefield <small class="${on < cap() && idle.length ? 'warn' : ''}">${on} of ${cap()} fighting</small></h3>${fieldNote(S)}</div><p class="front">Enemy side</p>
+    <section class="side" aria-label="About"><div class="info">${about()}</div></section>
+    <div class="mid"><section class="board" aria-label="Battlefield"><div class="boxhead"><h3>Battlefield <small class="${on < cap() && idle.length ? 'warn' : ''}">${on} of ${cap()} fighting</small></h3>${fieldNote(S)}</div><p class="front">Enemy side</p>
       <div class="cells">${Array.from({ length: CELLS }, (_, c) => spot(army.find(m => m.cell === c), `data-cell="${c}"`)).join('')}</div></section>
-    <section class="loose" data-shelf aria-label="Parts"><h3>Parts <small>${left.length ? 'not in use' : ''}</small></h3><div class="bits">${left.map(([id, n]) => `<button class="bit ${sel?.part === id ? 'on' : ''}" data-part="${id}" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="" draggable="false">${n > 1 ? `<b>${n}</b>` : ''}${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}<span>${PARTS[id].name}</span></button>`).join('') || `<p class="quiet">${S.gear.length ? 'Every part is in use.' : 'Parts you buy land here. Then tap a miniature to add them.'}</p>`}</div>
+    <section class="rest" aria-label="Bench"><h3>Bench <small class="${over > 0 ? 'warn' : ''}">${idle.length} of ${BENCH}${over > 0 ? `. Sell or field ${over}` : ''}</small>${idle.length > 1 ? '<button class="sort" data-act="sort" aria-label="Sort the bench by faction">Sort</button>' : ''}</h3><div class="cells" style="--n:${Math.max(8, idle.length)}">${idle.map(m => spot(m, 'data-rest', over > 0 ? 'full' : '')).join('')}${Array.from({ length: Math.max(0, BENCH - idle.length) }, () => spot(null, 'data-rest')).join('')}</div></section></div>
+    <div class="right"><section class="loose" data-shelf aria-label="Parts"><h3>Parts <small>${left.length ? 'not in use' : ''}</small></h3><div class="bits">${left.map(([id, n]) => `<button class="bit ${sel?.part === id ? 'on' : ''}" data-part="${id}" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="" draggable="false">${n > 1 ? `<b>${n}</b>` : ''}${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}<span>${PARTS[id].name}</span></button>`).join('') || `<p class="quiet">${S.gear.length ? 'Every part is in use.' : 'Parts you buy land here. Then tap a miniature to add them.'}</p>`}</div>
       ${S.knives && S.round < ROUNDS ? `<p class="quiet knives"><img src="${partPic('knife')}" alt="">${S.knives > 1 ? `${S.knives} hobby knives` : 'One hobby knife'} for the next draft</p>` : ''}</section>
-    <section class="rest" aria-label="Bench"><h3>Bench <small class="${over > 0 ? 'warn' : ''}">${idle.length} of ${BENCH}${over > 0 ? `. Sell or field ${over}` : ''}</small></h3><div class="cells" style="--n:${Math.max(8, idle.length)}">${idle.map(m => spot(m, 'data-rest', over > 0 ? 'full' : '')).join('')}${Array.from({ length: Math.max(0, BENCH - idle.length) }, () => spot(null, 'data-rest')).join('')}</div></section>
-    <section class="side"><div class="info">${about()}</div><div class="coats">${bonuses(army, S.factions) || '<p class="quiet">Put miniatures on the battlefield to see what they add up to.</p>'}</div></section>
-    <footer class="acts"><button data-act="auto">Set up for me</button><button data-act="practice" ${on ? '' : 'disabled'}>Practice fight</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button>
-      <button class="go" data-act="ready" ${on ? '' : 'disabled'}>${S.ready ? 'Change something' : 'Ready for battle'}</button></footer>
-    ${S.ready ? `<p class="hold">${others()}</p>` : ''}`;
-  root.scrollTop = y; $('.side', root).scrollTop = side;
+    <section class="coats" aria-label="Bonuses">${bonuses(army, S.factions) || '<p class="quiet">Put miniatures on the battlefield to see what they add up to.</p>'}</section></div>
+    <footer class="acts">${S.ready ? `<p class="hold">${others()}</p>` : ''}<button data-act="auto" aria-label="Set up for me">Set up</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button>${alone() ? `<button data-act="practice" ${on ? '' : 'disabled'} aria-label="Practice fight">Practice</button>` : ''}
+      <button class="go" data-act="ready" ${on ? '' : 'disabled'}>${S.ready ? 'Change something' : 'Ready for battle'}</button></footer>`;
+  root.scrollTop = y; $('.side', root).scrollTop = side; $('.coats', root).scrollTop = tally;
 }
+// Trying an army out is for playing alone: with friends at the table it would only keep them waiting
+const alone = () => S.seats.filter(s => s.bot === null).length === 1;
 const others = () => { const w = S.seats.filter((s, i) => s.busy && i !== S.me).map(s => esc(s.name)); return w.length ? `Ready. Waiting for ${w.join(' and ')}.` : 'Ready.'; };
 
 const act = {
+  sort() { keep(); army = [...onField(army), ...onBench(army).sort(byKind)]; sel = null; changed('tap'); },
   auto() { keep(); const b = autofield(army, S.gear, cap(), Math.random, field(), 900); army = b; sel = null; changed(); },
   practice() { practice(S, structuredClone(army)); },
   undo() { if (past.length) { army = past.pop(); sel = null; changed('tap'); } },
@@ -157,6 +169,8 @@ const drop = e => {
   const el = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY), s = el && el.closest('.spot'), u = s?.dataset.u === undefined ? undefined : +s.dataset.u;
   sel = null;
   if (el && el.closest('[data-sell]')) return d.part ? scrap(d.part) : sell(d.u);
+  const idle = d.u !== undefined && byU(d.u)?.cell === null;
+  if (idle && el && el.closest('.rest')) return reorder(d.u, u);
   if (d.part && u !== undefined) equip(d.part, u);
   else if (d.u !== undefined && s) move(d.u, s.dataset.cell === undefined ? null : +s.dataset.cell, u);
   else if (d.u !== undefined && el && el.closest('.rest')) move(d.u, null);

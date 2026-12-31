@@ -32,6 +32,6 @@ export function benchTip(S, army) {
   if (other) return `Two ${UNITS[low.id].name}s count once for ${FACTIONS[UNITS[low.id].faction].name}. ${UNITS[other.id].name} on the bench would add to ${FACTIONS[UNITS[other.id].faction].name}.`;
   const p = Object.keys(PAINTS).find(p => paintCount(on, p) === 1 && S.shop.includes(p)); if (p) return `A second ${PAINTS[p].short} miniature would switch on the bonus for two.`;
   if (S.gold >= 5) return `You have ${S.gold} gold. Every 5 you keep earn 1 more next round, up to 3.`;
-  return 'Looking good. Try a practice fight, or press “Ready for battle”.';
+  return S.seats.filter(s => s.bot === null).length > 1 ? 'Looking good. Press “Ready for battle” when you are done.' : 'Looking good. Try a practice fight, or press “Ready for battle”.';
 }
 
