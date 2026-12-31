@@ -29,6 +29,8 @@ export class House {
   size(s) { return clamp(.36 + .64 * (s.age / TIMES.grown) ** .8, .36, 1); }
   title(s) { return nameOf(s.sp, s.g, s.q); }
   in(plot) { return this.snakes.filter(s => s.at === plot || s.visit === plot); }
+  // Who is really lying in that cage now: a father on a visit is not at home, though the cage stays his
+  here(plot) { return this.snakes.filter(s => (s.visit ?? s.at) === plot); }
   get tubs() { return this.snakes.filter(s => s.at === 't'); }
   get carried() { return this.snakes.find(s => s.at === 'c') || null; }
   get carriedEggs() { return this.clutches.find(c => c.at === 'c') || null; }
@@ -131,8 +133,10 @@ export class House {
   // ---------- Time ----------
   tick(h) {
     if (this.hour >= NIGHT) return; const was = this.hour; this.pass(h); this.hour = min(NIGHT, this.hour + h); if (was < 18 && this.hour >= 18) this.say('Evening. The lamps are lit.', 'moon'); if (this.hour >= NIGHT) { this.say('It is late. Go to the front door to end the day.', 'moon', { big: 1 }); this.change('night'); }
-    if (this.checkSoon) { this.checkSoon = false; this.checkGoals(); }
+    this.settle();
   }
+  // Looks if a goal is done, also while the clock stands still
+  settle() { if (this.checkSoon) { this.checkSoon = false; this.checkGoals(); } }
   pass(h) {
     const d = h / 24;
     this.plots.forEach((C, i) => {

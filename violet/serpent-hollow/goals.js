@@ -3,9 +3,11 @@ import { SPECIES, ORDER, KIN } from './species.js';
 import { shows, looks, worth, allelesOf, lineName } from './gene.js';
 const any = l => l[Math.random() * l.length | 0], st = (h, k) => h.stats[k] || 0, best = h => Math.max(0, ...h.snakes.filter(s => typeof s.at === 'number').map(s => h.comfort(s.at, s).total)), foundAll = h => Object.values(h.found).reduce((n, l) => n + l.length, 0);
 const G = (id, name, how, done, o = {}) => ({ id, name, how, done, main: true, coins: 10, ...o }), X = (id, name, how, done, o = {}) => ({ id, name, how, done, main: false, coins: 15, hearts: 5, ...o });
+// What a goal asks for, in words; some tell what is still left
+export const howTo = (g, h) => typeof g.how === 'function' ? g.how(h) : g.how;
 export const GOALS = [
   G('feed', 'Dinner time', 'Juniper is hungry. Walk up to the cage and feed the snake.', h => st(h, 'fed') >= 1),
-  G('both', 'The morning round', 'Feed both snakes, fill the water and clean up.', h => st(h, 'fed') >= 2 && st(h, 'watered') >= 1 && st(h, 'cleaned') >= 2, { letter: 1 }),
+  G('both', 'The morning round', h => 'Still to do: ' + ([st(h, 'fed') < 2 && 'feed the other snake', st(h, 'watered') < 1 && 'fill the water', st(h, 'cleaned') < 2 && (st(h, 'cleaned') ? 'clean up once more' : 'clean up')].filter(Boolean).join(', ') || 'nothing') + '.', h => st(h, 'fed') >= 2 && st(h, 'watered') >= 1 && st(h, 'cleaned') >= 2, { letter: 1 }),
   G('hides', 'A place to hide', 'Look closer at a cage and decorate it. A snake wants a hide on the warm side and one on the cool side.', h => h.plots.some((C, i) => C && h.in(i).length && h.comfort(i, h.in(i)[0]).parts.find(p => p.id === 'hide').v === 1), { coins: 20 }),
   G('cozy', 'Make it a home', 'Bring the comfort of one cage to 85 or more.', h => best(h) >= 85, { shard: 1, letter: 2, coins: 20 }),
   G('hold', 'Making friends', 'Hold a snake, and watch how it feels.', h => st(h, 'held') >= 1),
