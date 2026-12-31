@@ -3,6 +3,7 @@
 import { PARTS, PAINTS, PAINT_IDS, KIND_NAMES } from './parts.js';
 import { STARTER, MAX_MINIS, newMini, leftover, handsOf, handsUsed, hasSlot, paintCount, autobuild, checkBand } from './build.js';
 import { $, esc, partText, numbers, dot, toast, STATS, fieldNote } from './ui.js';
+import { tipsOn, benchTip } from './tips.js';
 import { partPic, miniPic } from './photo.js';
 import { play } from './sound.js';
 import { practice } from './practice.js';
@@ -88,7 +89,7 @@ const others = () => { const w = S.seats.filter((s, i) => s.busy && i !== S.me).
 function about() {
   const id = info || sel?.bit;
   if (sel?.mini !== undefined && !info) return `<p class="quiet">Now tap where ${PARTS[band[sel.mini].body].name} should stand.</p>`;
-  return id ? `<h3>${PARTS[id].name}</h3>${partText(id)}` : '<p class="quiet">Tap a part, then a miniature. Tap a part on a miniature to put it back.</p>';
+  return id ? `<h3>${PARTS[id].name}</h3>${partText(id, bits())}` : tipsOn() ? `<p class="tip">${benchTip(band, bits())}</p>` : '<p class="quiet">Tap a part, then a miniature. Tap a part on a miniature to put it back.</p>';
 }
 
 const act = {

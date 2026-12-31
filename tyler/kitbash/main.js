@@ -7,6 +7,7 @@ import { draft } from './draft-view.js';
 import { bench } from './bench.js';
 import { battle, leaveBattle, watched, standings, arenaForTests } from './battle.js';
 import { miniPic, partPic } from './photo.js';
+import { tipsOn, turnTips } from './tips.js';
 import * as sound from './sound.js';
 
 const app = $('#app'), bar = $('#bar');
@@ -43,6 +44,7 @@ function top() {
     ${S.seats[S.me].auto ? '<button class="go" data-back>Take back over</button>' : ''}
     <p class="clock" ${ends ? '' : 'hidden'}></p>
     <button class="menu" data-menu aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>`;
+  const row = $('.seats', bar), mine = $('.seat.me', bar); row.scrollLeft = mine.offsetLeft - row.offsetLeft - (row.clientWidth - mine.offsetWidth) / 2;
   tick();
 }
 bar.onclick = e => { if (e.target.closest('[data-back]')) return send({ do: 'back' }); const s = e.target.closest('[data-seat]'); if (s) seat(+s.dataset.seat); else if (e.target.closest('[data-menu]')) menu(); };
@@ -56,8 +58,9 @@ function seat(i) {
     ${S.host === S.me && i !== S.me && s.bot === null && !s.auto && s.busy ? '<p class="row"><button data-do="cover">Let the computer play for them</button></p>' : ''}`, what => { if (what === 'cover') { send({ do: 'cover', seat: i }); unpop(); } }, 'wide');
 }
 function menu() {
-  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="parts">All 60 parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
+  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="parts">All 60 parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
     if (what === 'how') how(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
+    if (what === 'tips') { turnTips(!tipsOn()); b.textContent = `Tips: ${tipsOn() ? 'on' : 'off'}`; if (phase === 'draft') draft(app, S, send); if (phase === 'build') bench(app, S, send); }
     if (what === 'sound') { sound.turn(!sound.isOn()); b.textContent = `Sound: ${sound.isOn() ? 'on' : 'off'}`; }
     if (what === 'leave') { location.hash = ''; }
   });
@@ -167,6 +170,7 @@ function final() {
   app.onclick = e => { if (e.target.closest('[data-again]')) send({ do: 'again' }); if (e.target.closest('[data-look]')) lookBack(S.me, 1); if (e.target.closest('[data-leave]')) location.hash = ''; };
   const id = `${S.code}.${S.game}`, all = shelf();
   if (!all.some(g => g.id === id)) store.set('kitbash:shelf', JSON.stringify([{ id, day: Date.now(), place: S.seats.filter(s => s.score > S.seats[S.me].score).length + 1, score: S.seats[S.me].score, foes: S.seats.filter((_, i) => i !== S.me).map(s => s.name), band: S.seats[S.me].band }, ...all].slice(0, 15)));
+  if (store.get('kitbash:tips') === null) turnTips(false);
   if (cheered !== S.game) { cheered = S.game; sound.play(me ? 'win' : 'lose'); }
 }
 

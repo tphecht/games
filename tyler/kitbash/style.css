@@ -118,6 +118,9 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 
 .place{color:var(--soft)}.place b{color:var(--paper)}.say .place{font-size:17px}.place button{min-height:44px;padding:4px 6px;font-size:16px}.boxhead{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.boxhead .place{font-size:15px}
 .fields{display:flex;flex-direction:column;gap:14px}.fields .now h3{color:var(--knife)}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 16px;margin-top:4px}
+.tip{color:var(--paper);font-size:17px;line-height:1.3;text-wrap:balance}.say .tip{color:#ffe9a8;max-width:70ch;margin:2px auto}
+.match.have{margin:5px -6px 0;padding:3px 6px;border-radius:6px;background:#ffffff1f;font-weight:600}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tabs button{min-height:44px;padding:6px 14px;font-size:17px}.tabs .on{background:var(--knife);color:#2a1e00}
 .log{counter-reset:pick;display:flex;flex-direction:column}.log li{counter-increment:pick;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line)}.log p{flex:0 0 210px;font-weight:600;color:var(--paper)}.log p::before{content:counter(pick) ". ";color:var(--soft)}.log div{flex:1 1 300px;display:flex;flex-wrap:wrap;gap:4px}
 .log span{width:52px;height:52px;border-radius:7px;background:#0a2822;padding:3px}.log img{width:100%;height:100%;object-fit:contain;opacity:.8}.log .took{background:var(--knife)}.log .took img{opacity:1}

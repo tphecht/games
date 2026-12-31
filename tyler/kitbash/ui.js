@@ -24,11 +24,12 @@ export function unpop() { const p = $('#pop'); if (p.hidden) return; p.hidden = 
 addEventListener('keydown', e => { if (e.key === 'Escape') unpop(); });
 
 export const dot = paint => `<i class="dot ${paint}"></i>`;
-export function partText(id) {
+// have: the parts you own, to show which extras would work for you
+export function partText(id, have = []) {
   const p = PARTS[id], m = matchLine(p);
-  return `<ul>${lines(p).map(l => `<li>${l}</li>`).join('')}</ul>${m ? `<p class="match ${m.paint}">${dot(m.paint)}<span>In ${PAINTS[m.paint].short}: ${m.text}</span></p>` : ''}`;
+  return `<ul>${lines(p).map(l => `<li>${l}</li>`).join('')}</ul>${m ? `<p class="match ${m.paint} ${have.includes(m.paint) ? 'have' : ''}">${dot(m.paint)}<span>In ${PAINTS[m.paint].short}: ${m.text}</span></p>` : ''}`;
 }
-export const partCard = id => `<div class="pic"><img src="${partPic(id)}" alt="" draggable="false"></div><div class="txt"><h3>${PARTS[id].name}</h3><p class="kind">${KIND_NAMES[PARTS[id].kind]}</p>${partText(id)}</div>`;
+export const partCard = (id, have) => `<div class="pic"><img src="${partPic(id)}" alt="" draggable="false"></div><div class="txt"><h3>${PARTS[id].name}</h3><p class="kind">${KIND_NAMES[PARTS[id].kind]}</p>${partText(id, have)}</div>`;
 
 export function numbers(band, i, field) {
   const u = muster(band, field)[i], fx = effects(band[i], band, field);
@@ -41,7 +42,7 @@ export function bandRow(band, cls = '') {
   return `<div class="band ${cls}">${band.map((m, i) => { const n = numbers(band, i); return `<figure><img src="${miniPic(m)}" alt=""><figcaption><b>${PARTS[m.body].name}</b><span>${[...m.hands, m.head, m.back, m.base].filter(Boolean).map(id => PARTS[id].name).join(', ') || 'Nothing added'}</span><span>${m.paint ? dot(m.paint) + PAINTS[m.paint].short : 'Unpainted'}, ${n.hp} health</span></figcaption></figure>`; }).join('')}</div>`;
 }
 // What this round's battlefield does, and what comes after it
-export const fieldNote = (S, all) => `<p class="place"><b>${FIELDS[S.fields[S.round - 1]].name}.</b> ${FIELDS[S.fields[S.round - 1]].words}${all && S.round < 3 ? ` <button class="plain" data-fields>Later rounds</button>` : ''}</p>`;
+export const fieldNote = (S, all) => `<p class="place">${all && S.fields[S.round - 1] === 'plain' ? '' : `<b>${FIELDS[S.fields[S.round - 1]].name}.</b> ${FIELDS[S.fields[S.round - 1]].words}`}${all && S.round < 3 ? ` <button class="plain" data-fields>${S.round === 1 ? 'Battlefields to come' : 'All battlefields'}</button>` : ''}</p>`;
 export const STATS = {
   hp: '<svg viewBox="0 0 20 20"><path d="M10 17.5 3 10.6A4.4 4.4 0 0 1 10 5.300 4.400 4.400 0 0 1 17 10.600z"/></svg>',
   armor: '<svg viewBox="0 0 20 20"><path d="M10 2l7 2.500v5c0 4-3 7-7 8.500-4-1.500-7-4.500-7-8.500v-5z"/></svg>',
