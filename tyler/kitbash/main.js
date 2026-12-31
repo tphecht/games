@@ -1,12 +1,13 @@
 // Which screen to show, the start page, the lobby and the last page
 import { Line, newTable, store } from './net.js';
-import { $, esc, toast, pop, unpop, bandRow, points, partCard, dot, showFields } from './ui.js';
-import { ALL, PARTS, PAINTS, PAINT_IDS } from './parts.js';
+import { $, esc, toast, pop, unpop, armyRow, badge, bonuses, points, partCard, showFaction, showFields } from './ui.js';
+import { ALL } from './parts.js';
+import { ALL_UNITS, FACTIONS, FACTION_IDS, SIDES } from './units.js';
 import { PICKS, ROUNDS, wayOf, pointsFor } from './draft.js';
-import { draft } from './draft-view.js';
+import { draft, nameOf, picOf } from './draft-view.js';
 import { bench } from './bench.js';
 import { battle, leaveBattle, watched, standings, arenaForTests } from './battle.js';
-import { miniPic, partPic } from './photo.js';
+import { miniPic } from './photo.js';
 import { tipsOn, turnTips } from './tips.js';
 import * as sound from './sound.js';
 
@@ -38,7 +39,7 @@ function top() {
   document.body.classList.toggle('playing', !bar.hidden);
   if (bar.hidden) return;
   const way = S.phase === 'draft' ? wayOf(S.round) : 0;
-  const what = { draft: `Part ${S.pick} of ${PICKS}`, build: 'Workbench', battle: 'Battle', done: 'Final result' }[S.phase];
+  const what = { draft: `Pick ${S.pick} of ${PICKS}`, build: 'Workshop', battle: 'Battle', done: 'Final result' }[S.phase];
   bar.innerHTML = `<p class="where"><b>${S.phase === 'done' ? 'Kitbash' : `Round ${S.round} of ${ROUNDS}`}</b><span>${what}</span></p>
     <div class="seats">${S.seats.map((s, i) => `${way < 0 ? `<i class="arrow">◂</i>` : ''}<button class="seat ${i === S.me ? 'me' : ''} ${s.busy ? 'busy' : ''} ${s.away ? 'away' : ''}" data-seat="${i}"><b>${esc(s.name)}</b><span>${points(scoreOf(s))}</span></button>${way > 0 ? `<i class="arrow">▸</i>` : ''}`).join('')}</div>
     ${S.seats[S.me].auto ? '<button class="go" data-back>Take back over</button>' : ''}
@@ -52,14 +53,14 @@ function tick() { const c = $('.clock', bar); if (!c || !ends) return; const s =
 setInterval(tick, 500);
 
 function seat(i) {
-  const s = S.seats[i], paints = PAINT_IDS.map(p => [p, s.band.filter(m => m.paint === p).length]).filter(x => x[1]);
-  pop(`<h2>${esc(s.name)}${i === S.me ? ' (you)' : ''}</h2>${s.bot !== null ? `<p>Computer drafter. Likes: ${s.bot.toLowerCase()}.</p>` : s.auto ? '<p>Away. The computer is playing for them.</p>' : s.away ? '<p>Not connected. After a minute the computer plays for them.</p>' : ''}
-    <h4>${S.phase === 'battle' || S.phase === 'done' ? 'Warband' : 'Warband in the last battle'}</h4>${bandRow(s.band)}${paints.length ? `<p class="mix">${paints.map(([p, n]) => `${dot(p)}${n} ${PAINTS[p].short}`).join(' &nbsp; ')}</p>` : ''}
+  const s = S.seats[i], now = S.phase === 'battle' || S.phase === 'done';
+  pop(`<h2>${esc(s.name)}${i === S.me ? ' (you)' : ''}</h2>${s.bot !== null ? `<p>Computer drafter. Likes ${esc(s.bot)}.</p>` : s.auto ? '<p>Away. The computer is playing for them.</p>' : s.away ? '<p>Not connected. After a minute the computer plays for them.</p>' : ''}
+    <h4>${now ? 'Army' : 'Army in the last battle'}</h4>${armyRow(s.army)}${s.army.length ? `<div class="coats wide">${bonuses(s.army, [], true)}</div>` : ''}
     ${S.host === S.me && i !== S.me && s.bot === null && !s.auto && s.busy ? '<p class="row"><button data-do="cover">Let the computer play for them</button></p>' : ''}`, what => { if (what === 'cover') { send({ do: 'cover', seat: i }); unpop(); } }, 'wide');
 }
 function menu() {
-  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="parts">All 60 parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
-    if (what === 'how') how(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
+  pop(`<h2>Menu</h2><div class="stack"><button data-do="how">How to play</button><button data-do="folk">All characters</button><button data-do="parts">All parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
+    if (what === 'how') how(); if (what === 'folk') folk(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
     if (what === 'tips') { turnTips(!tipsOn()); b.textContent = `Tips: ${tipsOn() ? 'on' : 'off'}`; if (phase === 'draft') draft(app, S, send); if (phase === 'build') bench(app, S, send); }
     if (what === 'sound') { sound.turn(!sound.isOn()); b.textContent = `Sound: ${sound.isOn() ? 'on' : 'off'}`; }
     if (what === 'leave') { location.hash = ''; }
@@ -69,24 +70,21 @@ const linkOf = () => location.origin + location.pathname + '#' + S.code;
 async function copy() { try { await navigator.clipboard.writeText(linkOf()); toast('Link copied.'); } catch { pop(`<h2>Link to this table</h2><p class="link">${esc(linkOf())}</p>`); } }
 
 const RULES = [
-  ['clip', 'Clip', `Everyone opens a sprue of parts. Take one, pass the rest, and do it again with the sprue you are handed. You get ${PICKS} parts a round.`],
-  ['cut', 'Cut twice', 'You start with one hobby knife. Use it to clip two parts from one sprue. The knife stays on that sprue, and whoever clips it can use it next.'],
-  ['build', 'Build', 'Put your parts on up to five miniatures. Paint is a pick too: each pot covers two miniatures, and miniatures painted alike share a bonus.'],
-  ['fight', 'Fight', 'Place your warband and watch it fight everyone at the table by itself. Wins are worth 1 point in the first round, 2 in the second and 3 in the third.'],
-  ['again', 'Rebuild', 'After three rounds of sprues, most points wins. You can take everything apart and rebuild between rounds.'],
+  ['Clip', `Everyone opens a sprue of miniatures. Take one, pass the rest, and do it again with the sprue you are handed, until you have clipped ${PICKS}.`],
+  ['Cut twice', 'You start with one hobby knife. Use it to clip two miniatures from one sprue. The knife stays on that sprue, and whoever clips it can use it next.'],
+  ['Merge', 'Three copies of a character merge into level 2, and two of level 2 into level 3. It happens by itself, and no parts are lost.'],
+  ['Shop', 'Spend gold on weapons, gear and paint, or save it. Reroll for other goods, or freeze the shop to keep them for next round.'],
+  ['Fight', `Five fight in round one, and one more every round. Your army fights everyone at the table by itself. After ${ROUNDS} rounds, most points wins.`],
 ];
 function how() {
-  pop(`<h2>How to play</h2><ol class="how">${RULES.map(r => `<li><h3>${r[1]}</h3><p>${r[2]}</p></li>`).join('')}</ol><h3>Worth knowing</h3><ul class="tips"><li>With four at the table, every sprue comes back to you once. The gaps show what the others wanted.</li><li>A weapon needs free hands. A Greatsword takes two.</li><li>Many parts have an extra that only works in one paint. Look for the colored dot.</li><li>Armor takes its number off every hit, so it stops many small blows better than one big one.</li><li>Miniatures walk to the nearest enemy. Tough ones go in front, bows behind.</li><li>Banners, crowns and medics help the miniatures standing next to them.</li><li>Rounds two and three are fought on a battlefield with its own rule. You can see both from the start, so plan for them.</li><li>Bare fists do almost nothing, so arm everyone.</li></ul>`, () => {}, 'wide');
+  pop(`<h2>How to play</h2><ol class="how">${RULES.map(r => `<li><h3>${r[0]}</h3><p>${r[1]}</p></li>`).join('')}</ol><h3>Worth knowing</h3><ul class="tips"><li>A win is worth 1, 1, 2, 2 and 3 points from the first round to the last.</li><li>Faction bonuses count <b>different</b> characters on the battlefield: 2, 4 and 6. Copies don’t add to them, so merging and spreading out pull in different directions.</li><li>Good and evil armies get a bonus of their own at 4 and 7. Neutral ones join whichever side you have more of.</li><li>Paint works across factions. Miniatures in the same paint share a bonus at 2 and 4, and many parts have an extra in one color.</li><li>Every 5 gold you keep earn 1 more next round, up to 3. Fights you lost pay a little too.</li><li>Selling gives gold back: more for rare and merged miniatures.</li><li>Five of the eight factions are in each game. Tap one to see who belongs to it.</li><li>Miniatures walk to the nearest enemy. Tough ones go in front, archers and casters behind, helpers in between.</li><li>Rounds three and five are fought on a battlefield with its own rule. You can see both from the start.</li></ul>`, () => {}, 'wide');
 }
-function parts() { pop(`<h2>All 60 parts</h2><p>Better parts turn up in later rounds.</p><div class="list">${ALL.filter(p => !p.starter).map(p => `<div class="cell">${partCard(p.id)}</div>`).join('')}</div>`, () => {}, 'wide'); }
+function folk() { const here = S?.factions || []; pop(`<h2>All ${ALL_UNITS.length} characters</h2>${here.length ? '<p>The factions in this game come first.</p>' : ''}<div class="stack">${[...FACTION_IDS].sort((a, b) => here.includes(b) - here.includes(a)).map(f => `<button class="fline" data-do="open" data-f="${f}">${badge(f)}<b>${FACTIONS[f].name}</b><span>${FACTIONS[f].blurb}. ${FACTIONS[f].side === 'neutral' ? 'Neutral' : SIDES[FACTIONS[f].side].name}</span></button>`).join('')}</div>`, (_, b) => showFaction(b.dataset.f, S?.army || []), 'mid'); }
+function parts() { pop(`<h2>All ${ALL.length} parts</h2><p>Better parts turn up more often in later rounds.</p><div class="list">${ALL.map(p => `<div class="cell">${partCard(p.id)}</div>`).join('')}</div>`, () => {}, 'wide'); }
 
 // ---------- Start page ----------
 const HEROES = [
-  { body: 'footman', hands: ['sword', 'shield'], head: 'greathelm', back: 'cape', base: 'cobbles', paint: 'cobalt' },
-  { body: 'wraith', hands: ['scythe'], head: 'skull', back: null, base: 'bones', paint: 'bone' },
-  { body: 'ogre', hands: ['greatsword'], head: 'horns', back: 'shell', base: 'lava', paint: 'ember' },
-  { body: 'hauler', hands: ['cannon'], head: 'goggles', back: 'keg', base: 'rock', paint: null },
-  { body: 'priest', hands: ['wand'], head: 'leafcap', back: 'satchel', base: 'grass', paint: 'moss' },
+  { id: 'warden', lv: 1, paint: 'moss' }, { id: 'warboss', lv: 2, paint: 'bone' }, { id: 'dragon', lv: 3, paint: 'ember' }, { id: 'paladin', lv: 2, paint: 'cobalt' }, { id: 'miner', lv: 1 },
 ];
 function home(note = '') {
   line?.close(); line = null; S = null; phase = 'home'; leaveBattle(); unpop(); bar.hidden = true; document.body.classList.remove('playing');
@@ -94,7 +92,7 @@ function home(note = '') {
   app.className = 'home'; app.onclick = app.ondblclick = app.onkeydown = null;
   app.innerHTML = `<a class="out" href="../">All games</a>
     <div class="heroes">${HEROES.map(m => `<img src="${miniPic(m, .3)}" alt="">`).join('')}</div>
-    <div class="intro"><h1>Kitbash</h1><p>Draft miniature parts off a sprue, pass it on, and build a warband that fights for itself. For one to six players.</p>
+    <div class="intro"><h1>Kitbash</h1><p>Draft fantasy miniatures off a sprue and pass it on. Merge them, kit them out in the shop, and watch your army fight for itself. For one to six players.</p>
     ${note ? `<p class="note" role="alert">${note}</p>` : ''}
     <form><label>Your name<input name="who" maxlength="16" autocomplete="nickname" value="${esc(name())}" required></label>
     ${code ? `<button class="go" value="join">Join table ${code}</button><button type="button" data-new class="plain">Start my own table instead</button>` : `<button class="go" value="new">Start a table</button>
@@ -118,7 +116,7 @@ function sit(code) {
     state: arrive,
     link: on => { if (linked !== on) { linked = on; document.body.classList.toggle('cut', !on); if (!on) toast('Connection lost. Trying again.'); } },
     gone: () => { history.replaceState(null, '', location.pathname + location.search); home('That table is no longer there. Start a new one?'); },
-    no: why => { if (why === 'full') { line.close(); history.replaceState(null, '', location.pathname + location.search); home('That table is full.'); } else if (why !== 'not now') toast('That didn’t work. Try again.'); },
+    no: why => { if (why === 'full') { line.close(); history.replaceState(null, '', location.pathname + location.search); home('That table is full.'); } else if (why === 'too dear') toast('Not enough gold.'); else if (why !== 'not now' && why !== 'bad army') toast('That didn’t work. Try again.'); },
   });
 }
 let quietHash = false;
@@ -143,11 +141,11 @@ function lobby() {
   };
 }
 
-// Finished warbands, kept in this browser
-function shelf() { try { return JSON.parse(store.get('kitbash:shelf')) || []; } catch { return []; } }
+// Finished armies, kept in this browser
+function shelf() { try { return JSON.parse(store.get('kitbash:shelf2')) || []; } catch { return []; } }
 function showShelf() {
   const th = n => ['', '1st', '2nd', '3rd'][n] || n + 'th';
-  pop(`<h2>Your shelf</h2><p>The warbands you finished with, on this device.</p><div class="shelf">${shelf().map(g => `<div><h4>${th(g.place)} with ${points(g.score)} points <small>${new Date(g.day).toLocaleDateString()}, against ${esc(g.foes.join(', '))}</small></h4>${bandRow(g.band)}</div>`).join('')}</div>`, () => {}, 'wide');
+  pop(`<h2>Your shelf</h2><p>The armies you finished with, on this device.</p><div class="shelf">${shelf().map(g => `<div><h4>${th(g.place)} with ${points(g.score)} points <small>${new Date(g.day).toLocaleDateString()}, against ${esc(g.foes.join(', '))}</small></h4>${armyRow(g.army)}</div>`).join('')}</div>`, () => {}, 'wide');
 }
 
 // ---------- Last page ----------
@@ -156,8 +154,8 @@ function lookBack(who, round) {
   const rows = (S.logs?.[who] || []).slice((round - 1) * PICKS, round * PICKS);
   pop(`<h2>The draft</h2>
     <div class="tabs">${S.seats.map((s, i) => `<button data-do="who" data-n="${i}" class="${i === who ? 'on' : ''}" aria-pressed="${i === who}">${esc(s.name)}</button>`).join('')}</div>
-    <div class="tabs">${[1, 2, 3].map(n => `<button data-do="round" data-n="${n}" class="${n === round ? 'on' : ''}" aria-pressed="${n === round}">Round ${n}</button>`).join('')}</div>
-    <ol class="log">${rows.map(([parts, took]) => `<li><p>${took.map(k => PARTS[parts[k]].name).join(' and ')}</p><div>${parts.map((id, k) => `<span class="${took.includes(k) ? 'took' : ''}" title="${PARTS[id].name}"><img src="${partPic(id)}" alt="${PARTS[id].name}${took.includes(k) ? ', taken' : ''}"></span>`).join('')}</div></li>`).join('')}</ol>`,
+    <div class="tabs">${Array.from({ length: ROUNDS }, (_, i) => i + 1).map(n => `<button data-do="round" data-n="${n}" class="${n === round ? 'on' : ''}" aria-pressed="${n === round}">Round ${n}</button>`).join('')}</div>
+    <ol class="log">${rows.map(([parts, took]) => `<li><p>${took.map(k => nameOf(parts[k])).join(' and ')}</p><div>${parts.map((id, k) => `<span class="${took.includes(k) ? 'took' : ''}" title="${nameOf(id)}"><img src="${picOf(id)}" alt="${nameOf(id)}${took.includes(k) ? ', taken' : ''}"></span>`).join('')}</div></li>`).join('')}</ol>`,
     (what, b) => lookBack(what === 'who' ? +b.dataset.n : who, what === 'round' ? +b.dataset.n : round), 'wide');
 }
 let cheered = 0;
@@ -165,11 +163,11 @@ function final() {
   const top = Math.max(...S.seats.map(s => s.score)), best = S.seats.filter(s => s.score === top), me = S.seats[S.me].score === top;
   app.className = 'final';
   app.innerHTML = `<h1>${best.length > 1 ? `${best.map(b => esc(b.name)).join(' and ')} tie` : me ? 'You win' : `${esc(best[0].name)} wins`}</h1>
-    ${bandRow((best.length > 1 && me ? S.seats[S.me] : best[0]).band, 'big')}${standings(S)}
+    ${armyRow((best.length > 1 && me ? S.seats[S.me] : best[0]).army, 'big')}${standings(S)}
     <p class="row">${S.host === S.me ? '<button class="go" data-again>Play again with this table</button>' : `<span>${esc(S.seats[S.host]?.name || 'The host')} can start another game.</span>`}<button data-look>Look back at the draft</button><button data-leave>Leave</button></p>`;
   app.onclick = e => { if (e.target.closest('[data-again]')) send({ do: 'again' }); if (e.target.closest('[data-look]')) lookBack(S.me, 1); if (e.target.closest('[data-leave]')) location.hash = ''; };
   const id = `${S.code}.${S.game}`, all = shelf();
-  if (!all.some(g => g.id === id)) store.set('kitbash:shelf', JSON.stringify([{ id, day: Date.now(), place: S.seats.filter(s => s.score > S.seats[S.me].score).length + 1, score: S.seats[S.me].score, foes: S.seats.filter((_, i) => i !== S.me).map(s => s.name), band: S.seats[S.me].band }, ...all].slice(0, 15)));
+  if (!all.some(g => g.id === id)) store.set('kitbash:shelf2', JSON.stringify([{ id, day: Date.now(), place: S.seats.filter(s => s.score > S.seats[S.me].score).length + 1, score: S.seats[S.me].score, foes: S.seats.filter((_, i) => i !== S.me).map(s => s.name), army: S.seats[S.me].army }, ...all].slice(0, 15)));
   if (store.get('kitbash:tips') === null) turnTips(false);
   if (cheered !== S.game) { cheered = S.game; sound.play(me ? 'win' : 'lose'); }
 }

@@ -1,163 +1,173 @@
-// The workbench: put parts on miniatures, paint them, and place them on the table.
-// Tap a part and then a miniature, or drag it there. Tap a part on a miniature to put it back in the box.
-import { PARTS, PAINTS, PAINT_IDS, KIND_NAMES } from './parts.js';
-import { STARTER, MAX_MINIS, newMini, leftover, handsOf, handsUsed, hasSlot, paintCount, autobuild, checkBand } from './build.js';
-import { $, esc, partText, numbers, dot, toast, STATS, fieldNote } from './ui.js';
+// The workshop: spend gold on parts and paint, put them on miniatures, and decide who fights.
+// Tap something and then where it goes, or drag it. The server owns gold and ownership; the arrangement is kept here
+// and sent along.
+import { UNITS, FACTIONS, RARITY } from './units.js';
+import { PARTS, KIND_NAMES, SLOTS, describe, priceOf } from './parts.js';
+import { BENCH, CELLS, autofield, capOf, checkArmy, copies, fits, onBench, onField, sellPrice, spare } from './army.js';
+import { REROLL, ROUNDS } from './draft.js';
+import { $, badge, bonuses, coin, dot, esc, fieldNote, fxOf, kindOf, nums, numbers, partText, showFaction, showFields, stars, toast } from './ui.js';
 import { tipsOn, benchTip } from './tips.js';
 import { partPic, miniPic } from './photo.js';
 import { play } from './sound.js';
 import { practice } from './practice.js';
 
-const KINDS = ['head', 'back', 'base', 'paint'];
-let band = [], key = '', sel = null, info = null, S, send, root, wait, past = [];
+let army = [], key = '', sel = null, info = null, S, send, root, wait, past = [], sure = false, bought = null;
+const field = () => S.fields[S.round - 1], cap = () => capOf(S.round), byU = u => army.find(m => m.u === u);
+const paints = () => [...new Set(S.gear.filter(id => PARTS[id].kind === 'paint'))];
+const loose = () => { const n = spare(S.gear, army); return Object.keys(n).filter(id => n[id] > 0).map(id => [id, n[id]]); };
 
 export function bench(r, state, tell) {
   root = r; S = state; send = tell;
   const k = `${S.game}.${S.round}`;
-  if (key !== k) { key = k; band = structuredClone(S.band); sel = null; info = null; past = []; }
+  if (key !== k) { key = k; army = structuredClone(S.army); sel = null; info = null; past = []; sure = false; bought = null; }
+  else { // someone was sold, or a part is gone
+    army = army.filter(m => S.army.some(o => o.u === m.u)); for (const o of S.army) if (!byU(o.u)) army.push(structuredClone(o));
+    const n = spare(S.gear, army); for (const id in n) for (const m of army) if (n[id] < 0 && m[PARTS[id].kind] === id) { m[PARTS[id].kind] = null; n[id]++; }
+  }
+  if (sel?.u !== undefined && !byU(sel.u)) sel = null;
+  if (bought && loose().some(x => x[0] === bought)) { sel = { part: bought }; bought = null; }
+  if (sel?.part && !loose().some(x => x[0] === sel.part)) sel = null;
   paint();
 }
-const field = () => S.fields[S.round - 1];
-const bits = () => [...STARTER, ...S.bits];
-function changed(sound = 'snap') {
-  play(sound); clearTimeout(wait); wait = setTimeout(() => { if (!S.ready) send({ do: 'band', band }); }, 500); paint();
-}
-const keep = () => { past.push(structuredClone(band)); if (past.length > 40) past.shift(); };
-const freeCell = () => [2, 1, 3, 0, 4, 7, 6, 8, 5, 9, 12, 11, 13, 10, 14].find(c => !band.some(m => m.cell === c));
+const sync = () => { clearTimeout(wait); wait = setTimeout(() => { if (!S.ready) send({ do: 'army', army }); }, 500); };
+function changed(sound = 'snap') { play(sound); sure = false; sync(); paint(); }
+const keep = () => { past.push(structuredClone(army)); if (past.length > 40) past.shift(); };
+// Things the server has to do. The arrangement goes along, so nothing gets lost on the way.
+function ask(m, sound) { clearTimeout(wait); if (send({ ...m, army })) { play(sound); past = []; info = null; } }
 
-function trim(m) { for (const k of KINDS) if (!hasSlot(m, k)) m[k] = null; while (handsUsed(m) > handsOf(m)) m.hands.pop(); }
-function equip(id, i) {
-  const p = PARTS[id], m = band[i];
-  if (!(leftover(bits(), band)[id] > 0)) return;
-  if (p.kind !== 'body' && !m) return;
-  if (p.kind === 'hand' && p.hands > handsOf(m)) return toast(`${PARTS[m.body].name} doesn't have enough hands for that.`);
-  if (KINDS.includes(p.kind) && !hasSlot(m, p.kind)) return toast(`${PARTS[m.body].name} has no room for a ${KIND_NAMES[p.kind].toLowerCase()} part.`);
-  keep();
-  if (p.kind === 'body') { if (m) { m.body = id; trim(m); } else if (band.length < MAX_MINIS) band.push(newMini(id, freeCell())); }
-  else if (p.kind === 'hand') { while (handsUsed(m) + p.hands > handsOf(m)) m.hands.shift(); m.hands.push(id); }
-  else m[p.kind] = id;
-  if (!(leftover(bits(), band)[id] > 0)) sel = null;
-  changed(p.kind === 'paint' ? 'brush' : 'snap');
+function equip(id, u) {
+  const p = PARTS[id], m = byU(u); if (!m || !loose().some(x => x[0] === id)) return;
+  if (!fits(m, id)) return toast(p.kind === 'weapon' ? `${UNITS[m.id].name} ${p.use === 'ranged' ? 'fights up close and can’t use that' : 'fights from afar and can’t use that'}.` : 'That doesn’t fit there.');
+  keep(); m[p.kind] = id; if (!loose().some(x => x[0] === id)) sel = null; changed(p.kind === 'paint' ? 'brush' : 'snap');
 }
-function remove(i, kind, n) {
-  keep(); const m = band[i];
-  if (kind === 'body') band.splice(i, 1);
-  else if (kind === 'hand') m.hands.splice(n, 1);
-  else m[kind] = null;
-  if (kind === 'back') trim(m);
-  changed('tap');
+function strip(u, kind) { keep(); byU(u)[kind] = null; changed('tap'); }
+// cell: a place on the battlefield, or null for the bench
+function move(u, cell, swap) {
+  const m = byU(u), other = cell === null ? byU(swap) : army.find(o => o.cell === cell);
+  if (other === m || (cell === null && m.cell === null)) { sel = null; return paint(); }
+  if (cell !== null && m.cell === null && !other && onField(army).length >= cap()) return toast(`Only ${cap()} can fight this round. Swap with someone, or tap them first.`);
+  keep(); if (other) other.cell = m.cell; m.cell = cell; sel = null; changed('tap');
 }
-function place(i, cell) {
-  const other = band.find(m => m.cell === cell); keep();
-  if (other) other.cell = band[i].cell;
-  band[i].cell = cell; sel = null; changed('tap');
+function buy(slot) {
+  const id = S.shop[slot]; if (!id) return;
+  if (priceOf(id) > S.gold) return toast(`That costs ${priceOf(id)} gold and you have ${S.gold}. Selling miniatures you don’t need brings some in.`);
+  if (id !== 'knife') bought = id; ask({ do: 'buy', slot }, 'coins');
 }
+const sell = u => { sel = null; ask({ do: 'sell', u }, 'coins'); }, scrap = id => { sel = null; ask({ do: 'scrap', part: id }, 'coins'); };
 
-function mini(m, i, can) {
-  const n = numbers(band, i, field()), free = handsOf(m) - handsUsed(m);
-  const slot = (id, kind, k = 0) => `<button class="slot full" data-off="${i},${kind},${k}" data-tip="${id}" aria-label="Remove ${PARTS[id].name}"><img src="${partPic(id)}" alt=""></button>`;
-  const hole = (kind, name) => `<span class="slot" data-hole="${kind}">${name}</span>`;
-  const glow = can && fits(can, m) ? 'can' : '';
-  return `<article class="mini ${glow} ${sel?.mini === i ? 'on' : ''}" data-mini="${i}">
-    <button class="off" data-off="${i},body" aria-label="Take apart">×</button>
-    <img class="look" src="${miniPic(m)}" alt="" draggable="false">
-    <h3>${PARTS[m.body].name}${n.full ? ' <em>Complete</em>' : ''}</h3>
-    <p class="nums"><span title="Health">${STATS.hp}${n.hp}</span><span title="Armor">${STATS.armor}${n.armor}</span>${n.shield ? `<span class="sh" title="Shield">${STATS.armor}${n.shield}</span>` : ''}<span title="Damage a second">${STATS.dps}${n.dps.toFixed(0)}</span>${n.range > 1 ? `<span title="Range">${STATS.range}${n.range}</span>` : ''}</p>
-    <div class="slots">${m.hands.map((h, k) => slot(h, 'hand', k)).join('')}${Array.from({ length: free }, () => hole('hand', 'Hand')).join('')}${KINDS.filter(k => hasSlot(m, k)).map(k => m[k] ? slot(m[k], k) : hole(k, KIND_NAMES[k])).join('')}</div>
-  </article>`;
+// ---------- What it looks like ----------
+const figure = m => `<img src="${miniPic(m)}" alt="" draggable="false">${stars(m.lv)}<i class="tag" style="--f:${FACTIONS[UNITS[m.id].faction].hex}"></i>`;
+function spot(m, at, extra = '') {
+  const can = sel?.part ? m && fits(m, sel.part) : sel?.u !== undefined;
+  return `<button class="spot ${can ? 'can' : ''} ${m && sel?.u === m.u ? 'on' : ''} ${extra}" ${at} ${m ? `data-u="${m.u}" aria-label="${UNITS[m.id].name}${m.lv > 1 ? `, level ${m.lv}` : ''}"` : 'aria-label="Empty place"'}>${m ? figure(m) : ''}</button>`;
 }
-const fits = (id, m) => { const p = PARTS[id]; return p.kind === 'body' || (p.kind === 'hand' ? p.hands <= handsOf(m) : hasSlot(m, p.kind)); };
+function shop() {
+  const p = S.pay, why = [`Round pay ${p.wage}`, p.interest && `savings +${p.interest}`, p.comfort && `consolation +${p.comfort}`].filter(Boolean).join(', '), free = S.free > 0;
+  return `<section class="shop" data-sell aria-label="Shop"><div class="till"><p class="gold">${coin(S.gold)}<span>gold</span></p><p class="quiet">${why}. ${S.round < ROUNDS ? 'Every 5 saved earn 1 more next round.' : 'The last shop, so spend it all.'}</p>
+      <div class="two"><button data-act="reroll" ${free || S.gold >= REROLL ? '' : 'disabled'}>Reroll ${free ? `<small>${S.free} free</small>` : coin(REROLL)}</button><button data-act="freeze" class="${S.frozen ? 'on ice' : ''}" aria-pressed="${S.frozen}" ${S.round === ROUNDS ? 'disabled' : ''}>${S.frozen ? 'Frozen' : 'Freeze'}</button></div></div>
+    ${S.shop.map((id, i) => id ? `<div class="ware ${S.frozen ? 'ice' : ''} t${PARTS[id].tier}" data-tip="${id}"><img src="${partPic(id)}" alt=""><div><h3>${PARTS[id].name}</h3><p class="kind">${kindOf(PARTS[id])}</p>${partText(id, paints())}</div><button class="buy ${priceOf(id) > S.gold ? 'poor' : 'go'}" data-buy="${i}" aria-label="Buy ${PARTS[id].name} for ${priceOf(id)} gold">${coin(priceOf(id))}</button></div>` : '<div class="ware sold"><span>Sold</span></div>').join('')}</section>`;
+}
+function about() {
+  const id = info?.part || (!info && sel?.part), m = byU(info?.u ?? (info ? undefined : sel?.u));
+  if (m) {
+    const u = UNITS[m.id], n = numbers(army, m, field()), chosen = sel?.u === m.u;
+    return `<div class="who"><img src="${miniPic(m)}" alt=""><div><h3>${u.name} ${stars(m.lv)}</h3><p class="kind">${badge(u.faction)}${FACTIONS[u.faction].name} <em class="r${u.rarity}">${RARITY[u.rarity]}</em>${n.full ? ' <em class="r3">Complete</em>' : ''}</p>${nums(n)}</div></div>
+      <div class="slots">${SLOTS.map(k => m[k] ? `<button class="slot" data-off="${m.u},${k}" data-tip="${m[k]}" aria-label="Take off ${PARTS[m[k]].name}"><img src="${partPic(m[k])}" alt=""></button>` : `<span class="slot">${KIND_NAMES[k]}</span>`).join('')}</div>
+      <ul>${describe(fxOf(army, m, field())).map(l => `<li>${l}</li>`).join('')}</ul>
+      ${chosen ? `<p class="two"><button data-act="sell">Sell ${coin(sellPrice(m))}</button>${m.cell === null ? '' : '<button data-act="rest">To the bench</button>'}</p>` : ''}${m.lv < 3 ? `<p class="quiet">${need(m)}</p>` : ''}`;
+  }
+  if (id) return `<h3>${PARTS[id].name}</h3><p class="kind">${kindOf(PARTS[id])}</p>${partText(id, paints())}${sel?.part === id ? `<p class="two"><button data-act="scrap">Sell ${coin(priceOf(id) - 1)}</button></p><p class="quiet">Now tap the miniature that gets it.</p>` : ''}`;
+  return tipsOn() ? `<p class="tip">${benchTip(S, army)}</p>` : '<p class="quiet">Tap a miniature or a part, then where it goes.</p>';
+}
+const need = m => { const n = army.filter(o => o.id === m.id && o.lv === m.lv).length, k = (m.lv === 1 ? 3 : 2) - n; return `${copies(army, m.id)} ${copies(army, m.id) === 1 ? 'copy' : 'copies'} so far. ${k} more of level ${m.lv} make${k === 1 ? 's' : ''} level ${m.lv + 1}.`; };
 
 function paint() {
-  const left = leftover(bits(), band), can = sel?.bit, scroll = $('.bitsbox', root)?.scrollTop || 0, y = root.scrollTop;
-  const groups = ['body', 'hand', ...KINDS].map(k => [k, Object.keys(left).filter(id => left[id] > 0 && PARTS[id].kind === k)]);
+  const y = root.scrollTop, side = $('.side', root)?.scrollTop || 0, on = onField(army).length, idle = onBench(army), left = loose(), over = idle.length - BENCH;
   root.className = 'bench' + (S.ready ? ' locked' : '');
-  root.innerHTML = `
-    <section class="minis" aria-label="Your warband">${band.map((m, i) => mini(m, i, can)).join('')}${Array.from({ length: MAX_MINIS - band.length }, (_, i) => `<div class="mini empty ${can && PARTS[can].kind === 'body' ? 'can' : ''}" data-mini="${band.length + i}"><span>${i ? '' : can && PARTS[can]?.kind === 'body' ? 'Tap to build here' : 'Pick a body to start another miniature'}</span></div>`).join('')}</section>
-    <section class="bitsbox" aria-label="Bits box"><div class="boxhead"><h3>Bits box</h3>${fieldNote(S)}</div>${groups.map(([k, ids]) => ids.length ? `<div class="group"><h4>${KIND_NAMES[k]}</h4><div class="bits">${ids.map(id => `<button class="bit ${sel?.bit === id ? 'on' : ''}" data-bit="${id}" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="" draggable="false">${left[id] > 1 ? `<b>${left[id]}</b>` : ''}${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}<span>${PARTS[id].name}</span></button>`).join('')}</div></div>` : '').join('') || ''}${groups.every(g => !g[1].length) ? '<p class="quiet">Every part is in use.</p>' : ''}</section>
-    <section class="side">
-      <div class="info">${about()}</div>
-      <div class="field"><p class="front">Enemy side</p><div class="cells">${Array.from({ length: 15 }, (_, c) => { const i = band.findIndex(m => m.cell === c); return `<button class="cell ${sel?.mini !== undefined ? 'can' : ''} ${sel?.mini === i && i >= 0 ? 'on' : ''}" data-cell="${c}" ${i >= 0 ? `data-has="${i}" aria-label="${PARTS[band[i].body].name}"` : 'aria-label="Empty place"'}>${i >= 0 ? `<img src="${miniPic(band[i])}" alt="" draggable="false">` : ''}</button>`; }).join('')}</div></div>
-      <div class="coats">${PAINT_IDS.map(p => [p, paintCount(band, p)]).filter(x => x[1]).map(([p, n]) => `<div class="coat ${p}"><h4>${dot(p)}${PAINTS[p].name} <small>${n} painted</small></h4><ul>${[1, 2, 4].map((need, k) => `<li class="${n >= need ? 'yes' : ''}">${need > 1 ? `${need}: ` : ''}${PAINTS[p].words[k]}</li>`).join('')}</ul></div>`).join('') || '<p class="quiet">Paint miniatures alike and they share a bonus, at two and at four.</p>'}</div>
-    </section>
-    <footer class="acts"><button data-act="auto">Build for me</button><button data-act="practice" ${band.length ? '' : 'disabled'}>Practice fight</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button><button data-act="clear" ${band.length ? '' : 'disabled'}>Take all apart</button>
-      <button class="go" data-act="ready" ${band.length ? '' : 'disabled'}>${S.ready ? 'Change something' : 'Ready for battle'}</button></footer>
+  root.innerHTML = `${shop()}
+    <section class="board" aria-label="Battlefield"><div class="boxhead"><h3>Battlefield <small class="${on < cap() && idle.length ? 'warn' : ''}">${on} of ${cap()} fighting</small></h3>${fieldNote(S)}</div><p class="front">Enemy side</p>
+      <div class="cells">${Array.from({ length: CELLS }, (_, c) => spot(army.find(m => m.cell === c), `data-cell="${c}"`)).join('')}</div></section>
+    <section class="loose" data-shelf aria-label="Parts"><h3>Parts <small>${left.length ? 'not in use' : ''}</small></h3><div class="bits">${left.map(([id, n]) => `<button class="bit ${sel?.part === id ? 'on' : ''}" data-part="${id}" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="" draggable="false">${n > 1 ? `<b>${n}</b>` : ''}${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}<span>${PARTS[id].name}</span></button>`).join('') || `<p class="quiet">${S.gear.length ? 'Every part is in use.' : 'Parts you buy land here. Then tap a miniature to add them.'}</p>`}</div>
+      ${S.knives && S.round < ROUNDS ? `<p class="quiet knives"><img src="${partPic('knife')}" alt="">${S.knives > 1 ? `${S.knives} hobby knives` : 'One hobby knife'} for the next draft</p>` : ''}</section>
+    <section class="rest" aria-label="Bench"><h3>Bench <small class="${over > 0 ? 'warn' : ''}">${idle.length} of ${BENCH}${over > 0 ? `. Sell or field ${over}` : ''}</small></h3><div class="cells" style="--n:${Math.max(8, idle.length)}">${idle.map(m => spot(m, 'data-rest', over > 0 ? 'full' : '')).join('')}${Array.from({ length: Math.max(0, BENCH - idle.length) }, () => spot(null, 'data-rest')).join('')}</div></section>
+    <section class="side"><div class="info">${about()}</div><div class="coats">${bonuses(army, S.factions) || '<p class="quiet">Put miniatures on the battlefield to see what they add up to.</p>'}</div></section>
+    <footer class="acts"><button data-act="auto">Set up for me</button><button data-act="practice" ${on ? '' : 'disabled'}>Practice fight</button><button data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button>
+      <button class="go" data-act="ready" ${on ? '' : 'disabled'}>${S.ready ? 'Change something' : 'Ready for battle'}</button></footer>
     ${S.ready ? `<p class="hold">${others()}</p>` : ''}`;
-  $('.bitsbox', root).scrollTop = scroll; root.scrollTop = y;
+  root.scrollTop = y; $('.side', root).scrollTop = side;
 }
 const others = () => { const w = S.seats.filter((s, i) => s.busy && i !== S.me).map(s => esc(s.name)); return w.length ? `Ready. Waiting for ${w.join(' and ')}.` : 'Ready.'; };
-function about() {
-  const id = info || sel?.bit;
-  if (sel?.mini !== undefined && !info) return `<p class="quiet">Now tap where ${PARTS[band[sel.mini].body].name} should stand.</p>`;
-  return id ? `<h3>${PARTS[id].name}</h3>${partText(id, bits())}` : tipsOn() ? `<p class="tip">${benchTip(band, bits())}</p>` : '<p class="quiet">Tap a part, then a miniature. Tap a part on a miniature to put it back.</p>';
-}
 
 const act = {
-  auto() { keep(); band = autobuild(bits(), Math.random, { field: field() }, 1500); sel = null; changed(); },
-  practice() { practice(S, structuredClone(band)); },
-  undo() { if (past.length) { band = past.pop(); sel = null; changed('tap'); } },
-  clear() { keep(); band = []; sel = null; changed('tap'); },
+  auto() { keep(); const b = autofield(army, S.gear, cap(), Math.random, field(), 900); army = b; sel = null; changed(); },
+  practice() { practice(S, structuredClone(army)); },
+  undo() { if (past.length) { army = past.pop(); sel = null; changed('tap'); } },
+  reroll() { ask({ do: 'reroll' }, 'roll'); },
+  freeze() { ask({ do: 'freeze' }, 'tap'); },
+  sell() { if (sel?.u !== undefined) sell(sel.u); },
+  scrap() { if (sel?.part) scrap(sel.part); },
+  rest() { if (sel?.u !== undefined) move(sel.u, null); },
   ready() {
     clearTimeout(wait);
-    if (S.ready) return send({ do: 'band', band });
-    if (!checkBand(bits(), band)) return toast('Something in that warband doesn’t fit.');
-    if (send({ do: 'ready', band })) play('ready');
+    if (S.ready) return send({ do: 'wait' });
+    const idle = onBench(army).length, on = onField(army).length;
+    if (idle > BENCH) return toast(`Your bench holds ${BENCH}. Sell or field ${idle - BENCH} first.`);
+    if (on < cap() && idle && !sure) { sure = true; return toast(`There is room for ${cap() - on} more on the battlefield. Press again to go anyway.`); }
+    if (!checkArmy(S.army, S.gear, cap(), army)) return toast('Something there doesn’t fit.');
+    if (send({ do: 'ready', army })) play('ready');
   },
 };
 function tap(el) {
+  const f = el.closest('[data-faction]'); if (f) return showFaction(f.dataset.faction, army);
+  if (el.closest('[data-fields]')) return showFields(S);
   const a = el.closest('[data-act]'); if (a) return act[a.dataset.act]();
   if (S.ready) return;
-  const off = el.closest('[data-off]');
-  if (off && !sel?.bit) { const [i, kind, n] = off.dataset.off.split(','); return remove(+i, kind, +n); }
-  const bit = el.closest('[data-bit]');
-  if (bit) { sel = sel?.bit === bit.dataset.bit ? null : { bit: bit.dataset.bit }; info = null; play('tap'); return paint(); }
-  const cell = el.closest('[data-cell]');
-  if (cell) {
-    const has = cell.dataset.has;
-    if (sel?.mini !== undefined) return +has === sel.mini ? (sel = null, paint()) : place(sel.mini, +cell.dataset.cell);
-    if (sel?.bit && has !== undefined) return equip(sel.bit, +has);
-    if (has !== undefined) { sel = { mini: +has }; info = null; play('tap'); paint(); }
-    return;
-  }
-  const m = el.closest('[data-mini]');
-  if (m && sel?.bit) return equip(sel.bit, +m.dataset.mini);
+  const b = el.closest('[data-buy]'); if (b) return buy(+b.dataset.buy);
+  const off = el.closest('[data-off]'); if (off) { const [u, kind] = off.dataset.off.split(','); info = null; return strip(+u, kind); }
+  const part = el.closest('[data-part]'); if (part) { sel = sel?.part === part.dataset.part ? null : { part: part.dataset.part }; info = null; play('tap'); return paint(); }
+  const s = el.closest('.spot'); if (!s) return;
+  const u = s.dataset.u === undefined ? undefined : +s.dataset.u, cell = s.dataset.cell === undefined ? null : +s.dataset.cell;
+  if (sel?.part) return u === undefined ? undefined : equip(sel.part, u);
+  if (sel?.u !== undefined) { const m = byU(sel.u); if (u === sel.u || (cell === null && m.cell === null && u === undefined)) { sel = null; return paint(); } if (cell === null && m.cell === null) { sel = { u }; info = null; return paint(); } return move(sel.u, cell, u); }
+  if (u !== undefined) { sel = { u }; info = null; play('tap'); paint(); }
 }
 
 // One pointer does tapping and dragging
-let drag = null;
+let drag = null, quiet = false;
+const active = () => root?.classList.contains('bench');
 addEventListener('pointerdown', e => {
-  if (!root?.classList.contains('bench') || !root.contains(e.target) || e.button) return;
-  const b = e.target.closest('[data-bit]'), c = e.target.closest('[data-has]');
-  drag = { x: e.clientX, y: e.clientY, bit: b?.dataset.bit, mini: c && !b ? +c.dataset.has : undefined, img: (b || c)?.querySelector('img')?.src, touch: e.pointerType === 'touch' };
+  if (!active() || !root.contains(e.target) || e.button || S.ready) return;
+  const p = e.target.closest('[data-part]'), c = e.target.closest('.spot[data-u]');
+  if (p || c) drag = { x: e.clientX, y: e.clientY, part: p?.dataset.part, u: c ? +c.dataset.u : undefined, img: (p || c).querySelector('img').src };
 });
 addEventListener('pointermove', e => {
-  if (!drag || S?.ready || (!drag.bit && drag.mini === undefined)) return;
+  if (!drag) return;
   if (!drag.ghost) {
-    const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
-    if (Math.hypot(dx, dy) < 9) return;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
     drag.ghost = document.createElement('img'); drag.ghost.src = drag.img; drag.ghost.className = 'ghost'; document.body.append(drag.ghost);
-    sel = drag.bit ? { bit: drag.bit } : { mini: drag.mini }; paint();
+    sel = drag.part ? { part: drag.part } : { u: drag.u }; info = null; paint(); $('.shop', root).classList.add('selling');
   }
   drag.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
 });
 const drop = e => {
   if (!drag) return;
-  const d = drag; drag = null;
-  if (!d.ghost) return;
-  d.ghost.remove();
-  const el = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY), was = sel;
-  quiet = true; setTimeout(() => { quiet = false; });
-  const c = el && el.closest('[data-cell]'), m = el && el.closest('[data-mini]');
+  const d = drag; drag = null; if (!d.ghost) return;
+  d.ghost.remove(); quiet = true; setTimeout(() => { quiet = false; });
+  const el = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY), s = el && el.closest('.spot'), u = s?.dataset.u === undefined ? undefined : +s.dataset.u;
   sel = null;
-  if (d.bit) { const i = m ? +m.dataset.mini : c?.dataset.has; if (i !== undefined) { sel = was; equip(d.bit, +i); sel = null; } }
-  else if (c) place(d.mini, +c.dataset.cell);
+  if (el && el.closest('[data-sell]')) return d.part ? scrap(d.part) : sell(d.u);
+  if (d.part && u !== undefined) equip(d.part, u);
+  else if (d.u !== undefined && s) move(d.u, s.dataset.cell === undefined ? null : +s.dataset.cell, u);
+  else if (d.u !== undefined && el && el.closest('.rest')) move(d.u, null);
   paint();
 };
-let quiet = false;
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
-addEventListener('click', e => { if (root?.classList.contains('bench') && root.contains(e.target) && !quiet) tap(e.target); });
+addEventListener('click', e => { if (active() && root.contains(e.target) && !quiet) tap(e.target); });
+// With a mouse, pointing at something shows what it is
 addEventListener('pointerover', e => {
-  if (e.pointerType !== 'mouse' || !root?.classList.contains('bench') || drag) return;
-  const t = e.target.closest?.('[data-tip]')?.dataset.tip || null, box = $('.bench .info');
-  if (box && t !== info) { info = t; box.innerHTML = about(); }
+  if (e.pointerType !== 'mouse' || !active() || drag) return;
+  if (e.target.closest?.('.info, .shop')) return;
+  const p = e.target.closest?.('[data-tip]')?.dataset.tip, u = e.target.closest?.('.spot[data-u]')?.dataset.u, now = p ? { part: p } : u !== undefined ? { u: +u } : null, box = $('.info', root);
+  if (box && JSON.stringify(now) !== JSON.stringify(info)) { info = now; box.innerHTML = about(); }
 });
+

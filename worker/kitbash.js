@@ -1,11 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
-import { STARTER, checkBand } from '../tyler/kitbash/build.js';
-import { fight, random } from '../tyler/kitbash/fight.js';
-import { drawFields } from '../tyler/kitbash/fields.js';
-import { BOTS, PICKS, ROUNDS, sprue, wayOf, pointsFor, botPick, botBand, relaxed, schedule } from '../tyler/kitbash/draft.js';
+import { Table, VERSION } from '../tyler/kitbash/table.js';
+import { BOTS } from '../tyler/kitbash/draft.js';
 
-// Live tables for tyler/kitbash/. Each table code gets its own small store, which deals the sprues, keeps every pick
-// hidden, and decides the fights. Browsers talk to it over a WebSocket and are only ever told what their player may see.
+// Live tables for tyler/kitbash/. Each table code gets its own small store, which runs the game (the rules
+// are in tyler/kitbash/table.js), keeps every pick and shop hidden, and decides the fights. Browsers talk to it over a WebSocket and are only ever told what their player may see.
 //
 //   POST /api/kitbash/new           -> { code }
 //   GET  /api/kitbash/table/CODE    -> WebSocket. First message: { do: 'hello', token, name }
@@ -13,7 +11,7 @@ import { BOTS, PICKS, ROUNDS, sprue, wayOf, pointsFor, botPick, botBand, relaxed
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 const MAX_SEATS = 6, MIN_SEATS = 4, MAX_MESSAGE = 6000;
 const AWAY = 60e3, OLD = 3 * 24 * 3600e3;
-const TIMES = { off: null, on: { draft: 60e3, build: 210e3, battle: 180e3 } };
+const TIMES = { off: null, on: { draft: 60e3, build: 210e3, battle: 200e3, done: 0 } };
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const cleanName = n => String(n ?? '').replace(/[^\p{L}\p{N} .'_-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 
@@ -21,15 +19,17 @@ export class Kitbash extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    ctx.blockConcurrencyWhile(async () => { this.t = await ctx.storage.get('table') || null; });
+    ctx.blockConcurrencyWhile(async () => { this.t = await ctx.storage.get('table') || null; if (this.t && this.t.v !== VERSION) this.t = null; });
   }
 
   async open(code) {
     if (this.t) return false;
-    this.t = { code, phase: 'lobby', round: 0, pick: 0, timed: false, sharp: false, size: MIN_SEATS, seats: [], packs: [], fights: [], game: 1, until: null };
+    this.t = { v: VERSION, code, phase: 'lobby', round: 0, pick: 0, timed: false, sharp: false, size: MIN_SEATS, seats: [], packs: [], fights: [], factions: [], fields: [], game: 1, until: null };
     await this.save();
     return true;
   }
+  // The rules at work on this table
+  get play() { return new Table(this.t, seed, phase => { this.t.until = this.t.timed && TIMES.on[phase] ? Date.now() + TIMES.on[phase] : null; }); }
   async save() {
     this.t.touched = Date.now();
     await this.ctx.storage.put('table', this.t);
@@ -41,8 +41,8 @@ export class Kitbash extends DurableObject {
     if (!t) return;
     if (now - t.touched >= OLD - 5000 && !this.ctx.getWebSockets().length) { await this.ctx.storage.deleteAll(); this.t = null; return; }
     if (this.waited()) for (const s of t.seats) if (s.token && s.gone && now - s.gone >= AWAY - 100) s.auto = true;
-    if (t.until && now >= t.until - 100) this.timeUp();
-    this.carryOn();
+    if (t.until && now >= t.until - 100) { t.until = null; this.play.timeUp(); }
+    this.play.carryOn();
     await this.finish();
   }
   // The computer only plays for someone away while another person is here waiting. With nobody here the game just stops.
@@ -93,7 +93,7 @@ export class Kitbash extends DurableObject {
     if (!s) {
       if (t.phase === 'lobby') {
         if (t.seats.length >= MAX_SEATS) return 'full';
-        s = { token: m.token, name, score: 0, bits: [], band: [] };
+        s = { token: m.token, name, score: 0 };
         t.seats.push(s);
       } else { // a friend who comes late takes over from a computer drafter
         s = t.seats.find(s => !s.token);
@@ -118,33 +118,27 @@ export class Kitbash extends DurableObject {
         if ([4, 5, 6].includes(m.size)) t.size = m.size;
         if (typeof m.sharp === 'boolean') t.sharp = m.sharp;
         return;
-      case 'start': if (!host || t.phase !== 'lobby') return 'not now'; this.start(); return;
-      case 'pick': {
-        if (t.phase !== 'draft' || s.picked !== null) return 'not now';
-        if (m.at !== undefined && m.at !== t.round * 10 + t.pick) return 'not now'; // meant for a sprue that has moved on
-        const p = this.packAt(i);
-        if (!Number.isInteger(m.slot) || !(m.slot in p.parts) || p.gone[m.slot]) return 'not there';
-        const two = m.second ?? null;
-        if (two !== null && (!Number.isInteger(two) || two === m.slot || !(two in p.parts) || p.gone[two] || !s.knives || p.parts[two] === 'knife' || p.parts[m.slot] === 'knife')) return 'not there';
-        s.picked = m.slot; s.second = two; this.carryOn(); return;
+      case 'start': if (!host || t.phase !== 'lobby') return 'not now'; this.play.start(); return;
+      case 'pick': return this.then(this.play.pick(i, m.slot, m.second ?? null, m.at));
+      case 'army': return this.play.arrange(i, m.army);
+      // The shop. An arrangement can come along, so that parts on miniatures are never out of step.
+      case 'buy': case 'reroll': case 'freeze': case 'sell': case 'scrap': {
+        const P = this.play;
+        if (m.army && t.phase === 'build' && !s.ready) { const why = P.arrange(i, m.army); if (why) return why; }
+        return m.do === 'buy' ? P.buy(i, m.slot) : m.do === 'reroll' ? P.reroll(i) : m.do === 'freeze' ? P.freeze(i) : m.do === 'sell' ? P.sell(i, m.u) : P.scrap(i, m.part);
       }
-      case 'band': case 'ready': {
-        if (t.phase !== 'build') return 'not now';
-        const band = checkBand([...STARTER, ...s.bits], m.band);
-        if (!band) return 'bad warband';
-        if (m.do === 'ready' && !band.length) return 'empty';
-        s.band = band; s.ready = m.do === 'ready'; this.carryOn(); return;
-      }
-      case 'watched': if (t.phase !== 'battle') return 'not now'; s.ready = true; this.carryOn(); return;
+      case 'ready': return this.then(this.play.ready(i, m.army));
+      case 'wait': if (t.phase !== 'build') return 'not now'; s.ready = false; return;
+      case 'watched': if (t.phase !== 'battle') return 'not now'; s.ready = true; this.play.carryOn(); return;
       case 'cover': { // the host lets the computer play for someone who has wandered off
         const o = t.seats[m.seat];
         if (!host || !o?.token || m.seat === i || t.phase === 'lobby' || t.phase === 'done') return 'not now';
-        o.auto = true; this.carryOn(); return;
+        o.auto = true; this.play.carryOn(); return;
       }
       case 'back': s.auto = false; return;
       case 'again': {
         if (!host || t.phase !== 'done') return 'not now';
-        t.seats = t.seats.filter(x => x.token && !x.gone).map(x => ({ token: x.token, name: x.name, score: 0, bits: [], band: [] }));
+        t.seats = t.seats.filter(x => x.token && !x.gone).map(x => ({ token: x.token, name: x.name, score: 0 }));
         t.phase = 'lobby'; t.round = 0; t.packs = []; t.fights = []; t.until = null; t.game++;
         return;
       }
@@ -152,105 +146,27 @@ export class Kitbash extends DurableObject {
     }
   }
 
-  // The game
-  bot(s) { return s.token || this.t.sharp ? BOTS[s.bot] : relaxed(BOTS[s.bot]); }
-  field() { return this.t.fields?.[this.t.round - 1] || 'plain'; }
-  start() {
-    const t = this.t, r = random(seed()), want = Math.max(t.size, t.seats.length), crew = [...BOTS.keys()].sort(() => r() - .5);
-    while (t.seats.length < want) { const bot = crew.pop(); t.seats.push({ token: null, bot, name: BOTS[bot].name, score: 0, bits: [], band: [] }); }
-    for (let i = t.seats.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [t.seats[i], t.seats[j]] = [t.seats[j], t.seats[i]]; }
-    for (const s of t.seats) Object.assign(s, { score: 0, bits: [], band: [], record: [], log: [], knives: 1, gone: s.gone ?? null, auto: false });
-    t.fields = drawFields(r);
-    this.openRound(1);
-  }
-  openRound(n) {
-    const t = this.t, r = random(seed());
-    t.round = n; t.pick = 1; t.phase = 'draft'; t.fights = [];
-    t.packs = t.seats.map((_, i) => ({ at: i, parts: sprue(r, n, t.seats.length), gone: [], seen: {}, swap: {} }));
-    for (const p of t.packs) p.gone = p.parts.map(() => 0);
-    this.newPick();
-  }
-  packAt(i) { return this.t.packs.find(p => p.at === i); }
-  clock(phase) { this.t.until = this.t.timed ? Date.now() + TIMES.on[phase] : null; }
-  newPick() { for (const s of this.t.seats) s.picked = s.second = null; this.clock('draft'); }
-  human(s) { return s.token && !s.auto; }
+  then(why) { if (why) return why; this.play.carryOn(); }
 
-  timeUp() {
-    const t = this.t;
-    t.until = null;
-    if (t.phase === 'draft') for (const [i, s] of t.seats.entries()) { if (this.human(s) && s.picked === null) s.picked = this.choose(i); }
-    else if (t.phase === 'build') for (const s of t.seats) { if (this.human(s) && !s.ready) { if (!s.band.length) s.band = this.makeBand(s); s.ready = true; } }
-    else if (t.phase === 'battle') for (const s of t.seats) s.ready = true;
-  }
-  choose(i) {
-    const s = this.t.seats[i], p = this.packAt(i), open = p.parts.map((id, k) => p.gone[k] ? null : id).filter(Boolean);
-    // For a person who is away, the knife stays in its drawer
-    const [one, two] = botPick(s.bits, open, this.bot(s), random(seed()), PICKS - this.t.pick, s.token ? 0 : s.knives, this.field());
-    s.second = two ? p.parts.lastIndexOf(two) : null;
-    return p.parts.findIndex((id, k) => id === one && !p.gone[k]);
-  }
-  makeBand(s) { return botBand(s.bits, this.bot(s), random(seed()), this.field()); }
-
-  // Moves on as soon as nobody is left to wait for
-  carryOn() {
-    const t = this.t;
-    if (t.phase === 'draft') {
-      if (t.seats.some(s => this.human(s) && s.picked === null)) return;
-      t.seats.forEach((s, i) => { if (s.picked === null) s.picked = this.choose(i); });
-      t.seats.forEach((s, i) => {
-        const p = this.packAt(i);
-        p.seen[i] = [...new Set([...(p.seen[i] || []), ...p.parts.keys().filter(k => !p.gone[k])])];
-        // For looking back at the draft: what was on the sprue and what was taken (by place in that list)
-        const open = [...p.parts.keys()].filter(k => !p.gone[k]);
-        (s.log ||= []).push([open.map(k => p.parts[k]), [s.picked, s.second].filter(k => k !== null).map(k => open.indexOf(k))]);
-        p.gone[s.picked] = 1;
-        if (p.parts[s.picked] === 'knife') s.knives++; else s.bits.push(p.parts[s.picked]);
-        // Two parts for one knife, which is left on the sprue in place of the second
-        if (s.second !== null) { s.knives--; s.bits.push(p.parts[s.second]); p.swap[s.second] = p.parts[s.second]; p.parts[s.second] = 'knife'; }
-      });
-      const n = t.seats.length, way = wayOf(t.round);
-      for (const p of t.packs) p.at = (p.at + way + n) % n;
-      if (t.pick < PICKS) { t.pick++; this.newPick(); return this.carryOn(); }
-      t.phase = 'build'; t.packs = [];
-      for (const s of t.seats) { s.ready = false; s.picked = null; }
-      this.clock('build');
-    }
-    if (t.phase === 'build') {
-      if (t.seats.some(s => this.human(s) && !s.ready)) return;
-      for (const s of t.seats) if (!this.human(s)) { if (!s.token || !s.band.length || !s.ready) s.band = this.makeBand(s); }
-      t.fights = schedule(t.seats.length).map(pairs => pairs.map(([a, b]) => {
-        const dice = seed(), f = fight(t.seats[a].band, t.seats[b].band, dice, false, this.field()), pts = pointsFor(t.round);
-        const give = (s, won) => { s.score += won * pts; s.record.push(won); };
-        give(t.seats[a], f.winner < 0 ? .5 : +(f.winner === 0)); give(t.seats[b], f.winner < 0 ? .5 : +(f.winner === 1));
-        return { a, b, seed: dice, winner: f.winner };
-      }));
-      for (const s of t.seats) { s.shown = s.band; s.ready = false; }
-      t.phase = 'battle'; this.clock('battle');
-    }
-    if (t.phase === 'battle') {
-      if (t.seats.some(s => this.human(s) && !s.ready) || !t.seats.some(s => this.human(s))) return;
-      if (t.round < ROUNDS) return this.openRound(t.round + 1);
-      t.phase = 'done'; t.until = null;
-    }
-  }
-
+  // What one player may see
   view(me) {
-    const t = this.t, s = t.seats[me], battle = t.phase === 'battle' || t.phase === 'done';
+    const t = this.t, s = t.seats[me], battle = t.phase === 'battle' || t.phase === 'done', live = t.phase !== 'lobby';
     const out = {
-      code: t.code, phase: t.phase, round: t.round, pick: t.pick, timed: t.timed, sharp: !!t.sharp, size: t.size, me, game: t.game, fields: t.phase === 'lobby' ? [] : t.fields || ['plain', 'plain', 'plain'],
-      left: t.until ? Math.max(0, t.until - Date.now()) : null, host: this.host(),
+      code: t.code, phase: t.phase, round: t.round, pick: t.pick, timed: t.timed, sharp: !!t.sharp, size: t.size, me, game: t.game,
+      fields: live ? t.fields : [], factions: live ? t.factions : [], left: t.until ? Math.max(0, t.until - Date.now()) : null, host: this.host(),
       seats: t.seats.map(x => ({
         name: x.name, bot: x.token ? null : BOTS[x.bot]?.likes ?? '', score: x.score, record: x.record || [], away: !!x.gone, auto: !!(x.token && x.auto),
         knives: x.knives ?? 0, busy: t.phase === 'draft' ? x.picked === null && !!x.token : t.phase === 'build' || t.phase === 'battle' ? !x.ready && !!x.token : false,
-        band: x.shown || [],
+        army: x.shown || [],
       })),
-      bits: s.bits, band: s.band, ready: !!s.ready, picked: s.picked ?? null, second: s.second ?? null, knives: s.knives ?? 0,
       fights: battle ? t.fights : [],
     };
+    if (live) Object.assign(out, { army: s.army, gear: s.gear, gold: s.gold, knives: s.knives, ready: !!s.ready, picked: s.picked ?? null, second: s.second ?? null, news: s.news || [] });
+    if (t.phase === 'build') Object.assign(out, { shop: s.shop, frozen: s.frozen, free: Math.max(0, s.free - (s.used || 0)), pay: s.pay });
     if (t.phase === 'done') out.logs = t.seats.map(x => x.log || []);
     if (t.phase === 'draft') {
-      const p = this.packAt(me), seen = p.seen[me] || [];
-      // A clipped part shows as a gap. You are told what was there only if you saw this sprue before.
+      const p = this.play.packAt(me), seen = p.seen[me] || [];
+      // A clipped miniature shows as a gap. You are told what was there only if you saw this sprue before.
       out.pack = p.parts.map((id, k) => p.gone[k] ? { gone: seen.includes(k) ? id : true } : p.swap[k] && seen.includes(k) ? { id, was: p.swap[k] } : { id });
       out.again = seen.length > 0;
     }

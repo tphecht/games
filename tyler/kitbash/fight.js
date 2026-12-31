@@ -1,10 +1,12 @@
-// One fight between two warbands. It plays itself, and the same warbands with the same seed always fight the same way,
+// One fight between two armies. It plays itself, and the same armies with the same seed always fight the same way,
 // so the server decides who won and every browser can show the fight without being sent each blow.
 //
-// Time runs in tenths of a second. The table is 5 wide and 8 deep: side 0 starts in rows 0 to 2, side 1 in rows 5 to 7.
-import { muster } from './build.js';
+// Time runs in tenths of a second. The table is 6 wide and 8 deep: side 0 starts in rows 0 to 2, side 1 in rows 5 to 7.
+import { muster, newMini, unitOf, W } from './army.js';
+import { UNITS } from './units.js';
 
-export const W = 5, H = 8;
+export { W };
+export const H = 8;
 const LIMIT = 300; // after half a minute the storm comes in, so no fight lasts forever
 
 export function random(seed) {
@@ -14,21 +16,18 @@ export function random(seed) {
 const far = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 // Returns { winner: 0, 1 or -1 for a draw, time, units, log }. log is [time, what, ...] for the screen, when asked for.
-export function fight(bandA, bandB, seed, keepLog = false, field = 'plain') {
+export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
   const r = random(seed), log = [], units = [];
   const say = keepLog ? (...e) => log.push(e) : () => {};
-  [bandA, bandB].forEach((band, side) => {
-    for (const u of muster(band, field)) {
-      const col = u.cell % 5, row = u.cell / 5 | 0;
-      units.push({ ...u, n: units.length, side, x: side ? 4 - col : col, y: side ? 5 + row : 2 - row, move: 0, stun: 0, burn: 0, burnEnd: 0, poison: 0, dead: false, first: true, did: 0, took: 0, healed: 0, kills: 0, arms: u.arms.map(a => ({ ...a, wait: 3 + (r() * 4 | 0) })) });
-    }
-  });
+  // A miniature on the table. Time says when it can first act.
+  const stand = (u, side, x, y, from = 0) => { const v = { ...u, n: units.length, side, x, y, x0: x, y0: y, born: from, move: from, stun: from, burn: 0, burnEnd: 0, poison: 0, dead: false, first: true, did: 0, took: 0, healed: 0, kills: 0, wait: 3 + (r() * 5 | 0) }; units.push(v); return v; };
+  [armyA, armyB].forEach((army, side) => { for (const u of muster(army, field)) { const col = u.cell % W, row = u.cell / W | 0; stand(u, side, side ? W - 1 - col : col, side ? 5 + row : 2 - row); } });
   const by = u => u && u.side >= 0 ? u : null;
   const alive = side => units.some(u => u.side === side && !u.dead);
   const at = (x, y) => units.find(u => !u.dead && u.x === x && u.y === y);
   const foes = u => units.filter(v => v.side !== u.side && !v.dead);
   const near = (u, d) => units.filter(v => v !== u && !v.dead && far(u, v) <= d);
-  const fallen = () => units.reduce((n, u) => n + u.dead, 0);
+  const fallen = () => units.reduce((n, u) => n + (u.dead && !u.token), 0);
   let t = 0;
 
   function heal(u, n, from) {
@@ -57,20 +56,31 @@ export function fight(bandA, bandB, seed, keepLog = false, field = 'plain') {
   function fall(u, from) {
     if (u.fx.revive && !u.risen) { u.risen = true; u.hp = Math.max(1, Math.round(u.max * u.fx.revive / 100)); u.stun = t + 12; u.burnEnd = 0; u.poison = 0; say(t, 'rise', u.n, u.hp); return; }
     u.dead = true; u.hp = 0; u.at = t;
-    if (by(from) && from.side !== u.side) { from.kills++; if (from.fx.frenzy) for (const a of from.arms) a.wait = 0; }
+    if (by(from) && from.side !== u.side) { from.kills++; if (from.fx.trophy) from.dmg += from.fx.trophy; if (from.fx.frenzy) from.wait = 0; }
     say(t, 'fall', u.n, from ? from.n : -1);
     if (u.fx.boom) { say(t, 'boom', u.n); for (const v of near(u, 1)) if (v.side !== u.side) hurt(v, u.fx.boom, u, 'hit'); }
+    if (u.fx.spawn) rise(u, u.fx.spawn, u.side, u.lv);
+    if (!u.token) { const n = units.find(w => w.side === u.side && !w.dead && w.fx.raise > 0); if (n) { n.fx = { ...n.fx, raise: n.fx.raise - 1 }; rise(u, 1, u.side, n.lv); } }
+  }
+  // Skeletons climb out of the ground around a place
+  function rise(from, n, side, lv) {
+    for (let d = 0; d < 3 && n > 0; d++) for (let dy = -d; dy <= d && n > 0; dy++) for (let dx = -d; dx <= d && n > 0; dx++) {
+      const x = from.x + dx, y = from.y + dy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== d || x < 0 || y < 0 || x >= W || y >= H || at(x, y)) continue;
+      const v = stand({ ...unitOf(newMini('bonesling', -1, lv), {}), token: true }, side, x, y, t + 8); n--; say(t, 'raise', v.n);
+    }
   }
 
-  function strike(u, arm, v) {
-    const f = u.fx, melee = arm.range <= 2, still = u.stun;
-    let pct = 100 + u.dmg + (arm.range > 2 ? f.shot || 0 : 0) + (f.gore || 0) * fallen();
+  function strike(u, v) {
+    const f = u.fx, melee = u.range <= 2;
+    let pct = 100 + u.dmg + (!melee ? f.shot || 0 : 0) + (f.gore || 0) * fallen();
     if (f.rage && u.hp * 2 < u.max) pct += f.rage;
     if (f.charge && u.first) pct += f.charge;
     u.first = false;
-    say(t, 'strike', u.n, v.n, arm.id);
+    const crit = f.crit && r() * 100 < f.crit; if (crit) pct *= 2;
+    say(t, 'strike', u.n, v.n, crit ? 1 : 0);
     if (v.fx.dodge && r() * 100 < Math.min(60, v.fx.dodge)) { say(t, 'dodge', v.n); return; }
-    const n = arm.dmg * pct / 100;
+    const n = u.power * pct / 100;
     const blow = (w, amount) => {
       const d = hurt(w, amount, u, 'hit', f.pierce);
       if (f.burn && !w.dead) { w.burn = Math.max(w.burnEnd > t ? w.burn : 0, f.burn); w.burnEnd = t + 30; w.burnBy = u; }
@@ -85,15 +95,14 @@ export function fight(bandA, bandB, seed, keepLog = false, field = 'plain') {
     if (f.chain) { let from = v; for (const w of foes(u).filter(w => w !== v).sort((a, b) => far(v, a) - far(v, b) || a.n - b.n).slice(0, f.chain)) { say(t, 'zap', from.n, w.n); dealt += blow(w, n * .6); from = w; } }
     if (f.leech) heal(u, dealt * f.leech / 100, u);
     if (melee && far(u, v) <= 1 && v.fx.thorns && !u.dead) hurt(u, v.fx.thorns, v, 'hit');
-    void still;
   }
 
-  // The nearest enemy, ties going to the weaker one
+  // The nearest enemy, ties going to the weaker one. Those who taunt come first when they are in reach.
   const target = (u, range) => {
     let best = null, score = 1e9;
     for (const v of foes(u)) {
       const d = far(u, v); if (d > range) continue;
-      const s = d * 1000 + Math.abs(u.x - v.x) * 100 + Math.abs(u.y - v.y) * 10 + v.hp / v.max;
+      const s = d * 1000 - (v.fx.taunt ? 1500 : 0) + Math.abs(u.x - v.x) * 100 + Math.abs(u.y - v.y) * 10 + v.hp / v.max;
       if (s < score) { score = s; best = v; }
     }
     return best;
@@ -117,8 +126,8 @@ export function fight(bandA, bandB, seed, keepLog = false, field = 'plain') {
   // Leapers start behind the other side
   for (const u of units) if (u.fx.leap) {
     const rows = u.side ? [0, 1, 2, 3] : [7, 6, 5, 4];
-    const spot = rows.flatMap(y => [0, 1, -1, 2, -2, 3, -3, 4, -4].map(d => ({ x: u.x + d, y }))).find(c => c.x >= 0 && c.x < W && !at(c.x, c.y) && foes(u).some(v => far(c, v) <= 1));
-    if (spot) { u.x = spot.x; u.y = spot.y; u.move = 8; for (const a of u.arms) a.wait += 5; say(0, 'leap', u.n, spot.x, spot.y); }
+    const spot = rows.flatMap(y => [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].map(d => ({ x: u.x + d, y }))).find(c => c.x >= 0 && c.x < W && !at(c.x, c.y) && foes(u).some(v => far(c, v) <= 1));
+    if (spot) { u.x = spot.x; u.y = spot.y; u.move = 8; u.wait += 5; say(0, 'leap', u.n, spot.x, spot.y); }
   }
 
   while (alive(0) && alive(1) && t < 900) {
@@ -129,17 +138,10 @@ export function fight(bandA, bandB, seed, keepLog = false, field = 'plain') {
       let cold = 0;
       for (const v of near(u, 1)) if (v.side !== u.side && v.fx.chill) cold = Math.max(cold, v.fx.chill);
       const pace = Math.max(20, 100 + (u.fx.haste || 0) - cold) / 100;
-      const reach = Math.min(...u.arms.map(a => a.range));
-      let close = false;
-      for (const a of u.arms) {
-        a.wait -= pace;
-        const v = target(u, a.range);
-        if (a.range === reach && v) close = true;
-        if (a.wait > 0 || !v || u.dead || u.stun > t || (a.range <= 2 && u.move > t)) continue;
-        a.wait += a.cd; if (a.wait < 1) a.wait = 1;
-        strike(u, a, v);
-      }
-      if (!close && !u.dead && u.move <= t && alive(1 - u.side)) walk(u, reach);
+      const v = target(u, u.range);
+      u.wait = Math.max(-pace, u.wait - pace);
+      if (v && u.wait <= 0 && !(u.range <= 2 && u.move > t)) { u.wait = Math.max(1, u.wait + u.cd); strike(u, v); }
+      if (!v && u.move <= t && alive(1 - u.side)) walk(u, u.range);
     }
     if (t % 10 === 0) for (const u of units) {
       if (u.dead) continue;

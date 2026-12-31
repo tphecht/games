@@ -1,16 +1,19 @@
 // The gaming table: shows one fight, blow by blow, from the list that fight.js wrote.
 import * as T from '../../violet/wildhearth/lib/three.js';
 import { Shape, mix, rng } from '../../violet/wildhearth/geo.js';
-import { build, buildPart, bigOf } from './models.js';
+import { buildPart, pieces, sizeOf } from './models.js';
+import { swing, pose as strikePose } from './moves.js';
 import { lights } from './photo.js';
-import { PARTS } from './parts.js';
+import { UNITS } from './units.js';
+import { onField, newMini } from './army.js';
 import { fight, W, H } from './fight.js';
 import { LOOKS, ground, scenery } from './scenery.js';
 import { play } from './sound.js';
 
 const SIDE = ['#ffc93c', '#ff6b57'];
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
-const SHOT = { longbow: 'arrow', crossbow: 'arrow', pistol: 'ball', cannon: 'shell', knives: 'knife', wand: 'spark', staff: 'zap' };
+const SHOT = { longbow: 'arrow', crossbow: 'arrow', pistol: 'ball', rifle: 'ball', cannon: 'shell', knives: 'knife', throwaxe: 'axe', wand: 'spark', staff: 'zap', skullstaff: 'hex', fireball: 'fire' };
+const FLY = 2.2; // how long a shot is in the air, in tenths. It leaves early, so that it arrives when the blow counts.
 
 export class Arena {
   constructor(canvas, over) {
@@ -22,7 +25,7 @@ export class Arena {
     Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.camera = new T.PerspectiveCamera(32, 1, .5, 90);
     // Table distance between places. Seen from the side, ranks stand further apart so that nobody hides behind a neighbor.
-    const wide = canvas.parentElement.clientWidth > canvas.parentElement.clientHeight * 1.05; this.gx = wide ? 1.85 : 1.36; this.gz = wide ? 1.46 : 1.36;
+    const wide = canvas.parentElement.clientWidth > canvas.parentElement.clientHeight * 1.05; this.gx = wide ? 1.62 : 1.34; this.gz = wide ? 1.46 : 1.34;
     this.figures = new T.Group(); this.scene.add(this.figures);
     this.desk();
     this.speed = 1; this.t = 0; this.units = []; this.fx = []; this.shake = 0; this.quality = Math.min(devicePixelRatio, 2);
@@ -77,53 +80,65 @@ export class Arena {
   }
 
   // Sets the miniatures out. flip puts the second player on the near (or left) side.
-  load(bandA, bandB, seed, flip, field, tell = () => {}) {
-    for (const u of this.units) { this.figures.remove(u.obj); u.ring.geometry.dispose(); u.ring.material.dispose(); u.mesh.geometry.dispose(); u.mesh.material.dispose(); }
+  load(armyA, armyB, seed, flip, field, tell = () => {}) {
+    for (const u of this.units) { this.figures.remove(u.obj); u.obj.traverse(o => o.geometry?.dispose()); u.ring.material.dispose(); u.mat.dispose(); }
     for (const f of this.fx) this.scene.remove(f.obj);
     this.dress(field);
-    const f = fight(bandA, bandB, seed, true, field), bands = [bandA, bandB];
+    const f = fight(armyA, armyB, seed, true, field), armies = [onField(armyA), onField(armyB)];
     this.fight = f; this.flip = flip; this.t = -14; this.at = 0; this.focus = null; this.fx = []; this.over_ = false; this.tell = tell; this.playing = true;
     this.units = f.units.map(u => {
-      const m = bands[u.side][u.i], mesh = new T.Mesh(build(m), new T.MeshStandardMaterial({ vertexColors: true, roughness: m.paint ? .62 : .42 }));
-      mesh.castShadow = mesh.receiveShadow = true;
-      const obj = new T.Group(); obj.add(mesh); this.figures.add(obj);
-      const col = u.cell % 5, row = u.cell / 5 | 0, x = u.side ? 4 - col : col, y = u.side ? 5 + row : 2 - row, [X, Z] = this.px(x, y, flip);
-      const k = .86 / Math.sqrt(bigOf(m.body)) * (bigOf(m.body) > 1.25 ? 1.05 : 1); mesh.scale.setScalar(k);
-      const s0 = u.fx.shield || 0; const mine = (u.side === 1) === flip;
+      const m = u.token ? newMini(u.id, -1, u.lv) : armies[u.side].find(m => m.u === u.u), size = sizeOf(m), k = .9 * Math.sqrt(size), mine = (u.side === 1) === flip;
+      const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: m.paint ? .62 : .42 }), obj = new T.Group(), mini = new T.Group(), top = new T.Group(); obj.add(mini); mini.add(top); mini.scale.setScalar(k); this.figures.add(obj);
+      const arms = [];
+      for (const p of pieces(m)) {
+        const mesh = new T.Mesh(p.geo, mat); mesh.castShadow = mesh.receiveShadow = true;
+        if (p.move === 'base') { mini.add(mesh); continue; }
+        mesh.position.set(...p.at); top.add(mesh); if (p.move !== 'body') arms.push({ ...p, mesh });
+      }
       // A colored ring says whose it is
-      const r = .63 * bigOf(m.body) * k, ring = new T.Mesh(new T.RingGeometry(r - .02, r + .075, 40), new T.MeshBasicMaterial({ color: SIDE[mine ? 0 : 1] })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.085; obj.add(ring);
-      const v = { n: u.n, side: u.side, mine, obj, mesh, ring, tall: ({ ogre: 1.75, colossus: 1.95, centaur: 1.75, automaton: 1.6 }[m.body] || 1.6) * k, x: X, z: Z, from: [X, Z], to: [X, Z], m0: 0, m1: 0, hop: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: s0, dead: false, fall: 0, flash: 0, lunge: null, stun: 0, burn: 0, poison: 0, drop: Math.random() * 4 };
+      const r = .63 * k, ring = new T.Mesh(new T.RingGeometry(r - .02, r + .075, 40), new T.MeshBasicMaterial({ color: SIDE[mine ? 0 : 1] })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.085; obj.add(ring);
+      const active = arms.filter(a => !['wing', 'idle', 'guard'].includes(a.move)), id = active[0]?.id, far = UNITS[u.id].range > 2;
+      const v = { n: u.n, side: u.side, mine, obj, mini, top, mat, ring, arms, active, far, born: u.born, rim: .56 * k, tall: ({ dragon: 1.75, oak: 1.75, bear: 1.6, shaman: 1.95, hound: 1.45, wolf: 1.55, gunner: 1.4, miner: 1.35, ironclad: 1.45, bomber: 1.35, smith: 1.4, imp: 1.4 }[u.id] || 1.6) * k,
+        shot: far ? UNITS[u.id].faction === 'drakes' && !m.weapon ? 'fire' : SHOT[id] || 'spark' : u.id === 'dragon' ? 'breath' : null,
+        m0: 0, m1: 0, hop: 0, steps: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: u.fx.shield || 0, dead: false, fall: 0, flash: 0, stun: 0, drop: Math.random() * 4, blows: [], b: 0, rx: 0, rz: 0, vx: 0, vz: 0 };
+      const [X, Z] = this.px(u.x0, u.y0, flip); v.x = X; v.z = Z; v.from = v.to = [X, Z];
       obj.position.set(X, 0, Z); obj.rotation.y = v.face; return v;
     });
+    // The whole fight is known, so everyone can wind up before a blow lands, and shots can leave early
+    this.log = [];
+    for (const e of f.log) { if (e[1] === 'strike') { const v = this.units[e[2]], lead = v.far ? Math.min(FLY, e[0] - (v.blows.at(-1)?.t ?? -9) - 1) : v.shot ? .8 : 0; v.blows.push({ t: e[0] - lead, hit: e[0], v: e[3], crit: e[4] }); if (v.shot) this.log.push([e[0] - lead, 'loose', e[2], e[3], lead]); } this.log.push(e); }
+    this.log = this.log.map((e, i) => [e, i]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(x => x[0]);
   }
   facing(mine) { return mine ? Math.PI : 0; }
   skip() { while (!this.over_) this.step(1, true); }
 
   step(dt, silent) {
     this.t += dt;
-    const log = this.fight.log;
+    const log = this.log;
     while (this.at < log.length && log[this.at][0] <= this.t) this.happen(log[this.at++], silent);
     if (!this.over_ && this.at >= log.length && this.t > this.fight.time + (silent ? 0 : 12)) { this.over_ = true; for (const u of this.units) if (!u.dead) { u.cheer = this.t; } this.tell('end', this.fight); }
   }
   happen([, what, a, b, c, d, e], silent) {
     const u = this.units[a], now = this.t;
     const snd = n => { if (!silent) play(n); };
-    if (what === 'step') { const [X, Z] = this.px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + d * .92; u.hop = .28; u.aim = Math.atan2(X - u.x, Z - u.z); }
+    if (what === 'step') { const [X, Z] = this.px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + d * .92; u.hop = .34; u.steps++; u.aim = Math.atan2(X - u.x, Z - u.z); }
     else if (what === 'leap') { const [X, Z] = this.px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + 8; u.hop = 2.4; u.aim = u.face + Math.PI; snd('pass'); }
     else if (what === 'strike') {
-      const v = this.units[b], arm = PARTS[c]; u.aim = Math.atan2(v.x - u.x, v.z - u.z);
-      const shot = SHOT[c];
-      if (shot) { u.lunge = { t: now, k: -.12, len: 3 }; if (!silent) this.shoot(u, v, shot); snd(c === 'pistol' ? 'shot' : c === 'cannon' ? 'boom' : c === 'staff' || c === 'wand' ? 'zap' : 'bow'); if (c === 'cannon') this.shake = Math.max(this.shake, .14); }
-      else { u.lunge = { t: now, k: arm?.range > 1 ? .3 : .42, len: 4 }; snd(v.shield > 0 || this.fight.units[b].armor > 2 ? 'clang' : 'hit'); }
+      const v = this.units[b]; u.aim = Math.atan2(v.x - u.x, v.z - u.z);
+      if (!u.shot) { snd(v.shield > 0 || this.fight.units[b].armor > 2 ? 'clang' : 'hit'); if (!silent) this.slash(u, v, c); }
+      v.by = u; if (c) { if (!silent) this.words(v, 'Critical!', '#ffd23c', 19); this.shake = Math.max(this.shake, .1); }
+      if (!silent && u.shot !== 'zap') this.sparks(v, u.shot === 'fire' || u.shot === 'breath' ? '#ff9a3c' : u.shot === 'hex' ? '#a6ff5e' : c ? '#ffe27a' : '#fff4d8', c ? 9 : 5);
     }
-    else if (what === 'hurt') { u.hp = c; u.shield = d; const hit = e === 'hit'; if (hit) { u.flash = 1; u.jolt = now; } if (e === 'poison') u.poison = now; if (e === 'burn') u.burn = now; if (!silent) this.words(u, `${b}`, e === 'poison' ? '#a6e35a' : e === 'burn' ? '#ff9a3c' : '#fff', hit ? Math.min(30, 15 + b * .35) : 14); }
+    else if (what === 'loose') { const v = this.units[b]; u.aim = Math.atan2(v.x - u.x, v.z - u.z); if (!silent) this.shoot(u, v, u.shot, Math.max(.8, c)); snd({ ball: 'shot', shell: 'boom', zap: 'zap', spark: 'zap', hex: 'zap', fire: 'fire', breath: 'fire' }[u.shot] || 'bow'); if (u.shot === 'shell') this.shake = Math.max(this.shake, .12); }
+    else if (what === 'hurt') { u.hp = c; u.shield = d; const hit = e === 'hit'; if (hit) { u.flash = 1; this.knock(u, u.by, Math.min(1.6, .5 + b / u.max * 5)); } if (e === 'poison') u.poison = now; if (e === 'burn') u.burn = now; if (!silent) this.words(u, `${b}`, e === 'poison' ? '#a6e35a' : e === 'burn' ? '#ff9a3c' : '#fff', hit ? Math.min(30, 15 + b * .35) : 14); }
     else if (what === 'heal') { u.hp = c; if (b >= 3 && !silent) this.words(u, `+${b}`, '#7dffa0', 15); }
-    else if (what === 'dodge') { u.jolt = now; if (!silent) this.words(u, 'Dodge', '#bfe6ff', 13); }
+    else if (what === 'dodge') { u.sway = now; if (!silent) this.words(u, 'Dodge', '#bfe6ff', 13); }
     else if (what === 'stun') { u.stun = now + 10; if (!silent) this.words(u, 'Stunned', '#ffe27a', 16); }
     else if (what === 'ward') { u.shield = b; if (!silent) this.words(u, 'Shield back', '#8fc0ff', 16); }
     else if (what === 'stubborn') { if (!silent) this.words(u, 'Refuses to fall', '#b9ef8a', 17); }
     else if (what === 'rise') { u.hp = b; u.fall = 1; u.rise = now; snd('rise'); if (!silent) this.words(u, 'Gets back up', '#f3ead0', 17); }
-    else if (what === 'fall') { u.dead = true; u.hp = 0; u.fell = now; u.fallTo = (a * 1.7) % 6; snd('fall'); }
+    else if (what === 'raise') { snd('rise'); if (!silent) this.blast(u.x, u.z, .9, '#cfc7ea'); }
+    else if (what === 'fall') { u.dead = true; u.hp = 0; u.fell = now; u.away = u.by && Math.cos(Math.atan2(u.x - u.by.x, u.z - u.by.z) - u.face) > 0 ? 1 : -1; snd('fall'); }
     else if (what === 'boom') { snd('boom'); this.shake = Math.max(this.shake, .22); if (!silent) this.blast(u.x, u.z, 1.9, '#ffb04a'); }
     else if (what === 'splash') { const [X, Z] = this.px(a, b, this.flip); if (!silent) this.blast(X, Z, 1.5, '#ffd08a'); }
     else if (what === 'zap') { const v = this.units[b]; if (!silent) this.bolt(u, v); }
@@ -134,20 +149,46 @@ export class Arena {
   // Little effects. Each has a life and a function that shows how far along it is.
   add(obj, len, go) { this.scene.add(obj); this.fx.push({ obj, t0: this.t, len, go }); }
   glow(color, opacity = 1) { return new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }); }
-  shoot(u, v, kind) {
-    const a = new T.Vector3(u.x, 1, u.z), b = new T.Vector3(v.x, .85, v.z);
+  // A miniature that is hit rocks on the edge of its base
+  knock(u, by, k) { const a = by && by !== u ? Math.atan2(u.x - by.x, u.z - by.z) - u.face : Math.PI; u.vx += Math.cos(a) * 2.6 * k; u.vz -= Math.sin(a) * 2.6 * k; }
+  sparks(v, color, n) {
+    const o = new T.Group(), g = new T.OctahedronGeometry(.07, 0), m = this.glow(color), dir = [];
+    for (let i = 0; i < n; i++) { const a = Math.random() * 7, p = new T.Mesh(g, m); o.add(p); dir.push([Math.sin(a) * (.5 + Math.random() * .6), .3 + Math.random() * .9, Math.cos(a) * (.5 + Math.random() * .6)]); }
+    o.position.set(v.x, v.tall * .5, v.z);
+    this.add(o, 3.2, k => { const e = 1 - (1 - k) ** 2; o.children.forEach((p, i) => { p.position.set(dir[i][0] * e, dir[i][1] * e - k * k * .8, dir[i][2] * e); p.scale.setScalar(1.2 - k); p.rotation.x = k * 5; }); m.opacity = 1 - k * k; });
+  }
+  // The path of a blade through the air
+  slash(u, v, crit) {
+    const move = u.active[0]?.move; if (!move || ['bite', 'guard', 'thrust', 'stab', 'punch'].includes(move)) return;
+    const flat = move === 'sweep', r = .95 * Math.min(1.5, u.rim / .5), m = new T.Mesh(new T.RingGeometry(r * .62, r, 18, 1, -.75, 1.9), this.glow(crit ? '#ffd23c' : '#fff', .75)); m.material.side = T.DoubleSide; m.material.depthTest = false; m.renderOrder = 5;
+    const o = new T.Group(); o.add(m); o.position.set(u.x + Math.sin(u.aim) * .35, u.tall * (flat ? .45 : .5), u.z + Math.cos(u.aim) * .35); o.rotation.y = Math.atan2(v.x - u.x, v.z - u.z);
+    if (flat) { m.rotation.set(-Math.PI / 2, 0, -Math.PI / 2 - .55); } else m.rotation.set(0, -Math.PI / 2, 0);
+    this.add(o, 1.8, k => { m.material.opacity = .7 * (1 - k); m.scale.setScalar(1 + k * .12); });
+  }
+  shoot(u, v, kind, len) {
+    const a = new T.Vector3(u.x + Math.sin(u.aim) * .5, u.tall * .62, u.z + Math.cos(u.aim) * .5), b = new T.Vector3(v.x, v.tall * .5, v.z);
     if (kind === 'zap') return this.bolt(u, v);
+    if (kind === 'breath') return this.breath(u, v);
     const s = new Shape();
     if (kind === 'arrow') { s.at(0, 0, 0, s => { s.cyl(0, -.35, 0, .022, .7, '#8a5a34', { n: 5 }); s.cyl(0, .35, 0, .05, .14, '#dfe6ea', { r2: .001, n: 5 }); s.box(0, -.4, 0, .1, .16, .01, '#fff', { b: .002 }); }, { rx: Math.PI / 2 }); }
     else if (kind === 'knife') s.at(0, 0, 0, s => s.slab([[-.05, -.15], [.05, -.15], [.04, .1], [0, .24], [-.04, .1]], .02, '#e6edf2'), { rx: Math.PI / 2 });
+    else if (kind === 'axe') s.at(0, 0, 0, s => { s.cyl(0, -.22, 0, .028, .46, '#8a5a34', { n: 6 }); s.slab([[0, .06], [.2, .0], [.22, .2], [.18, .3], [0, .2]], .04, '#dfe6ea'); }, { ry: Math.PI / 2 });
+    else if (kind === 'fire') { s.ball(0, 0, 0, .16, '#ffd24a', { n: 8, k: 6, flat: 1 }); s.at(0, 0, -.05, s => s.cyl(0, 0, 0, .14, .5, '#ff6a1f', { r2: .01, n: 8, shade: 0 }), { rx: -Math.PI / 2 }); }
+    else if (kind === 'hex') { s.ball(0, 0, 0, .11, '#d8ffb0', { n: 8, k: 6, flat: 1 }); s.at(0, 0, 0, s => s.cyl(0, 0, 0, .09, .42, '#7be03a', { r2: .01, n: 7, shade: 0 }), { rx: -Math.PI / 2 }); }
     else s.ball(0, 0, 0, kind === 'shell' ? .15 : kind === 'spark' ? .1 : .065, kind === 'spark' ? '#7dff9a' : kind === 'shell' ? '#26282c' : '#ffd98a', { n: 8, k: 6, flat: 1 });
-    const m = new T.Mesh(s.build(), kind === 'spark' || kind === 'ball' ? new T.MeshBasicMaterial({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true }));
+    const m = new T.Mesh(s.build(), ['spark', 'ball', 'fire', 'hex'].includes(kind) ? new T.MeshBasicMaterial({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true }));
     const far = a.distanceTo(b), arc = kind === 'arrow' ? far * .09 : kind === 'shell' ? far * .16 : .05;
-    this.add(m, Math.max(1.2, far * .33), k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * arc; const dir = b.clone().sub(a).normalize(); dir.y += Math.cos(k * Math.PI) * arc / far * 3; m.lookAt(m.position.clone().add(dir)); if (kind === 'knife') m.rotateX(k * 14); });
+    this.add(m, len, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * arc; const dir = b.clone().sub(a).normalize(); dir.y += Math.cos(k * Math.PI) * arc / far * 3; m.lookAt(m.position.clone().add(dir)); if (kind === 'knife' || kind === 'axe') m.rotateX(k * 14); });
     if (kind === 'ball' || kind === 'shell') { const f = new T.Mesh(new T.SphereGeometry(kind === 'shell' ? .32 : .17, 8, 6), this.glow('#ffd070')); f.position.copy(a).add(b.clone().sub(a).normalize().multiplyScalar(.7)); this.add(f, 1.6, k => { f.scale.setScalar(1 + k); f.material.opacity = 1 - k; }); }
   }
+  // A cone of fire
+  breath(u, v) {
+    const o = new T.Group(), g = new T.SphereGeometry(.2, 8, 6), a = new T.Vector3(u.x + Math.sin(u.aim) * .7, u.tall * .78, u.z + Math.cos(u.aim) * .7), b = new T.Vector3(v.x, .45, v.z), bits = [];
+    for (let i = 0; i < 12; i++) { const p = new T.Mesh(g, this.glow(['#ffe27a', '#ff9a2e', '#ff5a1f'][i % 3], .9)); p.visible = false; o.add(p); bits.push([i / 12 * .55, (Math.random() - .5) * .9, (Math.random() - .5) * .5, (Math.random() - .5) * .9]); }
+    this.add(o, 4, k => o.children.forEach((p, i) => { const [w, x, y, z] = bits[i], q = Math.min(1, Math.max(0, (k - w) / .45)); p.visible = q > 0 && q < 1; p.position.lerpVectors(a, b, q); p.position.x += x * q; p.position.y += y * q; p.position.z += z * q; p.scale.setScalar(.5 + q * 1.7); p.material.opacity = .9 * (1 - q * q); }));
+  }
   bolt(u, v) {
-    const pts = [], a = [u.x, 1.15, u.z], b = [v.x, .8, v.z]; let p = a;
+    const pts = [], a = [u.x + Math.sin(u.aim) * .5, u.tall * .8, u.z + Math.cos(u.aim) * .5], b = [v.x, v.tall * .5, v.z]; let p = a;
     for (let i = 1; i <= 6; i++) { const t = i / 6, q = a.map((n, k) => n + (b[k] - n) * t + (i < 6 ? (Math.random() - .5) * .42 : 0)); pts.push(...p, ...q); p = q; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); const o = new T.Group();
     for (const [c, dy] of [['#eafcff', 0], ['#7fd8ff', .03], ['#7fd8ff', -.03]]) { const l = new T.LineSegments(g, new T.LineBasicMaterial({ color: c, transparent: true })); l.position.y = dy; o.add(l); }
@@ -171,33 +212,54 @@ export class Arena {
     this.pose(dt); this.gl.render(this.scene, this.camera); this.paint(dt);
   }
   pose(dt) {
-    const t = this.t;
+    const t = this.t, quick = Math.max(1, this.speed), sd = Math.min(.05, dt * Math.min(2.5, quick));
     for (const u of this.units) {
-      const o = u.obj;
-      if (u.m1 > u.m0) { const k = ease((t - u.m0) / (u.m1 - u.m0)); u.x = u.from[0] + (u.to[0] - u.from[0]) * k; u.z = u.from[1] + (u.to[1] - u.from[1]) * k; o.position.y = Math.sin(Math.min(1, Math.max(0, k)) * Math.PI) * u.hop; } else o.position.y = 0;
-      let turn = u.aim - u.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); u.face += turn * Math.min(1, dt * 12 * Math.max(1, this.speed));
-      let x = u.x, z = u.z, tip = 0, lean = 0;
-      if (t < 0) { const k = Math.max(0, Math.min(1, (t + 14 - u.drop) / 5)); o.position.y = (1 - k * k) * 5; o.visible = k > 0; } else o.visible = true;
-      if (u.lunge) { const k = (t - u.lunge.t) / u.lunge.len; if (k >= 1) u.lunge = null; else { const s = Math.sin(Math.min(1, k) * Math.PI); x += Math.sin(u.face) * s * u.lunge.k; z += Math.cos(u.face) * s * u.lunge.k; tip = s * u.lunge.k * .75; } }
-      if (u.jolt !== undefined && t - u.jolt < 3) lean = Math.sin((t - u.jolt) * 3.4) * .1 * (1 - (t - u.jolt) / 3);
-      if (u.stun > t) lean += Math.sin(t * 1.6) * .09;
-      if (u.cheer !== undefined && !u.dead) o.position.y = Math.abs(Math.sin((t - u.cheer) * .42 + u.n)) * .32;
-      if (u.dead) { const k = Math.min(1, Math.max(0, (t - u.fell) / 4)); u.fall = k * k; } else if (u.rise !== undefined) u.fall = 1 - ease((t - u.rise - 2) / 7);
-      o.position.x = x; o.position.z = z;
-      o.rotation.set(0, u.face, 0, 'YXZ');
-      u.mesh.rotation.set(tip + (u.fall ? u.fall * Math.PI / 2 * (u.n % 2 ? 1 : -1) : 0), 0, lean, 'YXZ'); u.mesh.position.y = u.fall * .42;
+      const o = u.obj, mini = u.mini, born = u.born > 0;
+      if (born && t < u.born - 8) { o.visible = false; u.unborn = true; continue; } u.unborn = false;
+      let x = u.x, y = 0, z = u.z, tip = 0, lean = 0, flap = .12;
+      // Walking: a hop for every step, waddling from side to side on the base
+      if (u.m1 > u.m0) {
+        const k = (t - u.m0) / (u.m1 - u.m0), e = ease(k); u.x = x = u.from[0] + (u.to[0] - u.from[0]) * e; u.z = z = u.from[1] + (u.to[1] - u.from[1]) * e;
+        if (k < 1) { const h = Math.sin(Math.max(0, k) * Math.PI); y = h * u.hop; lean = h * (u.steps % 2 ? .13 : -.13); tip = Math.cos(k * Math.PI) * .1 + (u.hop > 1 ? k * Math.PI * 2 : 0); flap = .75; }
+        else if (!u.landed || u.landed !== u.m1) { u.landed = u.m1; u.vx += u.hop > 1 ? 2.2 : .5; }
+      }
+      let turn = u.aim - u.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); u.face += turn * Math.min(1, dt * 12 * quick);
+      // The blow: s goes from 0 to -1 while winding up, snaps to 1 as it lands and comes back
+      while (u.b < u.blows.length && t > u.blows[u.b].t + 1.6) u.b++;
+      const s = u.dead ? 0 : swing(u.blows, u.b, t), blow = Math.max(0, s), wind = Math.max(0, -s), now = u.blows[u.b];
+      if (now && s) { const v = this.units[now.v]; if (t > now.t - 3) u.aim = Math.atan2(v.x - u.x, v.z - u.z); }
+      const body = strikePose(u.arms, u.active, s, u.b, t + u.n * 3, flap);
+      u.top.rotation.set(body.pitch, body.twist, 0); u.top.position.y = body.crouch;
+      if (s && !u.far && u.shot !== 'breath') { // leaps at its target and bounces back
+        const reach = u.hits2 ? .3 : .46, go = blow * reach - wind * .16; x += Math.sin(u.face) * go; z += Math.cos(u.face) * go; tip += blow * .26 - wind * .16;
+        if (now) { const k = (t - now.t + 1) / 2.6; if (k > 0 && k < 1) y += Math.sin(k * Math.PI) * .26 * body.hop; }
+      } else if (s) { const kick = blow * body.kick; x -= Math.sin(u.face) * kick; z -= Math.cos(u.face) * kick; tip -= blow * body.kick * 1.1; }
+      // Rocking, like a real miniature that was flicked
+      if (!u.dead) { u.vx += (-u.rx * 260 - u.vx * 9) * sd; u.vz += (-u.rz * 260 - u.vz * 9) * sd; u.rx = Math.max(-.5, Math.min(.5, u.rx + u.vx * sd)); u.rz = Math.max(-.5, Math.min(.5, u.rz + u.vz * sd)); }
+      tip += u.rx; lean += u.rz;
+      if (u.sway !== undefined && t - u.sway < 4) { const k = Math.sin((t - u.sway) / 4 * Math.PI) * .34; x += Math.cos(u.face) * k; z -= Math.sin(u.face) * k; lean -= k * .7; }
+      if (u.stun > t) lean += Math.sin(t * 1.6) * .1;
+      if (t < 0 && !born) { const k = Math.max(0, Math.min(1, (t + 14 - u.drop) / 5)); y = (1 - k * k) * 5; o.visible = k > 0; if (k >= 1 && !u.down) { u.down = true; u.vx += 1.4; u.vz += (u.n % 2 ? 1 : -1) * .8; } } else o.visible = true;
+      if (born && t < u.born) { const k = ease((t - u.born + 8) / 8); y = (k - 1) * 1.5; lean += Math.sin(t * 4) * .06; }
+      if (u.cheer !== undefined && !u.dead) { const k = (t - u.cheer) * .42 + u.n; y = Math.abs(Math.sin(k)) * .34; lean += Math.sin(k) * .12; for (const a of u.active) a.mesh.rotation.x = -.5 - Math.abs(Math.sin(k)) * .5; }
+      if (u.dead) { const k = Math.min(1, Math.max(0, (t - u.fell) / 4)); u.fall = k < .75 ? (k / .75) ** 2 : 1 - Math.sin((k - .75) * 4 * Math.PI) * .07; } else if (u.rise !== undefined) u.fall = 1 - ease((t - u.rise - 2) / 7);
+      const over = u.fall * Math.PI / 2 * (u.away || 1); tip = u.fall ? over + tip * (1 - u.fall) : tip; if (u.fall) lean *= 1 - u.fall;
+      // It turns over the edge of its base, not over its middle
+      const edge = u.fall ? 0 : (Math.abs(Math.sin(Math.min(1, Math.abs(tip)) * Math.sign(tip))) * (Math.abs(tip) < 1.2 ? 1 : 0) + Math.abs(Math.sin(lean))) * u.rim * .8;
+      o.position.set(x, y + edge, z); o.rotation.set(0, u.face, 0, 'YXZ');
+      mini.rotation.set(tip, 0, lean, 'YXZ'); mini.position.y = u.fall * .42;
       u.flash = Math.max(0, u.flash - dt * 7);
-      const e = u.mesh.material.emissive, hot = u.burn && t - u.burn < 6 ? .22 : 0, sick = u.poison && t - u.poison < 6 ? .14 : 0;
+      const e = u.mat.emissive, hot = u.burn && t - u.burn < 6 ? .22 : 0, sick = u.poison && t - u.poison < 6 ? .14 : 0;
       e.setRGB(u.flash * .38 + hot, u.flash * .34 + hot * .35 + sick, u.flash * .3);
-      u.ring.visible = o.position.y < .5 && !u.fall;
+      u.ring.visible = o.position.y < .5 && !u.fall && y >= 0;
       // Fallen miniatures lie there a moment, then come off the table
-      if (u.dead) { u.mesh.material.color.setScalar(1 - Math.min(1, u.fall) * .5); o.scale.setScalar(Math.max(.001, 1 - ease((t - u.fell - 14) / 7))); }
+      if (u.dead) { u.mat.color.setScalar(1 - Math.min(1, u.fall) * .5); o.scale.setScalar(Math.max(.001, 1 - ease((t - u.fell - 14) / 7))); }
     }
     this.fx = this.fx.filter(f => { const k = (t - f.t0) / f.len; if (k >= 1) { this.scene.remove(f.obj); f.obj.traverse?.(m => { m.geometry?.dispose(); m.material?.dispose?.(); }); return false; } f.go(Math.max(0, k)); return true; });
     this.shake = Math.max(0, this.shake - dt * .6);
     const j = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : this.shake;
     // Drift closer to wherever the fighting is
-    const on = this.units.filter(u => !u.dead); let [x0, x1, z0, z1] = [9, -9, 9, -9];
+    const on = this.units.filter(u => !u.dead && !u.unborn); let [x0, x1, z0, z1] = [9, -9, 9, -9];
     for (const u of on) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); z0 = Math.min(z0, u.z); z1 = Math.max(z1, u.z); }
     const L = W * this.gx + 1, D = H * this.gz + 1, want = !on.length ? 1 : Math.max(.52, Math.min(1, Math.max((x1 - x0 + 3.4) / L, (z1 - z0 + 3.4) / D))), ease1 = Math.min(1, dt * 2.6);
     const c = this.focus ||= { x: 0, z: 0, k: 1 }; c.k += (want - c.k) * ease1; const free = (1 - c.k) * 1.6;
@@ -210,7 +272,7 @@ export class Arena {
     const g = this.g; g.clearRect(0, 0, this.w, this.h);
     const bw = Math.max(34, Math.min(64, this.w / 19));
     if (this.t > -4) for (const u of this.units) {
-      if (u.dead) continue;
+      if (u.dead || u.unborn) continue;
       u.show = u.show === undefined ? u.hp : u.show + (u.hp - u.show) * Math.min(1, dt * 7);
       const [x, y] = this.spot(u, u.tall + .18), all = Math.max(u.max, u.hp + u.shield), L = Math.round(x - bw / 2), T_ = Math.round(y - 5);
       g.fillStyle = 'rgba(12,14,16,.82)'; g.beginPath(); g.roundRect(L - 2, T_ - 2, bw + 4, 11, 3); g.fill();

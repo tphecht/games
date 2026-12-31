@@ -1,24 +1,23 @@
-// Battlefields. Each round is fought on one, the same for everybody, and all three are known from the start,
-// so what a part is worth changes from game to game. fx says what a miniature gets there.
-import { PARTS } from './parts.js';
+// Battlefields. Rounds three and five are fought on one with its own rule, the same for everybody. All are known from
+// the start, so what a part or a character is worth changes from game to game. fx says what a miniature gets there.
+import { UNITS } from './units.js';
 
-const bodyOf = m => PARTS[m.body];
+const melee = m => UNITS[m.id].range <= 2, bare = m => !m.weapon && !m.head && !m.back && !m.base && !m.paint;
+const slots = m => ['weapon', 'head', 'back', 'base', 'paint'].filter(k => m[k]).length;
 export const FIELDS = {
-  plain: { name: 'Open Field', words: 'No surprises. The best warband wins.', fx: () => ({}) },
-  fog: { name: 'Morning Fog', words: 'Bows, guns and staffs deal 30% less damage.', fx: () => ({ shot: -30 }) },
+  plain: { name: 'Open Field', words: 'No surprises. The best army wins.', fx: () => ({}) },
+  fog: { name: 'Morning Fog', words: 'Everyone who fights from a distance deals 30% less damage.', fx: () => ({ shot: -30 }) },
   bramble: { name: 'Bramble Field', words: 'Everyone deals 8 damage back to melee attackers.', fx: () => ({ thorns: 8 }) },
-  spring: { name: 'Healing Springs', words: 'Miniatures with a base heal 6 health a second.', fx: m => m.base ? { regen: 6 } : {} },
-  contest: { name: 'Painting Contest', words: 'Painted miniatures get +15% health and damage.', fx: m => m.paint ? { dmg: 15, hpPct: 15 } : {} },
-  sprue: { name: 'Fresh off the Sprue', words: 'Unpainted miniatures get +30% health and damage.', fx: m => m.paint ? {} : { dmg: 30, hpPct: 30 } },
-  grave: { name: 'Old Graveyard', words: 'Miniatures with a head part get back up once with 35% health.', fx: m => m.head ? { revive: 35 } : {} },
-  skirmish: { name: 'Skirmish', words: 'Bodies that start under 160 health get +35% damage.', fx: m => bodyOf(m).hp < 160 ? { dmg: 35 } : {} },
-  siege: { name: 'Siege', words: 'Miniatures holding a two-handed weapon get +20% damage.', fx: m => m.hands.some(h => PARTS[h].hands === 2) ? { dmg: 20 } : {} },
-  show: { name: 'Best in Show', words: 'Miniatures with every slot filled get +25% health and damage.', fx: () => ({ full: 25 }) },
-  duel: { name: 'Fencing School', words: 'Miniatures holding two or more weapons attack 25% faster.', fx: m => m.hands.length > 1 ? { haste: 25 } : {} },
+  spring: { name: 'Healing Springs', words: 'Miniatures with a base part heal 8 health a second.', fx: m => m.base ? { regen: 8 } : {} },
+  contest: { name: 'Painting Contest', words: 'Painted miniatures get +20% health and damage.', fx: m => m.paint ? { dmg: 20, hpPct: 20 } : {} },
+  sprue: { name: 'Fresh off the Sprue', words: 'Miniatures without any parts or paint get +40% health and damage.', fx: m => bare(m) ? { dmg: 40, hpPct: 40 } : {} },
+  grave: { name: 'Old Graveyard', words: 'Miniatures with a head part get back up once with 30% health.', fx: m => m.head ? { revive: 30 } : {} },
+  skirmish: { name: 'Skirmish', words: 'Common characters get +25% health and damage.', fx: m => UNITS[m.id].rarity === 1 ? { dmg: 25, hpPct: 25 } : {} },
+  siege: { name: 'Siege', words: 'Miniatures with a weapon part get +30% damage.', fx: m => m.weapon ? { dmg: 30 } : {} },
+  show: { name: 'Best in Show', words: 'Miniatures with three or more parts, paint included, get +35% health and damage.', fx: m => slots(m) > 2 ? { hpPct: 35, dmg: 35 } : {} },
+  duel: { name: 'Fencing School', words: 'Everyone who fights hand to hand attacks 25% faster.', fx: m => melee(m) ? { haste: 25 } : {} },
 };
-// The first round is always plain, the other two are drawn
 export function drawFields(r) {
-  const deck = Object.keys(FIELDS).filter(f => f !== 'plain'), out = ['plain'];
-  while (out.length < 3) out.push(deck.splice(r() * deck.length | 0, 1)[0]);
-  return out;
+  const deck = Object.keys(FIELDS).filter(f => f !== 'plain'), draw = () => deck.splice(r() * deck.length | 0, 1)[0];
+  return ['plain', 'plain', draw(), 'plain', draw()];
 }

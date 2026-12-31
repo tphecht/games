@@ -1,36 +1,44 @@
-// The draft: a sprue in the middle, your bits box below. Clip one part, pass the rest.
-import { PARTS, KIND_NAMES } from './parts.js';
-import { wayOf } from './draft.js';
-import { $, esc, partCard, dot, toast, fieldNote, showFields } from './ui.js';
+// The draft: a sprue of characters in the middle, your collection below. Clip one, pass the rest.
+import { UNITS, FACTIONS } from './units.js';
+import { wayOf, PICKS } from './draft.js';
+import { sellPrice } from './army.js';
+import { $, badge, esc, unitCard, partText, stars, toast, fieldNote, showFields, showFaction, pop } from './ui.js';
 import { tipsOn, draftTip } from './tips.js';
-import { partPic } from './photo.js';
+import { partPic, unitPic, miniPic } from './photo.js';
 import { play } from './sound.js';
 
 let chosen = [], cut = false, shown = '';
+export const nameOf = id => id === 'knife' ? 'hobby knife' : UNITS[id].name;
+export const picOf = id => id === 'knife' ? partPic('knife') : unitPic(id);
 export function draft(root, S, send) {
   const key = `${S.game}.${S.round}.${S.pick}`, fresh = shown !== key, way = wayOf(S.round), n = S.seats.length;
-  if (fresh) { chosen = []; cut = false; shown = key; if (S.pick > 1) play('pass'); root.scrollTop = 0; scrollTo(0, 0); }
+  if (fresh) {
+    chosen = []; cut = false; shown = key; if (S.pick > 1) play('pass'); root.scrollTop = 0; scrollTo(0, 0);
+    const up = S.pick > 1 && S.news.find(x => x[1] > 1); if (up) { play('merge'); toast(`${UNITS[up[0]].name} is now level ${up[1]}!`); }
+  }
   const from = S.seats[(S.me - way + n) % n], to = S.seats[(S.me + way + n) % n], done = S.picked !== null;
   const waiting = S.seats.filter((s, i) => s.busy && i !== S.me).map(s => esc(s.name));
   const left = S.pack.filter(p => p.id).length - (done ? 1 : 0), two = S.pack.filter(p => p.id && p.id !== 'knife').length > 1;
-  const name = i => PARTS[S.pack[i].id].name, mine = i => done && (i === S.picked || i === S.second);
+  const name = i => nameOf(S.pack[i].id), mine = i => done && (i === S.picked || i === S.second);
   root.className = 'draft ' + (way > 0 ? 'west' : 'east');
   root.innerHTML = `
-    <div class="say"><h2>${done ? `You clipped the ${name(S.picked)}${S.second === null ? '' : ` and the ${name(S.second)}`}.` : cut ? 'Clip two parts. The knife stays on the sprue.' : S.again ? 'This sprue is back. See what is gone.' : 'Clip one part, pass the rest.'}</h2>
-    <p>${done ? (waiting.length ? `Waiting for ${waiting.join(' and ')}.` : 'Passing.') : `From <b>${esc(from.name)}</b>, going to <b>${esc(to.name)}</b>${left > 1 ? ` with ${left - 1} part${left > 2 ? 's' : ''} left` : ''}.`}</p>
-    ${!done && tipsOn() && draftTip(S) ? `<p class="tip">${draftTip(S)}</p>` : ''}<div class="tools">${fieldNote(S, true)}
+    <div class="say"><h2>${done ? `You clipped the ${name(S.picked)}${S.second === null ? '' : ` and the ${name(S.second)}`}.` : cut ? 'Clip two miniatures. The knife stays on the sprue.' : S.again ? 'This sprue is back. See who is gone.' : 'Clip one miniature, pass the rest.'}</h2>
+    <p>${done ? (waiting.length ? `Waiting for ${waiting.join(' and ')}.` : 'Passing.') : `From <b>${esc(from.name)}</b>, going to <b>${esc(to.name)}</b>${left > 1 ? ` with ${left - 1} left` : ''}.`}</p>
+    ${!done && tipsOn() && draftTip(S) ? `<p class="tip">${draftTip(S)}</p>` : ''}<div class="tools">${fieldNote(S)}
     ${!done && S.knives > 0 && two ? `<button class="knife ${cut ? 'on' : ''}" data-knife aria-pressed="${cut}"><img src="${partPic('knife')}" alt="">${cut ? 'Put the knife away' : `Use ${S.knives > 1 ? `a hobby knife (you have ${S.knives})` : 'your hobby knife'} to take two`}</button>` : ''}</div></div>
-    <div class="sprue n${S.pack.length} ${fresh ? 'arrive' : ''} ${done ? 'done' : ''}">${S.pack.map((p, i) => {
-      if (!p.id) return `<div class="cell gap">${p.gone === true ? '<span>Clipped</span>' : `<img src="${partPic(p.gone)}" alt=""><span>${PARTS[p.gone].name}<br>is gone</span>`}</div>`;
-      if (mine(i)) return `<div class="cell gap yours"><img src="${partPic(p.id)}" alt=""><span>Yours</span></div>`;
-      const on = chosen.includes(i), last = on && chosen.length === (cut ? 2 : 1) && chosen.at(-1) === i;
-      return `<div class="cell ${on ? 'on' : ''}" data-slot="${i}" role="button" tabindex="${done ? -1 : 0}" aria-pressed="${on}" aria-label="${PARTS[p.id].name}">${partCard(p.id, S.bits)}${p.was ? `<p class="was">Took the ${PARTS[p.was].name}</p>` : ''}${last ? `<button class="go clip" data-clip>${cut ? 'Clip both' : 'Clip it'}</button>` : ''}</div>`;
+    <div class="sprue ${fresh ? 'arrive' : ''} ${done ? 'done' : ''}">${S.pack.map((p, i) => {
+      if (!p.id) return `<div class="cell gap">${p.gone === true ? '<span>Clipped</span>' : `<img src="${picOf(p.gone)}" alt=""><span>${nameOf(p.gone)}<br>is gone</span>`}</div>`;
+      if (mine(i)) return `<div class="cell gap yours"><img src="${picOf(p.id)}" alt=""><span>Yours</span></div>`;
+      const on = chosen.includes(i), last = on && chosen.length === (cut ? 2 : 1) && chosen.at(-1) === i, u = UNITS[p.id], clip = last ? `<button class="go clip" data-clip>${cut ? 'Clip both' : 'Clip it'}</button>` : '';
+      return `<div class="cell ${on ? 'on' : ''} ${u ? 'r' + u.rarity : ''}" data-slot="${i}" role="button" tabindex="${done ? -1 : 0}" aria-pressed="${on}" aria-label="${nameOf(p.id)}">${u ? unitCard(p.id, S.army, clip) : `<div class="pic"><img src="${partPic('knife')}" alt="" draggable="false">${clip}</div><div class="txt"><h3>Hobby Knife</h3>${partText('knife')}</div>`}${p.was ? `<p class="was">Took the ${nameOf(p.was)}</p>` : ''}</div>`;
     }).join('')}</div>
-    ${box(S)}`;
+    ${collection(S)}`;
   const again = () => draft(root, S, send);
   const pick = (slot, second = null) => { if (S.picked !== null) return; if (send({ do: 'pick', slot, second, at: S.round * 10 + S.pick })) { play('clip'); S.picked = slot; S.second = second; again(); } };
   root.onclick = e => {
     if (e.target.closest('[data-fields]')) return showFields(S);
+    const f = e.target.closest('[data-faction]'); if (f) return showFaction(f.dataset.faction, S.army);
+    const own = e.target.closest('[data-own]'); if (own) return pop(`<div class="one">${unitCard(own.dataset.own)}</div>`);
     if (S.picked !== null) return;
     if (e.target.closest('[data-knife]')) { cut = !cut; chosen = cut ? chosen.filter(i => S.pack[i].id !== 'knife') : chosen.slice(-1); play('tap'); return again(); }
     const c = e.target.closest('[data-slot]');
@@ -46,12 +54,14 @@ export function draft(root, S, send) {
   root.onkeydown = e => { const c = e.target.closest('[data-slot]'); if (c && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); chosen.length === (cut ? 2 : 1) && chosen.includes(+c.dataset.slot) ? pick(...chosen) : c.click(); } };
 }
 
-// Everything clipped so far, sorted, with the numbers that matter when choosing the next part
-function box(S) {
-  const by = { body: [], hand: [], head: [], back: [], base: [], paint: [] };
-  for (const id of S.bits) by[PARTS[id].kind].push(id);
-  const hands = by.body.reduce((n, id) => n + PARTS[id].hands, 0) + by.back.filter(b => b === 'servo').length, held = by.hand.reduce((n, id) => n + PARTS[id].hands, 0);
-  const note = { body: `${hands} hands`, hand: `needs ${held} hands`, paint: 'covers two each' };
-  return `<section class="box"><h3>Your bits box <small>${S.bits.length ? `${S.bits.length} part${S.bits.length > 1 ? 's' : ''}, plus three Recruits with clubs` : 'Three Recruits with clubs to start'}</small></h3>
-    <div class="kinds">${Object.entries(by).map(([k, ids]) => `<div class="group ${ids.length ? '' : 'none'}"><h4>${KIND_NAMES[k]}${ids.length && note[k] ? ` <small>${note[k]}</small>` : ''}</h4><div class="bits">${ids.map(id => `<button class="bit" data-tip="${id}" aria-label="${PARTS[id].name}"><img src="${partPic(id)}" alt="">${PARTS[id].match ? dot(PARTS[id].match[0]) : ''}</button>`).join('') || '<i class="hole"></i>'}</div></div>`).join('')}</div></section>`;
+// Everyone clipped so far, by faction, with how far each bonus is
+function collection(S) {
+  const side = k => new Set(S.army.filter(m => FACTIONS[UNITS[m.id].faction].side === k).map(m => m.id)).size, good = side('good'), evil = side('evil'), any = side('neutral');
+  return `<section class="box"><h3>Your collection <small>${S.army.length ? `Good ${good}, evil ${evil}, neutral ${any}. ${good >= evil ? 'Good' : 'Evil'} with neutral makes ${Math.max(good, evil) + any}, and a side bonus starts at 4` : 'Five factions are in this game. Tap one to see who belongs to it'}</small></h3>
+    <div class="kinds">${S.factions.map(f => {
+      const F = FACTIONS[f], own = S.army.filter(m => UNITS[m.id].faction === f), n = new Set(own.map(m => m.id)).size, groups = {};
+      for (const m of own) (groups[m.id + m.lv] ||= { m, n: 0 }).n++;
+      return `<div class="group"><button class="fhead" data-faction="${f}">${badge(f)}<b>${F.name}</b><span class="steps3">${F.at.map(a => `<i class="${n >= a ? 'on' : ''}">${a}</i>`).join('')}</span></button><div class="bits">${Object.values(groups).sort((a, b) => sellPrice(b.m) - sellPrice(a.m)).map(({ m, n }) => `<button class="bit" data-own="${m.id}" aria-label="${UNITS[m.id].name}, level ${m.lv}${n > 1 ? `, ${n} copies` : ''}"><img src="${miniPic({ id: m.id, lv: m.lv })}" alt="">${stars(m.lv)}${n > 1 ? `<b class="x2">×${n}</b>` : ''}</button>`).join('') || '<i class="hole"></i>'}</div></div>`;
+    }).join('')}</div></section>`;
 }
+export { PICKS };
