@@ -41,6 +41,6 @@
 .violet .secret :is(.no,.peek,.change){border-color:#a08a66;background:#e0cda4}
 
 @media(max-width:1100px) and (orientation:portrait){
-  .side.violet .beast:first-child{width:min(50%,20vh)}
-  .side.violet .beast:last-child{width:min(23%,10vh)}
+  .side.violet .beast:first-child{width:min(50%,15vh)}
+  .side.violet .beast:last-child{width:min(23%,7.5vh)}
 }

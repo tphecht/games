@@ -1,8 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Drawings, drawings, MAX_DRAWING_BYTES } from './drawings.js';
 import { Adult, adult } from './adult.js';
+import { Kitbash, kitbash } from './kitbash.js';
 
-export { Drawings, Adult };
+export { Drawings, Adult, Kitbash };
 
 // Saved games. Each section + secret word gets its own small store, holding
 // { savedAt, data } for each game. A secret word is easy to guess, so nothing
@@ -35,6 +36,7 @@ export default {
   // POST /api/progress { section, word, gameId, savedAt, data } -> { entry }
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/kitbash/')) return kitbash(request, env, pathname); // described in kitbash.js
     const isDrawings = pathname === '/api/drawings'; // described in drawings.js
     const isAdult = pathname === '/api/adult'; // described in adult.js
     if (pathname !== '/api/progress' && !isDrawings && !isAdult) return reply({ error: 'not found' }, 404);
