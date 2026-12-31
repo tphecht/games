@@ -1,5 +1,5 @@
 // The workshop: spend gold on parts and paint, put them on miniatures, and decide who fights.
-// Tap something and then where it goes, or drag it. The server owns gold and ownership; the arrangement is kept here
+// Tap something and then the empty place where it goes, or drag it. Dragging onto another miniature swaps the two. The server owns gold and ownership; the arrangement is kept here
 // and sent along.
 import { UNITS, FACTIONS, RARITY } from './units.js';
 import { PARTS, KIND_NAMES, SLOTS, describe, priceOf } from './parts.js';
@@ -45,7 +45,7 @@ function strip(u, kind) { keep(); byU(u)[kind] = null; changed('tap'); }
 function move(u, cell, swap) {
   const m = byU(u), other = cell === null ? byU(swap) : army.find(o => o.cell === cell);
   if (other === m || (cell === null && m.cell === null)) { sel = null; return paint(); }
-  if (cell !== null && m.cell === null && !other && onField(army).length >= cap()) return toast(`Only ${cap()} can fight this round. Swap with someone, or tap them first.`);
+  if (cell !== null && m.cell === null && !other && onField(army).length >= cap()) return toast(`Only ${cap()} can fight this round. Drag it onto someone to swap.`);
   keep(); if (other) other.cell = m.cell; m.cell = cell; sel = null; changed('tap');
 }
 // The bench keeps the order of the list. before: whose place it takes, or nothing for the end
@@ -67,7 +67,7 @@ const sell = u => { sel = null; ask({ do: 'sell', u }, 'coins'); }, scrap = id =
 // ---------- What it looks like ----------
 const figure = m => `<img src="${miniPic(m)}" alt="" draggable="false">${stars(m.lv)}<i class="tag" style="--f:${FACTIONS[UNITS[m.id].faction].hex}"></i>`;
 function spot(m, at, extra = '') {
-  const can = sel?.part ? m && fits(m, sel.part) : sel?.u !== undefined;
+  const can = sel?.part ? m && fits(m, sel.part) : sel?.u !== undefined && (!m || !!drag);
   return `<button class="spot ${can ? 'can' : ''} ${m && sel?.u === m.u ? 'on' : ''} ${extra}" ${at} ${m ? `data-u="${m.u}" aria-label="${UNITS[m.id].name}${m.lv > 1 ? `, level ${m.lv}` : ''}"` : 'aria-label="Empty place"'}>${m ? figure(m) : ''}</button>`;
 }
 function shop() {
@@ -153,7 +153,9 @@ function tap(el) {
   const s = el.closest('.spot'); if (!s) return;
   const u = s.dataset.u === undefined ? undefined : +s.dataset.u, cell = s.dataset.cell === undefined ? null : +s.dataset.cell;
   if (sel?.part) return u === undefined ? undefined : equip(sel.part, u);
-  if (sel?.u !== undefined) { const m = byU(sel.u); if (u === sel.u || (cell === null && m.cell === null && u === undefined)) { sel = null; return paint(); } if (cell === null && m.cell === null) { sel = { u }; info = null; return paint(); } return move(sel.u, cell, u); }
+  if (u !== undefined && u === sel?.u) { sel = null; return paint(); }
+  if (u === undefined) return sel ? move(sel.u, cell) : undefined; // an empty place. Two miniatures only trade places by dragging
+  if (small.matches && sel) { sel = null; paint(); }
   if (u !== undefined && small.matches) { play('tap'); return look(u); }
   if (u !== undefined) { sel = { u }; info = null; play('tap'); paint(); }
 }
@@ -170,7 +172,7 @@ function look(open) {
     const off = e.target.closest('[data-off]'); if (off) { strip(u, off.dataset.off.split(',')[1]); return look(u); }
     const what = e.target.closest('[data-unit]')?.dataset.unit; if (!what) return;
     unpop();
-    if (what === 'sell') sell(u); else if (what === 'rest') move(u, null); else { sel = { u }; paint(); toast('Now tap where it goes.'); }
+    if (what === 'sell') sell(u); else if (what === 'rest') move(u, null); else { sel = { u }; paint(); toast('Now tap an empty place.'); }
   };
 }
 
