@@ -1,5 +1,5 @@
 // The sprues, the shop, the money, and how the computer players think.
-import { ALL_UNITS, FACTIONS, FACTION_IDS, UNITS } from './units.js';
+import { ALL_UNITS, CALLINGS, FACTIONS, FACTION_IDS, UNITS } from './units.js';
 import { ALL, PARTS, priceOf } from './parts.js';
 import { BENCH, autofield, copies, fits, guess, onBench, onField, sellPrice, spare, wouldMerge } from './army.js';
 import { WORTH } from './worth.js';
@@ -68,13 +68,15 @@ export function pickValue(army, id, round, bot) {
   const u = UNITS[id], had = copies(army, id), left = ROUNDS - round;
   let s = POWER[u.rarity] + (WORTH[id] || 0);
   const lv = wouldMerge(army, id);
-  if (lv === 2) s += 15 + 2 * u.rarity; else if (lv === 3) s += 26;
-  else if (had % 3 === 1) s += 2 + left * 1.6; else if (had) s += left * 1.3;
+  if (lv === 2) s += 8 + 4 * u.rarity; else if (lv === 3) s += 8 + 6 * u.rarity;
+  else if (had % 3 === 1) s += 1 + left * 1.3; else if (had) s += left;
   // A third or fourth plain one late in the game never gets to fight
   if (!lv && round > 2) s -= (round - 2) * 2.5;
   const mine = {}; for (const m of army) (mine[UNITS[m.id].faction] ||= new Set()).add(m.id);
   const f = mine[u.faction], n = f ? f.size : 0;
-  if (!f?.has(id)) s += [0, 3.5, 3, 5.5, 3.5, 6][n] ?? 0; else s += Math.min(4, n);
+  const [toF, toC] = bot?.mind || [1, 1]; // how much this drafter cares about factions and about callings
+  if (!f?.has(id)) s += toF * ([0, 3.5, 3, 5.5, 3.5, 6][n] ?? 0); else s += toF * Math.min(4, n);
+  const kin = new Set(army.filter(m => UNITS[m.id].calling === u.calling).map(m => m.id)), at = CALLINGS[u.calling].at; if (!kin.has(id)) s += toC * (at.includes(kin.size + 1) ? 4 : kin.size < at[1] ? 2 : 0);
   const side = FACTIONS[u.faction].side, dir = army.reduce((k, m) => k + ({ good: 1, evil: -1 }[FACTIONS[UNITS[m.id].faction].side] || 0), 0);
   if (side === 'neutral') s += .8; else s += Math.max(-2.5, Math.min(2.5, dir * (side === 'good' ? .5 : -.5)));
   if (bot?.loves?.includes(u.faction)) s += Math.max(0, 3.5 - round);

@@ -4,7 +4,7 @@
 //
 // A miniature has room for one of each kind. A weapon is made for hand-to-hand fighters or for shooters (use).
 // `match: [paint, effect]` is an extra that switches on when the miniature is painted that color.
-import { FACTIONS, FACTION_IDS } from './units.js';
+import { FACTIONS, FACTION_IDS, UNITS } from './units.js';
 
 export const PAINTS = {
   ember: { name: 'Ember Red', hex: '#d8452e', short: 'Ember',
@@ -39,7 +39,7 @@ const LIST = [
   blade('spear', 'Long Spear', { long: 1, dmg: 15 }),
   blade('buckler', 'Spiked Buckler', { armor: 2, thorns: 11 }, { tier: 2, match: ['moss', { thorns: 6 }] }),
   blade('greatsword', 'Greatsword', { dmg: 20, cleave: 45 }, { tier: 2, match: ['ember', { cleave: 30 }] }),
-  blade('hammer', 'Great Hammer', { dmg: 15, stun: 30 }, { tier: 2 }),
+  blade('hammer', 'Great Hammer', { dmg: 20, shove: 30 }, { tier: 2 }),
   blade('scythe', 'Scythe', { dmg: 12, leech: 35 }, { tier: 2, match: ['bone', { leech: 20 }] }),
   blade('rapier', 'Rapier', { haste: 45, dodge: 14 }, { tier: 3 }),
   // Weapons for shooters and spell casters
@@ -70,6 +70,10 @@ const LIST = [
   back('wings', 'Wings', { leap: 1, dmg: 35, shield: 45 }, { tier: 2 }),
   back('servo', 'Servo Arm', { dmg: 14, haste: 16 }, { tier: 2 }),
   back('shell', 'Spiked Shell', { armor: 2, thorns: 8 }, { tier: 2, match: ['moss', { thorns: 6 }] }),
+  back('drum', 'War Drum', { tempo: 15 }, { tier: 2, match: ['ember', { tempo: 6 }] }),
+  back('spikes', 'Trophy Spikes', { trophy: 14, hp: 30 }, { tier: 2 }),
+  back('pack', 'Travel Pack', { hpPct: 26 }, { tier: 2, match: ['moss', { regen: 3 }] }),
+  back('crystals', 'Mana Crystals', { mana: 20, flow: 9 }, { tier: 2, need: 'spell', match: ['cobalt', { focus: 20 }] }),
   back('reactor', 'Reactor', { haste: 45 }, { tier: 3 }),
   // Bases
   base('cobbles', 'Cobblestones', { hp: 50 }),
@@ -82,7 +86,7 @@ const LIST = [
   base('plinth', 'Display Plinth', { hp: 50, full: 70 }, { tier: 3 }),
 ];
 // A crest makes any miniature count as one more faction. Only the factions of this game turn up.
-for (const f of FACTION_IDS) LIST.push(back('crest_' + f, `${FACTIONS[f].name} Crest`, { as: f, hp: 30 }, { tier: 2, crest: f }));
+for (const f of FACTION_IDS) LIST.push(back('crest_' + f, `${FACTIONS[f].name} Crest`, { as: f }, { tier: 3, price: 6, crest: f }));
 for (const id of PAINT_IDS) LIST.push({ id, name: PAINTS[id].name, kind: 'paint', paint: id, tier: 1, fx: {} });
 // The knife is not a part: it lets you take two miniatures from one sprue, and stays on that sprue for the next person
 LIST.push({ id: 'knife', name: 'Hobby Knife', kind: 'tool', tier: 1, fx: {} });
@@ -90,7 +94,7 @@ LIST.push({ id: 'knife', name: 'Hobby Knife', kind: 'tool', tier: 1, fx: {} });
 export const PARTS = Object.fromEntries(LIST.map(p => [p.id, p]));
 export const ALL = LIST;
 export const KIND_NAMES = { weapon: 'Weapon', head: 'Head', back: 'Back', base: 'Base', paint: 'Paint', tool: 'Tool' };
-export const priceOf = id => id === 'knife' ? KNIFE_PRICE : PRICE[PARTS[id].tier];
+export const priceOf = id => id === 'knife' ? KNIFE_PRICE : PARTS[id].price ?? PRICE[PARTS[id].tier];
 
 const WORDS = {
   hp: n => `+${n} health`,
@@ -108,10 +112,16 @@ const WORDS = {
   heal: n => `Heals its most hurt neighbor for ${n} every 1.5 seconds`,
   cheer: n => `Neighbors at the start get +${n}% damage`,
   guard: n => `Neighbors at the start get +${n} armor`,
+  tempo: n => `Neighbors at the start get +${n}% attack speed`,
+  mana: n => `Starts with ${n} mana`,
+  flow: n => `Gathers ${n} more mana with every blow`,
+  focus: n => `Spells are ${n}% stronger`,
   thorns: n => `Deals ${n} back to melee attackers`,
   burn: n => `Hits burn for ${n} a second, for 3 seconds`,
   poison: n => `Hits poison for ${n} a second, and it adds up`,
   stun: n => `${n}% chance to stun for a second`,
+  shove: n => `${n}% chance to knock its target back`,
+  hook: () => 'Its first blow drags the farthest enemy to it',
   cleave: n => `Hits the target's neighbors for ${n}%`,
   splash: n => `Blasts around the target for ${n}%`,
   chain: n => `Lightning jumps to ${n} more enemies`,
@@ -137,11 +147,12 @@ const WORDS = {
 };
 // The same, said as an extra on top of what the part already does
 const MORE = {
-  dodge: n => `+${n}% dodging`, shield: n => `+${n} shield`, burn: n => `+${n} burning a second`, boom: n => `+${n} burst damage`, heal: n => `+${n} healing`,
+  tempo: n => `+${n}% more attack speed for neighbors`, focus: n => `spells ${n}% stronger`, dodge: n => `+${n}% dodging`, shield: n => `+${n} shield`, burn: n => `+${n} burning a second`, boom: n => `+${n} burst damage`, heal: n => `+${n} healing`,
   regen: n => `+${n} health a second`, thorns: n => `+${n} damage back`, leech: n => `+${n}% healing from damage`, cleave: n => `+${n}% to the target's neighbors`,
   chill: n => `+${n}% slowing`, scorch: n => `+${n} burning a second`, cheer: n => `+${n}% more damage for neighbors`, poison: n => `Hits poison for ${n} a second`,
 };
-export const describe = fx => Object.entries(fx).filter(([k, n]) => n && WORDS[k]).map(([k, n]) => WORDS[k](n));
+// id: whose effects these are, to put its spell into words
+export const describe = (fx, id) => { const s = id && UNITS[id].spell; return [...(s ? [`${s.name}, ${s.cost} mana: ${s.words(fx.cast ?? s.n)}`] : []), ...Object.entries(fx).filter(([k, n]) => n && WORDS[k]).map(([k, n]) => WORDS[k](n))]; };
 
 // What a card says, line by line
 export function lines(part) {

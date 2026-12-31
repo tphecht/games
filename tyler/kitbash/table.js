@@ -1,13 +1,18 @@
 // One game at one table, from the first sprue to the last fight, as plain data and plain rules.
 // worker/kitbash.js runs it for real players, check.mjs runs thousands of them. Nothing here knows about connections:
 // a seat with a token belongs to a person, and auto means the computer plays for them.
-import { PARTS, priceOf } from './parts.js';
-import { BENCH, capOf, checkArmy, fill, freeRerolls, join, onBench, onField, sellPrice, spare } from './army.js';
+import { PARTS, SLOTS, priceOf } from './parts.js';
+import { BENCH, capOf, checkArmy, fill, fits, freeRerolls, join, onBench, onField, sellPrice, spare } from './army.js';
 import { fight, random } from './fight.js';
 import { drawFields } from './fields.js';
 import { BOTS, PICKS, REROLL, ROUNDS, botPick, botShop, drawFactions, incomeOf, pointsFor, relaxed, rollShop, schedule, sprue, wayOf } from './draft.js';
 
-export const VERSION = 2;
+export const VERSION = 3;
+// Tables from before a change of rules go on with the new ones
+export function upgrade(t) {
+  if (t?.v === 2) { t.v = 3; for (const s of t.seats) for (const m of [...(s.army || []), ...(s.shown || [])]) for (const k of SLOTS) if (m[k] && !fits(m, m[k])) m[k] = null; }
+  return t?.v === VERSION ? t : null;
+}
 export class Table {
   // seed() gives a fresh random number each time it is called. clock(phase) is told when a phase starts.
   constructor(t, seed, clock = () => {}) { this.t = t; this.seed = seed; this.clock = clock; }

@@ -1,5 +1,5 @@
 // The draft: a sprue of characters in the middle, your collection below. Clip one, pass the rest.
-import { UNITS, FACTIONS } from './units.js';
+import { UNITS, CALLINGS, CALLING_IDS, FACTIONS } from './units.js';
 import { wayOf, PICKS } from './draft.js';
 import { sellPrice } from './army.js';
 import { $, levels, levelOf, badge, esc, unitCard, partText, stars, toast, fieldNote, showFields, showFaction, pop } from './ui.js';
@@ -69,6 +69,7 @@ export function draft(root, S, send) {
 function collection(S) {
   const side = k => new Set(S.army.filter(m => FACTIONS[UNITS[m.id].faction].side === k).map(m => m.id)).size, good = side('good'), evil = side('evil'), any = side('neutral');
   return `<section class="box"><h3>Your collection <small>${S.army.length ? `Good ${good}, evil ${evil}, neutral ${any}. ${good >= evil ? 'Good' : 'Evil'} with neutral makes ${Math.max(good, evil) + any}, and a side bonus starts at 4` : 'Five factions are in this game. Tap one to see who belongs to it'}</small></h3>
+    <div class="calls">${CALLING_IDS.map(c => { const C = CALLINGS[c], n = new Set(S.army.filter(m => UNITS[m.id].calling === c).map(m => m.id)).size; return `<button class="fhead" data-faction="${c}">${badge(c)}<b>${C.name}</b><span class="steps3">${C.at.map(a => `<i class="${n >= a ? 'on' : ''}">${a}</i>`).join('')}</span><small>${n}</small></button>`; }).join('')}</div>
     <div class="kinds">${S.factions.map(f => {
       const F = FACTIONS[f], own = S.army.filter(m => UNITS[m.id].faction === f), n = new Set(own.map(m => m.id)).size, groups = {};
       for (const m of own) (groups[m.id + m.lv] ||= { m, n: 0 }).n++;

@@ -1,7 +1,7 @@
 // The battle screen: your fights one after another, then how everyone did.
 import { Arena } from './arena.js';
 import { pointsFor, ROUNDS } from './draft.js';
-import { $, badge, esc, points, stars } from './ui.js';
+import { $, badge, kinOf, esc, points, stars } from './ui.js';
 import { bonds, newMini, onField } from './army.js';
 import { FACTIONS, SIDES, UNITS } from './units.js';
 import { miniPic } from './photo.js';
@@ -62,7 +62,8 @@ function together(units) { const t = units.filter(u => u.token); return [...unit
 // The bonuses each side fights with
 function armyside(i, cls) {
   const b = bonds(onField(S.seats[i].army)), list = Object.entries(b.factions).filter(([, x]) => x.tier).sort((x, y) => y[1].n - x[1].n);
-  return `<ul class="${cls}">${list.map(([f, x]) => `<li>${badge(f)}${FACTIONS[f].name} ${FACTIONS[f].at[x.tier - 1]}</li>`).join('')}${b.tier ? `<li>${SIDES[b.side].name} ${SIDES[b.side].at[b.tier - 1]}</li>` : ''}</ul>`;
+  list.push(...Object.entries(b.callings).filter(([, x]) => x.tier).sort((x, y) => y[1].n - x[1].n));
+  return `<ul class="${cls}">${list.map(([f, x]) => `<li>${badge(f)}${kinOf(f).name} ${kinOf(f).at[x.tier - 1]}</li>`).join('')}${b.tier ? `<li>${SIDES[b.side].name} ${SIDES[b.side].at[b.tier - 1]}</li>` : ''}</ul>`;
 }
 export function standings(S) {
   const order = S.seats.map((s, i) => ({ ...s, i })).sort((a, b) => b.score - a.score);

@@ -4,21 +4,23 @@
 // A miniature is { u, id, lv, cell, weapon, head, back, base, paint }. u is its own number, cell its place on the
 // battlefield (0 to 5 is the front row from left to right, 6 to 11 the middle, 12 to 17 the back) or null on the bench.
 // Bought parts are a separate list, gear. A part on a miniature is still in that list, so nothing is lost by merging or selling.
-import { UNITS, FACTIONS, FACTION_IDS, SIDES } from './units.js';
+import { UNITS, FACTIONS, FACTION_IDS, CALLINGS, CALLING_IDS, SIDES } from './units.js';
 import { PARTS, PAINTS, SLOTS } from './parts.js';
 import { FIELDS } from './fields.js';
 
 export const W = 6, CELLS = 18, BENCH = 8, LEVELS = 3;
 export const NEED = { 1: 3, 2: 2 }; // how many of a level make one of the next
 export const capOf = round => 4 + round; // five miniatures in the first round, one more each round
-export const HP = [0, 1, 1.85, 3.3], DMG = [0, 1, 1.7, 2.9], FX = [0, 1, 1.6, 2.5];
+// What levels do depends on rarity: a rare at level 2 stands above a common at level 3
+const GROWTH = { 1: { hp: [0, 1, 1.5, 2.3], dmg: [0, 1, 1.4, 2], fx: [0, 1, 1.4, 1.9] }, 2: { hp: [0, 1, 1.62, 2.65], dmg: [0, 1, 1.5, 2.3], fx: [0, 1, 1.5, 2.2] }, 3: { hp: [0, 1, 1.75, 3], dmg: [0, 1, 1.6, 2.6], fx: [0, 1, 1.6, 2.5] } };
+export const growth = id => GROWTH[UNITS[id].rarity];
 const GROWS = ['heal', 'boom', 'burn', 'scorch', 'thorns', 'poison', 'shield', 'regen'];
 
 export const newMini = (id, u, lv = 1) => ({ u, id, lv, cell: null, weapon: null, head: null, back: null, base: null, paint: null });
 export const onField = army => army.filter(m => m.cell !== null);
 export const onBench = army => army.filter(m => m.cell === null);
 export const isRanged = id => UNITS[id].range > 2;
-export const fits = (m, part) => { const p = PARTS[part]; return !!p && SLOTS.includes(p.kind) && (p.kind !== 'weapon' || (p.use === 'ranged') === isRanged(m.id)); };
+export const fits = (m, part) => { const p = PARTS[part]; return !!p && SLOTS.includes(p.kind) && !UNITS[m.id].no.includes(p.kind) && (p.need !== 'spell' || !!UNITS[m.id].spell) && (p.kind !== 'weapon' || (p.use === 'ranged') === isRanged(m.id)); };
 export function count(list) { const n = {}; for (const id of list) n[id] = (n[id] || 0) + 1; return n; }
 export function spare(gear, army) { const n = count(gear); for (const m of army) for (const k of SLOTS) if (m[k]) n[m[k]] = (n[m[k]] || 0) - 1; return n; }
 export const sellPrice = m => UNITS[m.id].rarity * [0, 1, 3, 6][m.lv];
@@ -74,47 +76,51 @@ export function checkArmy(own, gear, cap, sent) {
 export const factionsOf = m => { const a = [UNITS[m.id].faction], c = m.back && PARTS[m.back].crest; if (c && c !== a[0]) a.push(c); return a; };
 // Different characters count, not copies. Returns { faction: { n, tier } } and the side the army is on.
 export function bonds(field) {
-  const who = {}, sides = { good: new Set(), evil: new Set(), neutral: new Set() };
-  for (const m of field) { for (const f of factionsOf(m)) (who[f] ||= new Set()).add(m.id); sides[FACTIONS[UNITS[m.id].faction].side].add(m.id); }
+  const who = {}, called = {}, sides = { good: new Set(), evil: new Set(), neutral: new Set() };
+  for (const m of field) { for (const f of factionsOf(m)) (who[f] ||= new Set()).add(m.id); sides[FACTIONS[UNITS[m.id].faction].side].add(m.id); (called[UNITS[m.id].calling] ||= new Set()).add(m.id); }
   const out = {};
   for (const f of FACTION_IDS) if (who[f]) { const n = who[f].size; out[f] = { n, tier: FACTIONS[f].at.filter(a => n >= a).length }; }
+  const callings = {}; for (const c of CALLING_IDS) if (called[c]) { const n = called[c].size; callings[c] = { n, tier: CALLINGS[c].at.filter(a => n >= a).length }; }
   // Neutral ones join whichever side is bigger, Good on a tie
   const side = sides.good.size >= sides.evil.size ? 'good' : 'evil', n = sides[side].size + sides.neutral.size;
-  return { factions: out, side, n, tier: SIDES[side].at.filter(a => n >= a).length, good: sides.good.size, evil: sides.evil.size, neutral: sides.neutral.size };
+  return { factions: out, callings, side, n, tier: SIDES[side].at.filter(a => n >= a).length, good: sides.good.size, evil: sides.evil.size, neutral: sides.neutral.size };
 }
 export const freeRerolls = field => { const d = bonds(field).factions.dwarves; return d?.tier ? FACTIONS.dwarves.rerolls[d.tier - 1] : 0; };
 
 const add = (to, fx, k = 1) => { for (const i in fx) if (i !== 'as') to[i] = (to[i] || 0) + (k === 1 ? fx[i] : Math.round(fx[i] * k)); };
 export const paintCount = (field, paint) => field.reduce((n, m) => n + (m.paint === paint), 0);
-export const isFull = m => SLOTS.every(k => m[k]);
+export const isFull = m => SLOTS.every(k => m[k] || UNITS[m.id].no.includes(k));
 
 // The effects on one miniature, before its neighbors help
 export function effects(m, field, place = 'plain', b = bonds(field)) {
-  const u = UNITS[m.id], fx = {};
+  const u = UNITS[m.id], fx = {}, FX = growth(m.id).fx;
   for (const i in u.fx) fx[i] = GROWS.includes(i) ? Math.round(u.fx[i] * FX[m.lv]) : u.fx[i];
-  if (fx.raise || fx.spawn) { if (fx.raise) fx.raise = m.lv; if (fx.spawn) fx.spawn = u.fx.spawn + m.lv - 1; }
+  if (fx.spawn) fx.spawn = u.fx.spawn + m.lv - 1;
+  if (u.spell) fx.cast = u.spell.kind === 'raise' ? u.spell.n + m.lv - 1 : u.spell.n * FX[m.lv];
   if (fx.cheer) fx.cheer = Math.round(fx.cheer * [0, 1, 1.4, 1.9][m.lv]);
   for (const k of SLOTS) if (m[k] && k !== 'paint') { const p = PARTS[m[k]]; add(fx, p.fx); if (p.match && p.match[0] === m.paint) add(fx, p.match[1]); }
   if (m.paint) { const n = paintCount(field, m.paint), p = PAINTS[m.paint]; add(fx, p.one); if (n >= 2) add(fx, p.two); if (n >= 4) add(fx, p.four); }
   const mine = factionsOf(m);
   for (const f in b.factions) { const t = b.factions[f].tier; if (!t) continue; if (mine.includes(f)) add(fx, FACTIONS[f].fx[t - 1]); if (FACTIONS[f].all) add(fx, FACTIONS[f].all[t - 1]); }
+  const c = b.callings[u.calling]; if (c?.tier) add(fx, CALLINGS[u.calling].fx[c.tier - 1]);
   if (b.tier) add(fx, SIDES[b.side].fx[b.tier - 1]);
   add(fx, FIELDS[place].fx(m));
   if (fx.full && isFull(m)) { fx.hpPct = (fx.hpPct || 0) + fx.full; fx.dmg = (fx.dmg || 0) + fx.full; }
+  if (fx.cast) fx.cast = u.spell.kind === 'raise' ? fx.cast + (fx.focus ? 1 : 0) : Math.round(fx.cast * (100 + (fx.focus || 0)) / 100);
   return fx;
 }
 
 export function unitOf(m, fx) {
-  const b = UNITS[m.id], hp = Math.round((b.hp * HP[m.lv] + (fx.hp || 0)) * (100 + (fx.hpPct || 0)) / 100);
+  const b = UNITS[m.id], hp = Math.round((b.hp * growth(m.id).hp[m.lv] + (fx.hp || 0)) * (100 + (fx.hpPct || 0)) / 100);
   const range = b.range > 2 ? Math.max(3, b.range + (fx.reach || 0)) : fx.long ? 2 : b.range;
-  return { u: m.u, id: m.id, lv: m.lv, cell: m.cell, hp, max: hp, armor: b.armor + (m.lv - 1) + (fx.armor || 0), step: b.step, shield: fx.shield || 0, fx, power: b.dmg * DMG[m.lv], cd: b.cd, range, dmg: fx.dmg || 0 };
+  return { u: m.u, id: m.id, lv: m.lv, cell: m.cell, hp, max: hp, armor: b.armor + (m.lv - 1) + (fx.armor || 0), step: b.step, shield: fx.shield || 0, fx, spell: b.spell, mana: fx.mana || 0, power: b.dmg * growth(m.id).dmg[m.lv], cd: b.cd, range, dmg: fx.dmg || 0 };
 }
 export function muster(army, place) {
   const field = onField(army), b = bonds(field), units = field.map(m => unitOf(m, effects(m, field, place, b)));
   // Neighbors at the start, corners included
-  for (const u of units) if (u.fx.cheer || u.fx.guard) for (const v of units) {
+  for (const u of units) if (u.fx.cheer || u.fx.guard || u.fx.tempo) for (const v of units) {
     if (u === v || Math.abs(u.cell % W - v.cell % W) > 1 || Math.abs((u.cell / W | 0) - (v.cell / W | 0)) > 1) continue;
-    v.dmg += u.fx.cheer || 0; v.armor += u.fx.guard || 0;
+    v.dmg += u.fx.cheer || 0; v.armor += u.fx.guard || 0; if (u.fx.tempo) v.fx = { ...v.fx, haste: (v.fx.haste || 0) + u.fx.tempo };
   }
   return units;
 }
@@ -128,21 +134,26 @@ export function guess(army, place) {
     let d = u.power * (100 + u.dmg + (ranged ? f.shot || 0 : 0) + (f.rage || 0) * .4 + (f.gore || 0) * 2.5 + (f.charge || 0) * .12 + (f.trophy || 0) * .8 + (f.crit || 0)) / 100;
     if (!f.pierce) d = Math.max(1, d - 2);
     d *= 10 / u.cd * (100 + (f.haste || 0)) / 100;
-    d *= 1 + ((f.cleave || 0) * .5 + (f.splash || 0) * .8) / 100 + (f.chain || 0) * .3 + (f.stun || 0) / 180;
+    d *= 1 + ((f.cleave || 0) * .5 + (f.splash || 0) * .8) / 100 + (f.chain || 0) * .3 + (f.stun || 0) / 180 + (f.shove || 0) / 220 + (f.hook ? .12 : 0);
     if (ranged) d *= 1.12; else if (u.range === 2) d *= 1.06;
     d += Math.min(3, 10 / u.cd * 2) * (f.poison || 0) * 1.6 + (f.burn || 0) * .8 + (f.scorch || 0) * 1.4 + (f.thorns || 0) * .7 + (f.frenzy ? 2 : 0);
     let hp = (u.hp + u.shield + (f.ward ? 25 : 0) + (f.revive || 0) * u.hp / 120 + (f.stubborn ? 22 : 0) + (f.regen || 0) * 9 + (f.leech || 0) * d * .08) * (1 + u.armor * .1) / (1 - Math.min(60, f.dodge || 0) / 100);
+    if (f.cast) { // a cast every few blows, and the first one sooner
+      const s = u.spell, often = (15 + (f.flow || 0)) / s.cost * 10 / u.cd * (100 + (f.haste || 0)) / 100 * (1 + (f.mana || 0) / 90), k = (100 + u.dmg) / 100, n = f.cast;
+      if (s.kind === 'mend') side += n * 2 * often * 5; else if (s.kind === 'runes') side += n * 3 * often * 5; else if (s.kind === 'raise') side += 45 * n * .7;
+      else if (s.kind === 'call') side += n * often * 14; else if (s.kind === 'cloud') d += n * 4 * 2 * often * k; else d += n * { beam: 3.4, blast: 2.3, drain: 3 }[s.kind] * often * k;
+    }
     if (f.leap) hp *= .88;
     hp *= 1 + (f.chill || 0) / 90;
     life += hp ** .75 * 2.7; hurt += d;
-    side += (f.boom || 0) * .8 + (units.length > 1 ? (f.heal || 0) * 4 : 0) + ((f.raise || 0) + (f.spawn || 0)) * 45;
+    side += (f.boom || 0) * .8 + (units.length > 1 ? (f.heal || 0) * 4 : 0) + (f.spawn || 0) * 45;
   }
   return Math.sqrt(Math.max(1, life + side * .6) * Math.max(.5, hurt));
 }
 
 // Short weapons in front, long ones behind, the toughest in the middle, helpers next to the most friends
 export function arrange(army) {
-  const list = onField(army).map(m => { const u = UNITS[m.id]; return { m, far: u.range, hp: u.hp * HP[m.lv] * (1 + u.armor * .1) }; }).sort((a, b) => a.far - b.far || b.hp - a.hp);
+  const list = onField(army).map(m => { const u = UNITS[m.id]; return { m, far: u.range, hp: u.hp * growth(m.id).hp[m.lv] * (1 + u.armor * .1) }; }).sort((a, b) => a.far - b.far || b.hp - a.hp);
   const mid = [2, 3, 1, 4, 0, 5], used = [0, 0, 0], front = list.filter(o => o.far <= 2 && !UNITS[o.m.id].fx.cheer).length;
   for (const o of list) {
     let row = o.far > 2 ? 2 : UNITS[o.m.id].fx.cheer && front > 2 ? 1 : 0;
@@ -156,7 +167,7 @@ export function arrange(army) {
 // Picks who fights and hands out the parts: starts sensibly, tries small changes and keeps what helps.
 export function autofield(own, gear, cap, r = Math.random, place = 'plain', tries = 300) {
   const army = own.map(m => newMini(m.id, m.u, m.lv));
-  const plain = m => { const u = UNITS[m.id]; return Math.sqrt(u.hp * HP[m.lv] * u.dmg * DMG[m.lv] / u.cd) * (1 + u.rarity * .05); };
+  const plain = m => { const u = UNITS[m.id]; return Math.sqrt(u.hp * growth(m.id).hp[m.lv] * u.dmg * growth(m.id).dmg[m.lv] / u.cd) * (1 + u.rarity * .05); };
   const seen = new Set(), order = [...army].sort((a, b) => plain(b) - plain(a));
   // Different characters first: they count for factions
   for (const pass of [0, 1]) for (const m of order) if (m.cell === null && onField(army).length < cap && (pass || !seen.has(m.id))) { m.cell = onField(army).length; seen.add(m.id); }

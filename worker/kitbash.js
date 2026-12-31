@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { Table, VERSION } from '../tyler/kitbash/table.js';
+import { Table, VERSION, upgrade } from '../tyler/kitbash/table.js';
 import { BOTS } from '../tyler/kitbash/draft.js';
 
 // Live tables for tyler/kitbash/. Each table code gets its own small store, which runs the game (the rules
@@ -19,7 +19,7 @@ export class Kitbash extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    ctx.blockConcurrencyWhile(async () => { this.t = await ctx.storage.get('table') || null; if (this.t && this.t.v !== VERSION) this.t = null; });
+    ctx.blockConcurrencyWhile(async () => { this.t = upgrade(await ctx.storage.get('table') || null); });
   }
 
   async open(code) {

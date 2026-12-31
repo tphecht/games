@@ -36,7 +36,7 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
     u.hp += n; if (from) from.healed += n;
     say(t, 'heal', u.n, n, u.hp);
   }
-  // how: 'hit' can be stopped by armor and shields, 'burn', 'poison' and 'storm' go straight through
+  // how: 'hit' can be stopped by armor and shields, 'spell', 'burn', 'poison' and 'storm' go straight through
   function hurt(u, n, from, how, pierce) {
     if (u.dead) return 0;
     if (how === 'hit' && !pierce) n -= u.armor;
@@ -50,6 +50,7 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
     if (u.hp <= 0 && u.fx.stubborn) { u.fx = { ...u.fx, stubborn: 0 }; u.hp = 1; u.stubbornUntil = t + 8; say(t, 'stubborn', u.n); }
     else if (u.hp <= 0 && u.stubbornUntil > t && how !== 'storm') u.hp = 1;
     say(t, 'hurt', u.n, dealt, Math.max(0, u.hp), u.shield, how);
+    if (how === 'hit' && u.hp > 0) gather(u, 5);
     if (u.hp <= 0) fall(u, from);
     return dealt;
   }
@@ -60,7 +61,6 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
     say(t, 'fall', u.n, from ? from.n : -1);
     if (u.fx.boom) { say(t, 'boom', u.n); for (const v of near(u, 1)) if (v.side !== u.side) hurt(v, u.fx.boom, u, 'hit'); }
     if (u.fx.spawn) rise(u, u.fx.spawn, u.side, u.lv);
-    if (!u.token) { const n = units.find(w => w.side === u.side && !w.dead && w.fx.raise > 0); if (n) { n.fx = { ...n.fx, raise: n.fx.raise - 1 }; rise(u, 1, u.side, n.lv); } }
   }
   // Skeletons climb out of the ground around a place
   function rise(from, n, side, lv) {
@@ -71,7 +71,41 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
     }
   }
 
+  // Moves a miniature against its will, away from a place. It stops at the edge and at whoever is in the way.
+  function shove(w, from, steps) {
+    if (w.dead) return; let { x, y } = w;
+    for (let k = 0; k < steps; k++) {
+      let dx = Math.sign(x - from.x), dy = Math.sign(y - from.y); if (!dx && !dy) dy = w.side ? 1 : -1;
+      const next = [[dx, dy], [dx ? 0 : 1, dy], [dx, dy ? 0 : 1], [dx ? 0 : -1, dy], [dx, dy ? 0 : -1]].map(([a, b]) => ({ x: x + a, y: y + b })).find(c => (c.x !== x || c.y !== y) && c.x >= 0 && c.y >= 0 && c.x < W && c.y < H && !at(c.x, c.y) && far(c, from) >= far({ x, y }, from));
+      if (!next) break; ({ x, y } = next);
+    }
+    if (x !== w.x || y !== w.y) put(w, x, y, 'shove');
+  }
+  function put(w, x, y, how) { w.x = x; w.y = y; w.move = Math.max(w.move, t + 6); w.wait = Math.max(w.wait, 4); say(t, how, w.n, x, y); }
+  // Drags a miniature to the nearest free place next to somebody
+  function drag(w, u) {
+    let best = null; for (let y = u.y - 1; y <= u.y + 1; y++) for (let x = u.x - 1; x <= u.x + 1; x++) if (x >= 0 && y >= 0 && x < W && y < H && !at(x, y) && (!best || Math.hypot(x - w.x, y - w.y) < Math.hypot(best.x - w.x, best.y - w.y))) best = { x, y };
+    if (best && far(w, u) > 1) put(w, best.x, best.y, 'hook');
+  }
+  function gather(u, n) { if (!u.spell || u.spent) return; u.mana = Math.min(u.spell.cost, u.mana + n); say(t, 'mana', u.n, u.mana); }
+  // A spell takes the place of a blow. It goes through armor and shields and never misses
+  function cast(u, v) {
+    const { kind } = u.spell, n = u.fx.cast, hot = n * (100 + u.dmg + (u.range > 2 ? u.fx.shot || 0 : 0)) / 100, pals = near(u, 1).filter(w => w.side === u.side);
+    u.mana = 0; say(t, 'cast', u.n, v.n); say(t, 'mana', u.n, 0);
+    const zone = () => [v, ...near(v, 1).filter(w => w.side === v.side)];
+    if (kind === 'mend') for (const w of units.filter(w => w.side === u.side && !w.dead && w.hp < w.max).sort((a, b) => a.hp / a.max - b.hp / b.max || a.n - b.n).slice(0, 2)) { say(t, 'mend', u.n, w.n); heal(w, n, u); }
+    if (kind === 'runes') for (const w of near(u, 1).filter(w => w.side !== u.side)) shove(w, u, 1);
+    if (kind === 'runes') for (const w of [u, ...pals]) { w.shield = Math.max(w.shield, n) + Math.round(Math.min(w.shield, n) * .5); say(t, 'rune', w.n, w.shield); }
+    if (kind === 'call') for (const w of [u, ...pals]) { w.hurry = Math.max(w.hurryEnd > t ? w.hurry : 0, n); w.hurryEnd = t + 50; say(t, 'call', w.n); }
+    if (kind === 'beam') { let from = u; for (const w of [v, ...foes(u).filter(w => w !== v).sort((a, b) => far(v, a) - far(v, b) || a.n - b.n).slice(0, 3)]) { say(t, 'zap', from.n, w.n); hurt(w, hot, u, 'spell'); from = w; } }
+    if (kind === 'cloud') { say(t, 'splash', v.x, v.y); for (const w of zone()) { w.burn = Math.max(w.burnEnd > t ? w.burn : 0, hot); w.burnEnd = t + 40; w.burnBy = u; } }
+    if (kind === 'blast') { say(t, 'splash', v.x, v.y); const hit = zone(); for (const w of hit) hurt(w, hot, u, 'spell'); for (const w of hit) shove(w, w === v ? u : v, 1); }
+    if (kind === 'drain') { let got = 0; for (const w of foes(u).sort((a, b) => far(u, a) - far(u, b) || a.n - b.n).slice(0, 3)) { say(t, 'drain', w.n, u.n); got += hurt(w, hot, u, 'spell'); } heal(u, got * .6, u); }
+    if (kind === 'raise') { rise(u, 1, u.side, u.lv); u.raised = (u.raised || 0) + 1; if (u.raised >= n) u.spent = true; }
+  }
+
   function strike(u, v) {
+    gather(u, 15 + (u.fx.flow || 0));
     const f = u.fx, melee = u.range <= 2;
     let pct = 100 + u.dmg + (!melee ? f.shot || 0 : 0) + (f.gore || 0) * fallen();
     if (f.rage && u.hp * 2 < u.max) pct += f.rage;
@@ -90,6 +124,8 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
     const others = near(v, 1).filter(w => w.side === v.side);
     let dealt = blow(v, n);
     if (f.stun && !v.dead && v.stun <= t && r() * 100 < f.stun) { v.stun = t + 10; say(t, 'stun', v.n); }
+    if (f.shove && !v.dead && r() * 100 < f.shove) shove(v, u, 1);
+    if (f.hook) { u.fx = { ...f, hook: 0 }; const w = foes(u).sort((a, b) => far(u, b) - far(u, a) || a.n - b.n)[0]; if (w) drag(w, u); }
     if (f.cleave && melee) for (const w of others) dealt += blow(w, n * f.cleave / 100);
     if (f.splash) { say(t, 'splash', v.x, v.y); for (const w of others) dealt += blow(w, n * f.splash / 100); }
     if (f.chain) { let from = v; for (const w of foes(u).filter(w => w !== v).sort((a, b) => far(v, a) - far(v, b) || a.n - b.n).slice(0, f.chain)) { say(t, 'zap', from.n, w.n); dealt += blow(w, n * .6); from = w; } }
@@ -137,10 +173,10 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
       if (u.dead || u.stun > t) continue;
       let cold = 0;
       for (const v of near(u, 1)) if (v.side !== u.side && v.fx.chill) cold = Math.max(cold, v.fx.chill);
-      const pace = Math.max(20, 100 + (u.fx.haste || 0) - cold) / 100;
+      const pace = Math.max(20, 100 + (u.fx.haste || 0) + (u.hurryEnd > t ? u.hurry : 0) - cold) / 100;
       const v = target(u, u.range);
       u.wait = Math.max(-pace, u.wait - pace);
-      if (v && u.wait <= 0 && !(u.range <= 2 && u.move > t)) { u.wait = Math.max(1, u.wait + u.cd); strike(u, v); }
+      if (v && u.wait <= 0 && !(u.range <= 2 && u.move > t)) { u.wait = Math.max(1, u.wait + u.cd); if (u.spell && !u.spent && u.mana >= u.spell.cost) cast(u, v); else strike(u, v); }
       if (!v && u.move <= t && alive(1 - u.side)) walk(u, u.range);
     }
     if (t % 10 === 0) for (const u of units) {

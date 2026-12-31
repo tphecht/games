@@ -14,6 +14,7 @@ export function draftTip(S) {
   const merge = here.find(id => wouldMerge(S.army, id)); if (merge) return `Another ${UNITS[merge].name} would complete a set and level it up.`;
   if (S.round === 1 && k === 1) return 'Each sprue has one rare, two uncommon and five common characters. Five of them will fight this round.';
   if (S.round === 1 && k === 2) return 'Two different characters of one faction already get a bonus. Copies don’t count for that, but three copies merge into a stronger one.';
+  if (S.round === 1 && k === 3) return 'The round badge is a calling. Callings run across all factions, so a character from another faction can still help you.';
   if (S.again && S.round === 1) return 'You saw this sprue before. The gaps show what the others wanted, so you can guess their factions.';
   const far = S.army.filter(m => isRanged(m.id)).length; if (S.army.length > 3 && far > S.army.length * .6) return 'Most of your army shoots. Someone has to stand in front and take the hits.';
   if (most === 3 || most === 5) return `One more different ${FACTIONS[f].name} character reaches ${most + 1} and a better bonus.`;

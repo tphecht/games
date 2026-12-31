@@ -9,6 +9,7 @@ import { onField, newMini } from './army.js';
 import { fight, W, H } from './fight.js';
 import { LOOKS, ground, scenery } from './scenery.js';
 import { play } from './sound.js';
+import { spin, caption } from './closeup.js';
 
 const SIDE = ['#ffc93c', '#ff6b57'];
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
@@ -30,12 +31,26 @@ export class Arena {
     this.desk();
     this.speed = 1; this.t = 0; this.units = []; this.fx = []; this.shake = 0; this.quality = Math.min(devicePixelRatio, 2);
     this.size(); this.watch = new ResizeObserver(() => this.size()); this.watch.observe(canvas.parentElement);
+    // A press on a miniature stops the fight and brings the camera to it
+    this.view = { turn: 0, tip: .3, zoom: 1 }; this.near = 0; this.letgo = spin(over.parentElement, this.view, e => { const r = canvas.getBoundingClientRect(); this.pick(e.clientX - r.left, e.clientY - r.top); });
     this.last = performance.now(); this.slow = 0; this.alive = true;
     const loop = now => { if (!this.alive) return; requestAnimationFrame(loop); const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; this.frame(dt); };
     requestAnimationFrame(loop);
   }
   px(x, y, flip) { const X = (x - (W - 1) / 2) * this.gx, Z = ((H - 1) / 2 - y) * this.gz; return flip ? [-X, -Z] : [X, Z]; }
-  end() { this.alive = false; this.watch.disconnect(); this.gl.dispose(); this.gl.forceContextLoss?.(); }
+  pick(x, y) {
+    if (this.over_ || !this.fight || this.t < 0) return;
+    if (this.look) return this.peek(null);
+    let best = null, d = Math.max(44, this.w / 14);
+    for (const u of this.units) { if (u.dead || u.unborn) continue; const [a, b] = this.spot(u, 0), [, c] = this.spot(u, u.tall), k = Math.hypot(x - a, y < c ? c - y : y > b ? y - b : 0); if (k < d) { d = k; best = u; } }
+    if (best) this.peek(best);
+  }
+  peek(u) {
+    const page = this.canvas.parentElement.parentElement; page.querySelector('.cap')?.remove(); this.look = u; page.classList.toggle('peek', !!u); if (!u) return;
+    this.seen = u; Object.assign(this.view, { turn: u.face + .45, tip: .28, zoom: 1, held: false });
+    const c = document.createElement('div'); c.className = 'cap'; c.innerHTML = `${caption(u.m)}<button class="go">Back to the fight</button>`; c.querySelector('button').onclick = () => this.peek(null); page.append(c); play('tap');
+  }
+  end() { this.letgo(); this.peek(null); this.alive = false; this.watch.disconnect(); this.gl.dispose(); this.gl.forceContextLoss?.(); }
 
   // A battle mat on a hobby desk
   desk() {
@@ -85,7 +100,7 @@ export class Arena {
     for (const f of this.fx) this.scene.remove(f.obj);
     this.dress(field);
     const f = fight(armyA, armyB, seed, true, field), armies = [onField(armyA), onField(armyB)];
-    this.fight = f; this.flip = flip; this.t = -14; this.at = 0; this.focus = null; this.fx = []; this.over_ = false; this.tell = tell; this.playing = true;
+    this.peek(null); this.near = 0; this.seen = null; this.fight = f; this.flip = flip; this.t = -14; this.at = 0; this.focus = null; this.fx = []; this.over_ = false; this.tell = tell; this.playing = true;
     this.units = f.units.map(u => {
       const m = u.token ? newMini(u.id, -1, u.lv) : armies[u.side].find(m => m.u === u.u), size = sizeOf(m), k = .9 * Math.sqrt(size), mine = (u.side === 1) === flip;
       const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: m.paint ? .62 : .42 }), obj = new T.Group(), mini = new T.Group(), top = new T.Group(); obj.add(mini); mini.add(top); mini.scale.setScalar(k); this.figures.add(obj);
@@ -98,9 +113,9 @@ export class Arena {
       // A colored ring says whose it is
       const r = .63 * k, ring = new T.Mesh(new T.RingGeometry(r - .02, r + .075, 40), new T.MeshBasicMaterial({ color: SIDE[mine ? 0 : 1] })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.085; obj.add(ring);
       const active = arms.filter(a => !['wing', 'idle', 'guard'].includes(a.move)), id = active[0]?.id, far = UNITS[u.id].range > 2;
-      const v = { n: u.n, side: u.side, mine, obj, mini, top, mat, ring, arms, active, far, born: u.born, rim: .56 * k, tall: tallOf(m) * k,
+      const v = { m, n: u.n, side: u.side, mine, obj, mini, top, mat, ring, arms, active, far, born: u.born, rim: .56 * k, tall: tallOf(m) * k,
         shot: far ? UNITS[u.id].faction === 'drakes' && !m.weapon ? 'fire' : SHOT[id] || 'spark' : u.id === 'dragon' ? 'breath' : null,
-        m0: 0, m1: 0, hop: 0, steps: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: u.fx.shield || 0, dead: false, fall: 0, flash: 0, stun: 0, drop: Math.random() * 4, blows: [], b: 0, rx: 0, rz: 0, vx: 0, vz: 0 };
+        m0: 0, m1: 0, hop: 0, steps: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: u.fx.shield || 0, dead: false, spell: u.spell, mana: u.fx.mana || 0, fall: 0, flash: 0, stun: 0, drop: Math.random() * 4, blows: [], b: 0, rx: 0, rz: 0, vx: 0, vz: 0 };
       const [X, Z] = this.px(u.x0, u.y0, flip); v.x = X; v.z = Z; v.from = v.to = [X, Z];
       obj.position.set(X, 0, Z); obj.rotation.y = v.face; return v;
     });
@@ -110,7 +125,7 @@ export class Arena {
     this.log = this.log.map((e, i) => [e, i]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(x => x[0]);
   }
   facing(mine) { return mine ? Math.PI : 0; }
-  skip() { while (!this.over_) this.step(1, true); }
+  skip() { this.peek(null); while (!this.over_) this.step(1, true); }
 
   step(dt, silent) {
     this.t += dt;
@@ -130,7 +145,7 @@ export class Arena {
       if (!silent && u.shot !== 'zap') this.sparks(v, u.shot === 'fire' || u.shot === 'breath' ? '#ff9a3c' : u.shot === 'hex' ? '#a6ff5e' : c ? '#ffe27a' : '#fff4d8', c ? 9 : 5);
     }
     else if (what === 'loose') { const v = this.units[b]; u.aim = Math.atan2(v.x - u.x, v.z - u.z); if (!silent) this.shoot(u, v, u.shot, Math.max(.8, c)); snd({ ball: 'shot', shell: 'boom', zap: 'zap', spark: 'zap', hex: 'zap', fire: 'fire', breath: 'fire' }[u.shot] || 'bow'); if (u.shot === 'shell') this.shake = Math.max(this.shake, .12); }
-    else if (what === 'hurt') { u.hp = c; u.shield = d; const hit = e === 'hit'; if (hit) { u.flash = 1; this.knock(u, u.by, Math.min(1.6, .5 + b / u.max * 5)); } if (e === 'poison') u.poison = now; if (e === 'burn') u.burn = now; if (!silent) this.words(u, `${b}`, e === 'poison' ? '#a6e35a' : e === 'burn' ? '#ff9a3c' : '#fff', hit ? Math.min(30, 15 + b * .35) : 14); }
+    else if (what === 'hurt') { u.hp = c; u.shield = d; const hit = e === 'hit' || e === 'spell'; if (hit) { u.flash = 1; this.knock(u, u.by, Math.min(1.6, .5 + b / u.max * 5)); } if (e === 'poison') u.poison = now; if (e === 'burn') u.burn = now; if (!silent) this.words(u, `${b}`, e === 'poison' ? '#a6e35a' : e === 'burn' ? '#ff9a3c' : e === 'spell' ? '#8fe9ff' : '#fff', hit ? Math.min(30, 15 + b * .35) : 14); }
     else if (what === 'heal') { u.hp = c; if (b >= 3 && !silent) this.words(u, `+${b}`, '#7dffa0', 15); }
     else if (what === 'dodge') { u.sway = now; if (!silent) this.words(u, 'Dodge', '#bfe6ff', 13); }
     else if (what === 'stun') { u.stun = now + 10; if (!silent) this.words(u, 'Stunned', '#ffe27a', 16); }
@@ -142,6 +157,15 @@ export class Arena {
     else if (what === 'boom') { snd('boom'); this.shake = Math.max(this.shake, .22); if (!silent) this.blast(u.x, u.z, 1.9, '#ffb04a'); }
     else if (what === 'splash') { const [X, Z] = this.px(a, b, this.flip); if (!silent) this.blast(X, Z, 1.5, '#ffd08a'); }
     else if (what === 'zap') { const v = this.units[b]; if (!silent) this.bolt(u, v); }
+    else if (what === 'shove' || what === 'hook' || what === 'swap') { // moved by somebody else: slides without turning around
+      const [X, Z] = this.px(b, c, this.flip); if (what === 'hook' && u.by !== u && !silent) this.words(u, 'Dragged!', '#ffb0c0', 13);
+      u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + (what === 'swap' ? 6 : 4); u.hop = what === 'swap' ? 1.3 : .22; if (!silent) { snd('pass'); if (what === 'swap') this.blast(u.x, u.z, .8, '#c9a6ff'); }
+    }
+    else if (what === 'mana') u.mana = b;
+    else if (what === 'cast') { const v = this.units[b]; u.aim = Math.atan2(v.x - u.x, v.z - u.z); u.casting = now; snd('zap'); if (!silent) { this.words(u, u.spell.name, '#8fe9ff', 19); this.blast(u.x, u.z, 1, '#6fd3e8'); } }
+    else if (what === 'rune') { u.shield = b; if (!silent) this.blast(u.x, u.z, .8, '#9ecbff'); }
+    else if (what === 'call') { if (!silent) { this.blast(u.x, u.z, .8, '#ffd23c'); this.words(u, 'Faster!', '#ffe27a', 13); } }
+    else if (what === 'drain') { if (!silent) this.beam(u, this.units[b], '#ff5a7a'); }
     else if (what === 'mend') { if (!silent && a !== b) this.beam(u, this.units[b]); snd('mend'); }
     else if (what === 'storm') { this.stormy = now; }
   }
@@ -194,7 +218,7 @@ export class Arena {
     for (const [c, dy] of [['#eafcff', 0], ['#7fd8ff', .03], ['#7fd8ff', -.03]]) { const l = new T.LineSegments(g, new T.LineBasicMaterial({ color: c, transparent: true })); l.position.y = dy; o.add(l); }
     this.add(o, 2.4, k => { for (const l of o.children) l.material.opacity = 1 - k; });
   }
-  beam(u, v) { const m = new T.Mesh(new T.SphereGeometry(.11, 8, 6), this.glow('#7dff9a')), a = new T.Vector3(u.x, 1.1, u.z), b = new T.Vector3(v.x, .9, v.z); this.add(m, 4, k => { m.position.lerpVectors(a, b, ease(k)); m.position.y += Math.sin(k * Math.PI) * .5; m.material.opacity = 1 - k * .6; }); }
+  beam(u, v, color = '#7dff9a') { const m = new T.Mesh(new T.SphereGeometry(.11, 8, 6), this.glow(color)), a = new T.Vector3(u.x, 1.1, u.z), b = new T.Vector3(v.x, .9, v.z); this.add(m, 4, k => { m.position.lerpVectors(a, b, ease(k)); m.position.y += Math.sin(k * Math.PI) * .5; m.material.opacity = 1 - k * .6; }); }
   blast(x, z, r, c) { const m = new T.Mesh(new T.SphereGeometry(1, 16, 10), this.glow(c, .75)), ring = new T.Mesh(new T.RingGeometry(.8, 1, 32), this.glow(c)); ring.rotation.x = -Math.PI / 2; ring.position.y = .04 - .1; m.scale.y = .6; const o = new T.Group(); o.add(m, ring); o.position.set(x, .1, z); this.add(o, 4.5, k => { const e = 1 - (1 - k) ** 3; m.scale.set(r * e * .8, r * e * .5, r * e * .8); m.material.opacity = .7 * (1 - k); ring.scale.setScalar(r * e); ring.material.opacity = 1 - k; }); }
   words(u, text, color, size) {
     // Hits in quick succession add up to one number
@@ -208,7 +232,7 @@ export class Arena {
     // Slow machines get fewer pixels
     if (dt > .045) this.slow++; else this.slow = Math.max(0, this.slow - .5);
     if (this.slow > 40 && this.quality > .7) { this.quality = Math.max(.7, this.quality * .75); this.slow = 0; this.size(); }
-    if (this.playing && !this.over_) this.step(dt * 8.5 * this.speed); else if (this.over_) this.t += dt * 10;
+    if (this.look) { if (!this.view.held) this.view.turn += dt * .35; } else if (this.playing && !this.over_) this.step(dt * 8.5 * this.speed); else if (this.over_) this.t += dt * 10;
     this.pose(dt); this.gl.render(this.scene, this.camera); this.paint(dt);
   }
   pose(dt) {
@@ -264,12 +288,21 @@ export class Arena {
     const L = W * this.gx + 1, D = H * this.gz + 1, want = !on.length ? 1 : Math.max(.52, Math.min(1, Math.max((x1 - x0 + 3.4) / L, (z1 - z0 + 3.4) / D))), ease1 = Math.min(1, dt * 2.6);
     const c = this.focus ||= { x: 0, z: 0, k: 1 }; c.k += (want - c.k) * ease1; const free = (1 - c.k) * 1.6;
     c.x += ((on.length ? Math.max(-L * free / 2, Math.min(L * free / 2, (x0 + x1) / 2)) : 0) - c.x) * ease1; c.z += ((on.length ? Math.max(-D * free / 2, Math.min(D * free / 2, (z0 + z1) / 2)) : 0) - c.z) * ease1;
-    this.camera.position.copy(this.eye).multiplyScalar(c.k).add(new T.Vector3(c.x + (Math.random() - .5) * j, (Math.random() - .5) * j, c.z)); this.camera.lookAt(c.x, (this.wide ? .1 : -.4) + (1 - c.k), c.z);
+    this.camera.position.copy(this.eye).multiplyScalar(c.k).add(new T.Vector3(c.x + (Math.random() - .5) * j, (Math.random() - .5) * j, c.z)); const aim = new T.Vector3(c.x, (this.wide ? .1 : -.4) + (1 - c.k), c.z);
+    this.near += ((this.look ? 1 : 0) - this.near) * Math.min(1, dt * 7); if (!this.look && this.near < .01) this.near = 0;
+    if (this.near) {
+      const u = this.seen, v = this.view, f = Math.tan(this.camera.fov * Math.PI / 360), at = new T.Vector3(u.obj.position.x, u.obj.position.y + u.tall * .36, u.obj.position.z), d = Math.max(u.tall * .92 / f, u.rim * 1.95 / f / this.camera.aspect) / v.zoom + u.rim;
+      const eye = new T.Vector3(Math.sin(v.turn) * Math.cos(v.tip), Math.sin(v.tip), Math.cos(v.turn) * Math.cos(v.tip)); if (eye.y * d + at.y < .3) eye.y = (.3 - at.y) / d;
+      // Nobody stands in the way
+      if (this.look) for (const w of this.units) if (w !== u && !w.dead) { const x = w.obj.position.x - at.x, z = w.obj.position.z - at.z, l = Math.hypot(eye.x, eye.z) || 1, side = Math.abs(x * eye.z - z * eye.x) / l; if (side < u.rim + w.rim + .15) w.obj.visible = false; }
+      const k = ease(this.near); this.camera.position.lerp(eye.multiplyScalar(d).add(at), k); aim.lerp(at, k);
+    }
+    this.camera.lookAt(aim);
   }
   spot(u, y) { const v = new T.Vector3(u.obj.position.x, y + u.obj.position.y, u.obj.position.z).project(this.camera); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   // Health bars and numbers
   paint(dt) {
-    const g = this.g; g.clearRect(0, 0, this.w, this.h);
+    const g = this.g; g.clearRect(0, 0, this.w, this.h); if (this.near > .15) return;
     const bw = Math.max(34, Math.min(64, this.w / 19));
     if (this.t > -4) for (const u of this.units) {
       if (u.dead || u.unborn) continue;
@@ -278,6 +311,7 @@ export class Arena {
       g.fillStyle = 'rgba(12,14,16,.82)'; g.beginPath(); g.roundRect(L - 2, T_ - 2, bw + 4, 11, 3); g.fill();
       g.fillStyle = '#fff'; g.fillRect(L, T_, bw * Math.max(0, u.show) / all, 7);
       g.fillStyle = SIDE[u.mine ? 0 : 1]; g.fillRect(L, T_, bw * Math.max(0, u.hp) / all, 7);
+      if (u.spell) { g.fillStyle = 'rgba(12,14,16,.82)'; g.fillRect(L - 2, T_ + 8, bw + 4, 5); g.fillStyle = '#4fd0ee'; g.fillRect(L, T_ + 8, bw * Math.min(1, u.mana / u.spell.cost), 3); }
       if (u.shield > 0) { g.fillStyle = '#9ecbff'; g.fillRect(L + bw * u.hp / all, T_, bw * u.shield / all, 7); }
     }
     this.say = (this.say || []).filter(s => (s.t += dt * Math.max(1, this.speed * .8)) < 1);
