@@ -7,9 +7,7 @@ import { PARTS } from './parts.js';
 import { fight, W, H } from './fight.js';
 import { play } from './sound.js';
 
-const GAP = 1.36; // table distance between places
 const SIDE = ['#ffc93c', '#ff6b57'];
-const px = (x, y, flip) => flip ? [(W - 1) / 2 - x, y - (H - 1) / 2] : [x - (W - 1) / 2, (H - 1) / 2 - y];
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
 const SHOT = { longbow: 'arrow', crossbow: 'arrow', pistol: 'ball', cannon: 'shell', knives: 'knife', wand: 'spark', staff: 'zap' };
 
@@ -22,6 +20,8 @@ export class Arena {
     const sun = lights(this.scene, true); sun.position.set(-7, 13, 6); sun.shadow.mapSize.set(1536, 1536);
     Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     this.camera = new T.PerspectiveCamera(32, 1, .5, 90);
+    // Table distance between places. Seen from the side, ranks stand further apart so that nobody hides behind a neighbor.
+    const wide = canvas.parentElement.clientWidth > canvas.parentElement.clientHeight * 1.05; this.gx = wide ? 1.85 : 1.36; this.gz = wide ? 1.46 : 1.36;
     this.figures = new T.Group(); this.scene.add(this.figures);
     this.desk();
     this.speed = 1; this.t = 0; this.units = []; this.fx = []; this.shake = 0; this.quality = Math.min(devicePixelRatio, 2);
@@ -30,12 +30,13 @@ export class Arena {
     const loop = now => { if (!this.alive) return; requestAnimationFrame(loop); const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; this.frame(dt); };
     requestAnimationFrame(loop);
   }
+  px(x, y, flip) { const X = (x - (W - 1) / 2) * this.gx, Z = ((H - 1) / 2 - y) * this.gz; return flip ? [-X, -Z] : [X, Z]; }
   end() { this.alive = false; this.watch.disconnect(); this.gl.dispose(); this.gl.forceContextLoss?.(); }
 
   // A battle mat on a hobby desk
   desk() {
     const s = new Shape(), r = rng(21), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
-    const L = (W * GAP) / 2 + .55, D = (H * GAP) / 2 + .55;
+    const L = (W * this.gx) / 2 + .55, D = (H * this.gz) / 2 + .55;
     for (let i = -7; i < 8; i++) s.box(i * 4.2, -.75, 0, 4.14, .4, 60, mix('#7a4f30', '#5f3b23', r()), { b: .04, shade: 0 });
     s.box(0, -.35, 0, L * 2, .24, D * 2, '#2c2a28', { b: .06 });
     // Hobby clutter around the table
@@ -69,7 +70,7 @@ export class Arena {
     const d = Math.min(devicePixelRatio, 2); this.over.width = w * d; this.over.height = h * d; this.g.setTransform(d, 0, 0, d, 0, 0);
     // Wide screens look across the table, tall ones along it
     this.wide = w / h > 1.05; this.turn = this.wide ? Math.PI / 2 : 0;
-    const tip = this.wide ? .84 : .95, L = W * GAP + .7, D = H * GAP + .7, [bw, bd] = this.wide ? [D, L] : [L, D];
+    const tip = this.wide ? .92 : .95, L = W * this.gx + .7, D = H * this.gz + .7, [bw, bd] = this.wide ? [D, L] : [L, D];
     const f = Math.tan(this.camera.fov * Math.PI / 360), pad = this.wide ? 1.05 : 1.02;
     const dist = Math.max(bw / 2 / f / this.camera.aspect * pad + bd / 2 * Math.cos(tip), (bd * Math.sin(tip) + 2.2) / 2 / f * 1.16);
     this.eye = new T.Vector3(Math.sin(this.turn) * Math.cos(tip), Math.sin(tip), Math.cos(this.turn) * Math.cos(tip)).multiplyScalar(dist);
@@ -86,7 +87,7 @@ export class Arena {
       const m = bands[u.side][u.i], mesh = new T.Mesh(build(m), new T.MeshStandardMaterial({ vertexColors: true, roughness: m.paint ? .62 : .42 }));
       mesh.castShadow = mesh.receiveShadow = true;
       const obj = new T.Group(); obj.add(mesh); this.figures.add(obj);
-      const col = u.cell % 5, row = u.cell / 5 | 0, x = u.side ? 4 - col : col, y = u.side ? 5 + row : 2 - row, [X, Z] = px(x, y, flip);
+      const col = u.cell % 5, row = u.cell / 5 | 0, x = u.side ? 4 - col : col, y = u.side ? 5 + row : 2 - row, [X, Z] = this.px(x, y, flip);
       const k = .86 / Math.sqrt(bigOf(m.body)) * (bigOf(m.body) > 1.25 ? 1.05 : 1); mesh.scale.setScalar(k);
       const s0 = u.fx.shield || 0; const mine = (u.side === 1) === flip;
       // A colored ring says whose it is
@@ -107,8 +108,8 @@ export class Arena {
   happen([, what, a, b, c, d, e], silent) {
     const u = this.units[a], now = this.t;
     const snd = n => { if (!silent) play(n); };
-    if (what === 'step') { const [X, Z] = px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + d * .92; u.hop = .28; u.aim = Math.atan2(X - u.x, Z - u.z); }
-    else if (what === 'leap') { const [X, Z] = px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + 8; u.hop = 2.4; u.aim = u.face + Math.PI; snd('pass'); }
+    if (what === 'step') { const [X, Z] = this.px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + d * .92; u.hop = .28; u.aim = Math.atan2(X - u.x, Z - u.z); }
+    else if (what === 'leap') { const [X, Z] = this.px(b, c, this.flip); u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + 8; u.hop = 2.4; u.aim = u.face + Math.PI; snd('pass'); }
     else if (what === 'strike') {
       const v = this.units[b], arm = PARTS[c]; u.aim = Math.atan2(v.x - u.x, v.z - u.z);
       const shot = SHOT[c];
@@ -124,7 +125,7 @@ export class Arena {
     else if (what === 'rise') { u.hp = b; u.fall = 1; u.rise = now; snd('rise'); if (!silent) this.words(u, 'Gets back up', '#f3ead0', 17); }
     else if (what === 'fall') { u.dead = true; u.hp = 0; u.fell = now; u.fallTo = (a * 1.7) % 6; snd('fall'); }
     else if (what === 'boom') { snd('boom'); this.shake = Math.max(this.shake, .22); if (!silent) this.blast(u.x, u.z, 1.9, '#ffb04a'); }
-    else if (what === 'splash') { const [X, Z] = px(a, b, this.flip); if (!silent) this.blast(X, Z, 1.5, '#ffd08a'); }
+    else if (what === 'splash') { const [X, Z] = this.px(a, b, this.flip); if (!silent) this.blast(X, Z, 1.5, '#ffd08a'); }
     else if (what === 'zap') { const v = this.units[b]; if (!silent) this.bolt(u, v); }
     else if (what === 'mend') { if (!silent && a !== b) this.beam(u, this.units[b]); snd('mend'); }
     else if (what === 'storm') { this.stormy = now; }
@@ -198,7 +199,7 @@ export class Arena {
     // Drift closer to wherever the fighting is
     const on = this.units.filter(u => !u.dead); let [x0, x1, z0, z1] = [9, -9, 9, -9];
     for (const u of on) { x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); z0 = Math.min(z0, u.z); z1 = Math.max(z1, u.z); }
-    const L = W * GAP + 1, D = H * GAP + 1, want = !on.length ? 1 : Math.max(.52, Math.min(1, Math.max((x1 - x0 + 3.4) / L, (z1 - z0 + 3.4) / D))), ease1 = Math.min(1, dt * 2.6);
+    const L = W * this.gx + 1, D = H * this.gz + 1, want = !on.length ? 1 : Math.max(.52, Math.min(1, Math.max((x1 - x0 + 3.4) / L, (z1 - z0 + 3.4) / D))), ease1 = Math.min(1, dt * 2.6);
     const c = this.focus ||= { x: 0, z: 0, k: 1 }; c.k += (want - c.k) * ease1; const free = (1 - c.k) * 1.6;
     c.x += ((on.length ? Math.max(-L * free / 2, Math.min(L * free / 2, (x0 + x1) / 2)) : 0) - c.x) * ease1; c.z += ((on.length ? Math.max(-D * free / 2, Math.min(D * free / 2, (z0 + z1) / 2)) : 0) - c.z) * ease1;
     this.camera.position.copy(this.eye).multiplyScalar(c.k).add(new T.Vector3(c.x + (Math.random() - .5) * j, (Math.random() - .5) * j, c.z)); this.camera.lookAt(c.x, (this.wide ? .1 : -.4) + (1 - c.k), c.z);
