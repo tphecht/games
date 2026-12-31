@@ -269,6 +269,7 @@ button.slot{border:0;background:#174a3f}.slot img{width:100%;height:42px;object-
   .drafting #bar{padding:5px 10px;gap:4px 6px}.drafting .where{flex-direction:column;gap:0}.drafting .where b{font-size:19px}.drafting .where span{font-size:13px;white-space:nowrap}.drafting .seat{min-height:32px;padding:2px 7px}.drafting .seat.busy::after{bottom:2px}.drafting .seats{padding:0}
   .small{position:relative;display:grid;place-items:center;flex:none;width:44px;padding:0;font-size:24px;font-weight:800}.small img{height:34px;pointer-events:none}
   .draft .say{display:none}main.draft{padding:8px}
+  .bench:not(.holding) .side{display:none}.unit.info{padding:0;background:none}.unit .who img{width:120px;height:130px}.unit .who h3{font-size:25px}.unit li{font-size:16px!important}.unit .two button{min-height:48px;background:#0a2822}.unit .two{margin:10px 0}
   .shopping #bar{display:none}.till .gold,.till .two{display:none}.till{justify-content:center}
   .quick{display:flex;gap:6px;align-items:stretch;order:-2;position:sticky;top:-10px;z-index:4;margin:-10px -10px 0;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:var(--mat2);box-shadow:0 1px 0 var(--line)}
   .quick .gold{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:28px}.quick .gold small{font-size:12px;line-height:1;white-space:nowrap}

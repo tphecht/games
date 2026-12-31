@@ -5,7 +5,7 @@ import { UNITS, FACTIONS, RARITY } from './units.js';
 import { PARTS, KIND_NAMES, SLOTS, describe, priceOf } from './parts.js';
 import { HP, DMG, BENCH, CELLS, autofield, capOf, checkArmy, copies, fits, onBench, onField, sellPrice, spare } from './army.js';
 import { REROLL, ROUNDS } from './draft.js';
-import { $, grows, badge, bonuses, coin, dot, esc, fieldNote, fxOf, kindOf, nums, numbers, partText, showFaction, showFields, stars, toast } from './ui.js';
+import { $, grows, badge, bonuses, coin, dot, esc, fieldNote, fxOf, kindOf, nums, numbers, partText, showFaction, showFields, stars, toast, pop, unpop } from './ui.js';
 import { tipsOn, benchTip } from './tips.js';
 import { partPic, miniPic } from './photo.js';
 import { play } from './sound.js';
@@ -27,7 +27,7 @@ export function bench(r, state, tell) {
   if (sel?.u !== undefined && !byU(sel.u)) sel = null;
   if (bought && loose().some(x => x[0] === bought)) { sel = { part: bought }; bought = null; }
   if (sel?.part && !loose().some(x => x[0] === sel.part)) sel = null;
-  paint();
+  paint(); look();
 }
 const sync = () => { clearTimeout(wait); wait = setTimeout(() => { if (!S.ready) send({ do: 'army', army }); }, 500); };
 function changed(sound = 'snap') { play(sound); sure = false; sync(); paint(); }
@@ -82,29 +82,30 @@ const TURN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 
 function quick() {
   const m = byU(sel?.u), id = sel?.part, free = S.free > 0;
   return `<div class="quick"><p class="gold" aria-label="${S.gold} gold, round ${S.round} of ${ROUNDS}">${coin(S.gold)}<small>Round ${S.round} of ${ROUNDS}</small></p><p class="clock" hidden></p>
-    <button class="sellbox ${m || id ? 'go' : ''}" data-sell data-act="${id ? 'scrap' : 'sell'}">${m || id ? `<span>Sell ${m ? UNITS[m.id].name : PARTS[id].name}</span>${coin(m ? sellPrice(m) : priceOf(id) - 1)}` : '<span>Sell<small>Tap or drag one here</small></span>'}</button>
+    <button class="sellbox ${m || id ? 'go' : ''}" data-sell data-act="${id ? 'scrap' : 'sell'}">${m || id ? `<span>Sell ${m ? UNITS[m.id].name : PARTS[id].name}</span>${coin(m ? sellPrice(m) : priceOf(id) - 1)}` : '<span>Sell<small>Drag one here</small></span>'}</button>
     <button data-act="freeze" class="${S.frozen ? 'ice' : ''}" aria-pressed="${S.frozen}" aria-label="Freeze the shop" ${S.round === ROUNDS ? 'disabled' : ''}>${FLAKE}</button>
     <button data-act="reroll" aria-label="Reroll the shop, ${free ? 'free' : `${REROLL} gold`}" ${free || S.gold >= REROLL ? '' : 'disabled'}>${TURN}${free ? '<small>Free</small>' : coin(REROLL)}</button>
     <button class="menu" data-menu aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>`;
 }
 function about() {
   const id = info?.part || (!info && sel?.part), m = byU(info?.u ?? (info ? undefined : sel?.u));
-  if (m) {
-    const u = UNITS[m.id], n = numbers(army, m, field()), chosen = sel?.u === m.u;
-    return `<div class="who"><img src="${miniPic(m)}" alt=""><div><h3>${u.name} ${stars(m.lv)}</h3><p class="kind">${badge(u.faction)}${FACTIONS[u.faction].name} <em class="r${u.rarity}">${RARITY[u.rarity]}</em>${n.full ? ' <em class="r3">Complete</em>' : ''}</p>${nums(n)}</div></div>
-      <div class="slots">${SLOTS.map(k => m[k] ? `<button class="slot" data-off="${m.u},${k}" data-tip="${m[k]}" aria-label="Take off ${PARTS[m[k]].name}"><img src="${partPic(m[k])}" alt=""></button>` : `<span class="slot">${KIND_NAMES[k]}</span>`).join('')}</div>
-      ${chosen ? `<p class="two"><button data-act="sell">Sell ${coin(sellPrice(m))}</button>${m.cell === null ? '' : '<button data-act="rest">To the bench</button>'}</p>` : ''}
-      <ul>${describe(fxOf(army, m, field())).map(l => `<li>${l}</li>`).join('')}</ul>
-      ${m.lv < 3 ? `<p class="quiet">${need(m)}</p>` : ''}`;
-  }
+  if (m) return card(m, sel?.u === m.u && `<button data-act="sell">Sell ${coin(sellPrice(m))}</button>${m.cell === null ? '' : '<button data-act="rest">To the bench</button>'}`);
   if (id) return `<h3>${PARTS[id].name}</h3><p class="kind">${kindOf(PARTS[id])}</p>${partText(id, paints())}${sel?.part === id ? `<p class="two"><button data-act="scrap">Sell ${coin(priceOf(id) - 1)}</button></p><p class="quiet">Now tap the miniature that gets it.</p>` : ''}`;
   return tipsOn() ? `<p class="tip">${benchTip(S, army)}</p>` : '<p class="quiet">Tap a miniature or a part, then where it goes.</p>';
+}
+function card(m, buttons) {
+  const u = UNITS[m.id], n = numbers(army, m, field());
+  return `<div class="who"><img src="${miniPic(m)}" alt=""><div><h3>${u.name} ${stars(m.lv)}</h3><p class="kind">${badge(u.faction)}${FACTIONS[u.faction].name} <em class="r${u.rarity}">${RARITY[u.rarity]}</em>${n.full ? ' <em class="r3">Complete</em>' : ''}</p>${nums(n)}</div></div>
+    <div class="slots">${SLOTS.map(k => m[k] ? `<button class="slot" data-off="${m.u},${k}" data-tip="${m[k]}" aria-label="Take off ${PARTS[m[k]].name}"><img src="${partPic(m[k])}" alt=""></button>` : `<span class="slot">${KIND_NAMES[k]}</span>`).join('')}</div>
+    ${buttons ? `<p class="two">${buttons}</p>` : ''}
+    <ul>${describe(fxOf(army, m, field())).map(l => `<li>${l}</li>`).join('')}</ul>
+    ${m.lv < 3 ? `<p class="quiet">${need(m)}</p>` : ''}`;
 }
 const need = m => { const n = army.filter(o => o.id === m.id && o.lv === m.lv).length, k = (m.lv === 1 ? 3 : 2) - n; return `${copies(army, m.id)} ${copies(army, m.id) === 1 ? 'copy' : 'copies'} so far. ${k} more of level ${m.lv} make${k === 1 ? 's' : ''} level ${m.lv + 1}: health ×${(HP[m.lv + 1] / HP[m.lv]).toFixed(1)}, damage ×${(DMG[m.lv + 1] / DMG[m.lv]).toFixed(1)}${grows(m.id) ? ', stronger ability' : ''}.`; };
 
 function paint() {
   const y = root.scrollTop, side = $('.side', root)?.scrollTop || 0, tally = $('.coats', root)?.scrollTop || 0, on = onField(army).length, idle = onBench(army), left = loose(), over = idle.length - BENCH;
-  root.className = 'bench' + (S.ready ? ' locked' : '');
+  root.className = 'bench' + (S.ready ? ' locked' : '') + (sel?.part ? ' holding' : '');
   root.innerHTML = `${quick()}${shop()}
     <section class="side" aria-label="About"><div class="info">${about()}</div></section>
     <div class="mid"><section class="board" aria-label="Battlefield"><div class="boxhead"><h3>Battlefield <small class="${on < cap() && idle.length ? 'warn' : ''}">${on} of ${cap()} fighting</small></h3>${fieldNote(S)}</div><p class="front">Enemy side</p>
@@ -128,7 +129,7 @@ const act = {
   undo() { if (past.length) { army = past.pop(); sel = null; changed('tap'); } },
   reroll() { ask({ do: 'reroll' }, 'roll'); },
   freeze() { ask({ do: 'freeze' }, 'tap'); },
-  sell() { if (sel?.u !== undefined) sell(sel.u); else toast('Tap the miniature or part you want to sell first, or drag it here.'); },
+  sell() { if (sel?.u !== undefined) sell(sel.u); else toast('Drag a miniature or part here, or tap it to see it and sell it.'); },
   scrap() { if (sel?.part) scrap(sel.part); },
   rest() { if (sel?.u !== undefined) move(sel.u, null); },
   ready() {
@@ -153,7 +154,24 @@ function tap(el) {
   const u = s.dataset.u === undefined ? undefined : +s.dataset.u, cell = s.dataset.cell === undefined ? null : +s.dataset.cell;
   if (sel?.part) return u === undefined ? undefined : equip(sel.part, u);
   if (sel?.u !== undefined) { const m = byU(sel.u); if (u === sel.u || (cell === null && m.cell === null && u === undefined)) { sel = null; return paint(); } if (cell === null && m.cell === null) { sel = { u }; info = null; return paint(); } return move(sel.u, cell, u); }
+  if (u !== undefined && small.matches) { play('tap'); return look(u); }
   if (u !== undefined) { sel = { u }; info = null; play('tap'); paint(); }
+}
+
+// On a phone a tapped miniature opens in a window. Drawn again when the table changes, closed when the miniature is gone.
+const small = matchMedia('(max-width:760px)');
+function look(open) {
+  const old = $('#pop .unit'), u = open ?? (old ? +old.dataset.u : undefined); if (u === undefined) return;
+  const m = byU(u); if (!m || S.ready) return unpop();
+  const html = card(m, `<button data-unit="sell">Sell ${coin(sellPrice(m))}</button><button data-unit="move">Move</button>${m.cell === null ? '' : '<button data-unit="rest">To the bench</button>'}`);
+  if (old) { old.innerHTML = html; return; }
+  pop(`<div class="unit info" data-u="${u}">${html}</div>`);
+  $('#pop .unit').onclick = e => {
+    const off = e.target.closest('[data-off]'); if (off) { strip(u, off.dataset.off.split(',')[1]); return look(u); }
+    const what = e.target.closest('[data-unit]')?.dataset.unit; if (!what) return;
+    unpop();
+    if (what === 'sell') sell(u); else if (what === 'rest') move(u, null); else { sel = { u }; paint(); toast('Now tap where it goes.'); }
+  };
 }
 
 // One pointer does tapping and dragging
