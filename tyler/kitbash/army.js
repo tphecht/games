@@ -13,6 +13,7 @@ export const NEED = { 1: 3, 2: 2 }; // how many of a level make one of the next
 export const capOf = round => 4 + round; // five miniatures in the first round, one more each round
 // What levels do depends on rarity: a rare at level 2 stands above a common at level 3
 const GROWTH = { 1: { hp: [0, 1, 1.5, 2.3], dmg: [0, 1, 1.4, 2], fx: [0, 1, 1.4, 1.9] }, 2: { hp: [0, 1, 1.62, 2.65], dmg: [0, 1, 1.5, 2.3], fx: [0, 1, 1.5, 2.2] }, 3: { hp: [0, 1, 1.75, 3], dmg: [0, 1, 1.6, 2.6], fx: [0, 1, 1.6, 2.5] } };
+GROWTH[4] = GROWTH[3];
 export const growth = id => GROWTH[UNITS[id].rarity];
 const GROWS = ['heal', 'boom', 'burn', 'scorch', 'thorns', 'poison', 'shield', 'regen'];
 
@@ -103,6 +104,7 @@ export function effects(m, field, place = 'plain', b = bonds(field)) {
   const mine = factionsOf(m);
   for (const f in b.factions) { const t = b.factions[f].tier; if (!t) continue; if (mine.includes(f)) add(fx, FACTIONS[f].fx[t - 1]); if (FACTIONS[f].all) add(fx, FACTIONS[f].all[t - 1]); }
   const c = b.callings[u.calling]; if (c?.tier) add(fx, CALLINGS[u.calling].fx[c.tier - 1]);
+  if (b.callings.hero?.tier) add(fx, CALLINGS.hero.all[b.callings.hero.tier - 1]);
   if (b.tier) add(fx, SIDES[b.side].fx[b.tier - 1]);
   add(fx, FIELDS[place].fx(m));
   if (fx.full && isFull(m)) { fx.hpPct = (fx.hpPct || 0) + fx.full; fx.dmg = (fx.dmg || 0) + fx.full; }
@@ -141,7 +143,7 @@ export function guess(army, place) {
     if (f.cast) { // a cast every few blows, and the first one sooner
       const s = u.spell, often = (15 + (f.flow || 0)) / s.cost * 10 / u.cd * (100 + (f.haste || 0)) / 100 * (1 + (f.mana || 0) / 90), k = (100 + u.dmg) / 100, n = f.cast;
       if (s.kind === 'mend') side += n * 2 * often * 5; else if (s.kind === 'runes') side += n * 3 * often * 5; else if (s.kind === 'raise') side += 45 * n * .7;
-      else if (s.kind === 'call') side += n * often * 14; else if (s.kind === 'cloud') d += n * 4 * 2 * often * k; else d += n * { beam: 3.4, blast: 2.3, drain: 3 }[s.kind] * often * k;
+      else if (s.kind === 'call') side += n * often * 14; else if (s.kind === 'cloud') d += n * 4 * 2 * often * k; else d += n * { beam: 3.4, blast: 2.3, drain: 3, wave: 6.5, quake: 4.5, trade: 2.4, stampede: 3.5, erupt: 4.5, grasp: 3.8, legion: 5, vortex: 5 }[s.kind] * often * k;
     }
     if (f.leap) hp *= .88;
     hp *= 1 + (f.chill || 0) / 90;

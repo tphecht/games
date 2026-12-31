@@ -13,6 +13,7 @@ export function draftTip(S) {
   const [f, most] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [], here = S.pack.filter(p => p.id && p.id !== 'knife').map(p => p.id);
   const merge = here.find(id => wouldMerge(S.army, id)); if (merge) return `Another ${UNITS[merge].name} would complete a set and level it up.`;
   if (S.round === 1 && k === 1) return 'Each sprue has one rare, two uncommon and five common characters. Five of them will fight this round.';
+  if (S.round === 4 && k === 1) return 'From now on every sprue holds a hero, with a spell that can turn a battle line around.';
   if (S.round === 1 && k === 2) return 'Two different characters of one faction already get a bonus. Copies don’t count for that, but three copies merge into a stronger one.';
   if (S.round === 1 && k === 3) return 'The round badge is a calling. Callings run across all factions, so a character from another faction can still help you.';
   if (S.again && S.round === 1) return 'You saw this sprue before. The gaps show what the others wanted, so you can guess their factions.';

@@ -157,10 +157,13 @@ export class Arena {
     else if (what === 'boom') { snd('boom'); this.shake = Math.max(this.shake, .22); if (!silent) this.blast(u.x, u.z, 1.9, '#ffb04a'); }
     else if (what === 'splash') { const [X, Z] = this.px(a, b, this.flip); if (!silent) this.blast(X, Z, 1.5, '#ffd08a'); }
     else if (what === 'zap') { const v = this.units[b]; if (!silent) this.bolt(u, v); }
-    else if (what === 'shove' || what === 'hook' || what === 'swap') { // moved by somebody else: slides without turning around
+    else if (what === 'shove' || what === 'hook' || what === 'swap' || what === 'rush') { // moved by somebody else: slides without turning around
       const [X, Z] = this.px(b, c, this.flip); if (what === 'hook' && u.by !== u && !silent) this.words(u, 'Dragged!', '#ffb0c0', 13);
-      u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + (what === 'swap' ? 6 : 4); u.hop = what === 'swap' ? 1.3 : .22; if (!silent) { snd('pass'); if (what === 'swap') this.blast(u.x, u.z, .8, '#c9a6ff'); }
+      u.from = [u.x, u.z]; u.to = [X, Z]; u.m0 = now; u.m1 = now + (what === 'swap' ? 6 : 4); u.hop = what === 'swap' ? 1.3 : .22; if (what === 'rush') { u.m1 = now + 5; this.shake = Math.max(this.shake, .2); u.aim = Math.atan2(X - u.x, Z - u.z); } if (!silent) { snd('pass'); if (what === 'swap') this.blast(u.x, u.z, .8, '#c9a6ff'); }
     }
+    else if (what === 'wave') { snd('boom'); this.shake = Math.max(this.shake, .16); if (!silent) this.wave(u); }
+    else if (what === 'quake') { snd('boom'); this.shake = Math.max(this.shake, .42); if (!silent) { this.blast(u.x, u.z, 3.6, '#e8c48a'); this.sparks(u, '#8a6a4a', 14); } }
+    else if (what === 'vortex') { snd('zap'); const [X, Z] = this.px(a, b, this.flip); if (!silent) this.hole(X, Z); }
     else if (what === 'mana') u.mana = b;
     else if (what === 'cast') { const v = this.units[b]; u.aim = Math.atan2(v.x - u.x, v.z - u.z); u.casting = now; snd('zap'); if (!silent) { this.words(u, u.spell.name, '#8fe9ff', 19); this.blast(u.x, u.z, 1, '#6fd3e8'); } }
     else if (what === 'rune') { u.shield = b; if (!silent) this.blast(u.x, u.z, .8, '#9ecbff'); }
@@ -219,6 +222,16 @@ export class Arena {
     this.add(o, 2.4, k => { for (const l of o.children) l.material.opacity = 1 - k; });
   }
   beam(u, v, color = '#7dff9a') { const m = new T.Mesh(new T.SphereGeometry(.11, 8, 6), this.glow(color)), a = new T.Vector3(u.x, 1.1, u.z), b = new T.Vector3(v.x, .9, v.z); this.add(m, 4, k => { m.position.lerpVectors(a, b, ease(k)); m.position.y += Math.sin(k * Math.PI) * .5; m.material.opacity = 1 - k * .6; }); }
+  // Water rolling over the whole table, away from whoever called it
+  wave(u) {
+    const L = W * this.gx + .6, D = H * this.gz, dir = u.mine ? -1 : 1, o = new T.Group(); for (const [r, y, z, c, k] of [[.85, -.35, 0, '#3f9fe0', .55], [.6, .1, .3, '#8fe0ff', .5], [.2, .62, .55, '#f2fdff', .9]]) { const m = new T.Mesh(new T.CylinderGeometry(r, r, L, 18, 1), this.glow(c, k)); m.rotation.z = Math.PI / 2; m.position.set(0, y, z * dir); o.add(m); m.userData.k = k; }
+    this.add(o, 9, k => { o.position.z = u.z + (D * .95) * dir * ease(k); o.position.y = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * .5 - (k > .75 ? (k - .75) * 4 : 0); for (const m of o.children) m.material.opacity = m.userData.k * (k < .8 ? 1 : (1 - k) * 5); });
+  }
+  // A black star that pulls everything in
+  hole(x, z) {
+    const o = new T.Group(), ball = new T.Mesh(new T.SphereGeometry(.42, 20, 14), new T.MeshBasicMaterial({ color: '#0b0412' })); o.add(ball); for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.RingGeometry(.93, 1, 40), this.glow(['#d9a6ff', '#9a5cf0', '#5fe0ff'][i])); m.material.side = T.DoubleSide; m.rotation.x = -Math.PI / 2 + (i - 1) * .3; o.add(m); }
+    o.position.set(x, 1.5, z); this.add(o, 9, k => { ball.scale.setScalar(Math.sin(Math.min(1, k * 1.15) * Math.PI) * 1.2 + .01); o.children.slice(1).forEach((m, i) => { const q = (k * 2.4 + i / 3) % 1; m.scale.setScalar(.4 + (1 - q) * 2.6); m.material.opacity = q * (k > .8 ? (1 - k) * 5 : 1); }); });
+  }
   blast(x, z, r, c) { const m = new T.Mesh(new T.SphereGeometry(1, 16, 10), this.glow(c, .75)), ring = new T.Mesh(new T.RingGeometry(.8, 1, 32), this.glow(c)); ring.rotation.x = -Math.PI / 2; ring.position.y = .04 - .1; m.scale.y = .6; const o = new T.Group(); o.add(m, ring); o.position.set(x, .1, z); this.add(o, 4.5, k => { const e = 1 - (1 - k) ** 3; m.scale.set(r * e * .8, r * e * .5, r * e * .8); m.material.opacity = .7 * (1 - k); ring.scale.setScalar(r * e); ring.material.opacity = 1 - k; }); }
   words(u, text, color, size) {
     // Hits in quick succession add up to one number

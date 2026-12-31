@@ -71,3 +71,4 @@ export const orcs = {
     hold: { two: [-.32, .02, .22, -.42, .62, 1.2], gap: .38, up: .6 },
   },
 };
+export { orc, rags, plate };

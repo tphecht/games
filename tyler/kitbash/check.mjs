@@ -40,7 +40,7 @@ if (!isMainThread) {
         const s = t.seats[i], v = f.winner < 0 ? .5 : +(f.winner === side), field = onField(s.army), random_ = i === plain && wild && mode !== 'ways';
         mark(D.bots, mode === 'ways' ? WAYS[(i + g) % 4][0] : random_ ? 'Clips anything at random' : i === plain ? 'No favorites' : s.name, v);
         if (random_) return;
-        for (const m of field) { mark(D.units, m.id, v); mark(D.rare, `${'cur'[UNITS[m.id].rarity - 1]}${m.lv}, round ${t.round}`, v); mark(D.lv, `level ${m.lv}, round ${t.round}`, v); if (t.round > 3) mark(D.late, m.id, v); for (const k of SLOTS) if (m[k]) mark(D.parts, m[k], v); }
+        for (const m of field) { mark(D.units, m.id, v); mark(D.rare, `${'curh'[UNITS[m.id].rarity - 1]}${m.lv}, round ${t.round}`, v); mark(D.lv, `level ${m.lv}, round ${t.round}`, v); if (t.round > 3) mark(D.late, m.id, v); for (const k of SLOTS) if (m[k]) mark(D.parts, m[k], v); }
         const d = bonds(field); for (const f of Object.keys(d.factions)) if (d.factions[f].tier) mark(D.facs, `${FACTIONS[f].name} ${FACTIONS[f].at[d.factions[f].tier - 1]}`, v);
         for (const c of Object.keys(d.callings)) if (d.callings[c].tier) mark(D.callings, `${CALLINGS[c].name} ${CALLINGS[c].at[d.callings[c].tier - 1]}`, v);
         mark(D.sides, d.tier ? `${SIDES[d.side].name} ${SIDES[d.side].at[d.tier - 1]}` : 'no side bonus', v);
@@ -88,9 +88,9 @@ for (const [k, v] of Object.entries(D.gold)) console.log(`  a player, ${k}: ${(v
 for (const [k, v] of Object.entries(D.mix)) console.log(`  ${k}: ${(v[0] / v[1]).toFixed(2)}`);
 for (const [k, v] of Object.entries(D.close).sort()) console.log(`  ${pc(v)} ${k}`);
 table('Factions', D.facs); table('Callings', D.callings); table('Rarity and level', D.rare); table('Sides', D.sides); table('Paints', D.paints); table('Style', D.kinds); table('Drafters', D.bots); table('Levels', D.lv);
-table('Characters', D.units, k => `${UNITS[k].name} (${UNITS[k].faction}, ${'cur'[UNITS[k].rarity - 1]})`); table('Parts', D.parts, k => `${PARTS[k].name} (${PARTS[k].kind}, ${priceOf(k)})`);
+table('Characters', D.units, k => `${UNITS[k].name} (${UNITS[k].faction}, ${'curh'[UNITS[k].rarity - 1]})`); table('Parts', D.parts, k => `${PARTS[k].name} (${PARTS[k].kind}, ${priceOf(k)})`);
 if (mode === 'worth') {
   const w = {}, look = (o, list, mid, k) => { for (const x of list) if (o[x]?.[1] > 40) w[x] = +(((WORTH[x] || 0) + ((o[x][0] / o[x][1]) * 100 - mid(x)) * k).toFixed(1)); else if (WORTH[x]) w[x] = WORTH[x]; };
-  look(D.units, ALL_UNITS.map(u => u.id), id => [0, 52, 54, 56.5][UNITS[id].rarity], .3); look(D.parts, ALL.map(p => p.id), () => 54, .15);
+  look(D.units, ALL_UNITS.map(u => u.id), id => [0, 52, 54, 56.5, 61][UNITS[id].rarity], .3); look(D.parts, ALL.map(p => p.id), () => 54, .15);
   writeFileSync(new URL('./worth.js', import.meta.url), `// What each character and part is worth beyond its rarity or price. Made by check.mjs worth.\nexport const WORTH = ${JSON.stringify(w)};\n`); console.log('\nworth.js written');
 }

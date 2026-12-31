@@ -36,10 +36,10 @@ function mesh(n) {
 }
 
 // ---------- Paint ----------
-const RACE = { squire: 'human', dwarves: 'dwarf', elves: 'elf', drakes: 'drake', orcs: 'orc', undead: 'bones', ghoul: 'ghoul', imp: 'imp', fiends: 'fiend', cultist: 'human', kingdom: 'human', hound: 'hound', dragon: 'dragon', golem: 'none', oak: 'none' };
+const RACE = { mammoth: 'mammoth', squire: 'human', dwarves: 'dwarf', elves: 'elf', drakes: 'drake', orcs: 'orc', undead: 'bones', ghoul: 'ghoul', imp: 'imp', fiends: 'fiend', cultist: 'human', kingdom: 'human', hound: 'hound', dragon: 'dragon', golem: 'none', oak: 'none' };
 const raceOf = u => RACE[u.id] || (u.faction === 'wild' ? { wolf: 'wolf', boar: 'boar', raven: 'raven', bear: 'bear', shaman: 'stag', minotaur: 'bull' }[u.id] : RACE[u.faction]);
 // Skin, hair, fur and scales. Two in one faction are never quite the same.
-const SKIN = { human: ['#d79b74', '#6b4226'], elf: ['#f0cfae', '#c2913f'], dwarf: ['#d8946c', '#c26a2c'], orc: ['#7a9c4a', '#26262b'], bones: ['#a9b39c', '#3a3436'], ghoul: ['#93a58c', '#55585a'], imp: ['#c5506a', '#3a2630'], fiend: ['#a83a56', '#2d2028'], wolf: ['#77808c', '#4c535e'], boar: ['#8b5f42', '#41291d'], raven: ['#3a3f4c', '#23262f'], bear: ['#76492d', '#4b2d1b'], stag: ['#a97a4c', '#6e4a2c'], bull: ['#6b4433', '#33211a'], drake: ['#4f9186', '#2e5a55'], dragon: ['#4d8f7e', '#2e5a55'], hound: ['#5b2f3f', '#33202a'], none: ['#a8784f', '#4a2f1f'] };
+const SKIN = { mammoth: ['#8a5f42', '#4a3024'], human: ['#d79b74', '#6b4226'], elf: ['#f0cfae', '#c2913f'], dwarf: ['#d8946c', '#c26a2c'], orc: ['#7a9c4a', '#26262b'], bones: ['#a9b39c', '#3a3436'], ghoul: ['#93a58c', '#55585a'], imp: ['#c5506a', '#3a2630'], fiend: ['#a83a56', '#2d2028'], wolf: ['#77808c', '#4c535e'], boar: ['#8b5f42', '#41291d'], raven: ['#3a3f4c', '#23262f'], bear: ['#76492d', '#4b2d1b'], stag: ['#a97a4c', '#6e4a2c'], bull: ['#6b4433', '#33211a'], drake: ['#4f9186', '#2e5a55'], dragon: ['#4d8f7e', '#2e5a55'], hound: ['#5b2f3f', '#33202a'], none: ['#a8784f', '#4a2f1f'] };
 const pals = new Map();
 export function palette(u, paint) {
   const k = u.id + paint; if (pals.has(k)) return pals.get(k);
@@ -123,7 +123,7 @@ function sculpt(m, piece) {
   const u = UNITS[m.id], look = u.look, c = palette(u, m.paint), f = FIGS[m.id], lift = m.base === 'rock' ? .2 : m.base === 'plinth' ? .02 : 0;
   piece([0, 0, 0], { move: 'base' }, s => { s.add(`base.${m.base || 'plain'}`, c); rank(s, m.lv || 1, m.base === 'plinth'); });
   const N = new T.Matrix4().fromArray(f.neck), B = new T.Matrix4().fromArray(f.back), hs = f.head || 1, race = raceOf(u);
-  const head = s => { if (!m.head) return s.add(`head.${m.id}`, c); const shut = CLOSED.has(m.head), n = shut ? `extra.${race}` : has(`face.${race}`) ? `face.${race}` : `head.${m.id}`; if (has(n)) s.add(n, c); s.add(`hat.${m.head}`, c); };
+  const head = s => { if (!m.head) return s.add(`head.${m.id}`, c); const shut = CLOSED.has(m.head), n = shut && race !== 'mammoth' ? `extra.${race}` : has(`face.${race}`) ? `face.${race}` : `head.${m.id}`; if (has(n)) s.add(n, c); s.add(`hat.${m.head}`, c); };
   const own = !m.back, wings = m.back === 'wings' || m.back === 'batwings' ? m.back : own ? f.wings : null;
   piece([0, lift, 0], { move: 'body' }, s => {
     s.add(`body.${m.id}`, c); if (f.arms && has(`head.${m.id}`)) s.in(N, s => s.at(0, 0, 0, head, { s: hs }));

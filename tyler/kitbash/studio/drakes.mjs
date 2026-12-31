@@ -92,3 +92,4 @@ export const drakes = {
   },
 };
 function claw(s, x, y, z, a, k = 1) { s.ball(x, y, z, [.06 * k, .042 * k, .07 * k], 'S', { k: .02 }); for (const q of [-.45, 0, .45]) { const u = Math.sin(a + q), v = Math.cos(a + q); s.tube([[x, y, z], [x + u * .08 * k, y + .012, z + v * .08 * k], [x + u * .12 * k, y - .02, z + v * .12 * k]], [.028 * k, .026 * k, .02 * k], 'S', { k: .01 }); s.tube([[x + u * .115 * k, y - .01, z + v * .115 * k], [x + u * .15 * k, y - .03, z + v * .15 * k], [x + u * .155 * k, y - .075, z + v * .155 * k]], [.016 * k, .013 * k, .002], 'B', { k: .003 }); } }
+export { drake, belly, tail };

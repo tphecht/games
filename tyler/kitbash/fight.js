@@ -83,9 +83,9 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
   }
   function put(w, x, y, how) { w.x = x; w.y = y; w.move = Math.max(w.move, t + 6); w.wait = Math.max(w.wait, 4); say(t, how, w.n, x, y); }
   // Drags a miniature to the nearest free place next to somebody
-  function drag(w, u) {
+  function drag(w, u, how = 'hook') {
     let best = null; for (let y = u.y - 1; y <= u.y + 1; y++) for (let x = u.x - 1; x <= u.x + 1; x++) if (x >= 0 && y >= 0 && x < W && y < H && !at(x, y) && (!best || Math.hypot(x - w.x, y - w.y) < Math.hypot(best.x - w.x, best.y - w.y))) best = { x, y };
-    if (best && far(w, u) > 1) put(w, best.x, best.y, 'hook');
+    if (best && far(w, u) > 1) put(w, best.x, best.y, how);
   }
   function gather(u, n) { if (!u.spell || u.spent) return; u.mana = Math.min(u.spell.cost, u.mana + n); say(t, 'mana', u.n, u.mana); }
   // A spell takes the place of a blow. It goes through armor and shields and never misses
@@ -101,6 +101,17 @@ export function fight(armyA, armyB, seed, keepLog = false, field = 'plain') {
     if (kind === 'cloud') { say(t, 'splash', v.x, v.y); for (const w of zone()) { w.burn = Math.max(w.burnEnd > t ? w.burn : 0, hot); w.burnEnd = t + 40; w.burnBy = u; } }
     if (kind === 'blast') { say(t, 'splash', v.x, v.y); const hit = zone(); for (const w of hit) hurt(w, hot, u, 'spell'); for (const w of hit) shove(w, w === v ? u : v, 1); }
     if (kind === 'drain') { let got = 0; for (const w of foes(u).sort((a, b) => far(u, a) - far(u, b) || a.n - b.n).slice(0, 3)) { say(t, 'drain', w.n, u.n); got += hurt(w, hot, u, 'spell'); } heal(u, got * .6, u); }
+    // The heroes' spells
+    const all = foes(u), order = (list, o, k = 1) => list.sort((a, b) => k * (far(o, a) - far(o, b)) || a.n - b.n), hit = list => { for (const w of list) hurt(w, hot, u, 'spell'); };
+    if (kind === 'wave') { hit(all); for (const w of order(all, u, -1)) if (!w.dead) { const fw = u.side ? 1 : -1; shove(w, { x: w.x, y: w.y + fw * 3 }, 2); } say(t, 'wave', u.n); }
+    if (kind === 'quake') { say(t, 'quake', u.n); const list = near(u, 2).filter(w => w.side !== u.side); hit(list); for (const w of order(list, u, -1)) if (!w.dead) { shove(w, u, 2); w.stun = Math.max(w.stun, t + 10); say(t, 'stun', w.n); } }
+    if (kind === 'trade') { const [a, b] = [order(all, u)[0], order([...all], u, -1)[0]]; if (a && b && a !== b) { const p = { x: a.x, y: a.y }, q = { x: b.x, y: b.y }; put(a, q.x, q.y, 'swap'); put(b, p.x, p.y, 'swap'); hit([a, b]); } else hit([v, v]); }
+    if (kind === 'stampede') { const goal = order([...all], u, -1)[0], from = { x: u.x, y: u.y }, dx = goal.x - u.x, dy = goal.y - u.y, L = Math.hypot(dx, dy) || 1; const path = all.filter(w => { const a = ((w.x - u.x) * dx + (w.y - u.y) * dy) / L, b = Math.abs((w.x - u.x) * dy - (w.y - u.y) * dx) / L; return w === goal || (a > 0 && a < L && b < 1.1); });
+      hit(path); if (!goal.dead) drag(u, goal, 'rush'); for (const w of path) if (!w.dead && w !== goal && far(w, u) < 3) shove(w, from, 1); }
+    if (kind === 'erupt') { const c = [...all].sort((a, b) => near(b, 1).filter(w => w.side === b.side).length - near(a, 1).filter(w => w.side === a.side).length || a.n - b.n)[0], o = { x: c.x, y: c.y }, list = [c, ...near(c, 1).filter(w => w.side === c.side)]; say(t, 'boom', c.n); hit(list); for (const w of list) if (!w.dead) { w.burn = Math.max(w.burnEnd > t ? w.burn : 0, hot * .2); w.burnEnd = t + 30; w.burnBy = u; if (w !== c) shove(w, o, 2); } }
+    if (kind === 'grasp') for (const w of order(all, u, -1).slice(0, 3)) { drag(w, u); hurt(w, hot, u, 'spell'); }
+    if (kind === 'legion') { rise(u, 2, u.side, u.lv); let got = 0; for (const w of order(all, u).slice(0, 2)) { say(t, 'drain', w.n, u.n); got += hurt(w, hot, u, 'spell'); } heal(u, got, u); }
+    if (kind === 'vortex') { say(t, 'vortex', v.x, v.y); const list = near(v, 3).filter(w => w.side === v.side); for (const w of order(list, v)) drag(w, v); hit([v, ...list]); }
     if (kind === 'raise') { rise(u, 1, u.side, u.lv); u.raised = (u.raised || 0) + 1; if (u.raised >= n) u.spent = true; }
   }
 

@@ -1,4 +1,4 @@
-// The characters you draft: 48 miniatures in eight factions. The numbers here and in parts.js are the balance of the
+// The characters you draft: 56 miniatures in eight factions. The numbers here and in parts.js are the balance of the
 // game: after changing any, run check.mjs.
 //
 // Three of the same character merge into level 2, and two of level 2 into level 3 (see army.js).
@@ -57,6 +57,8 @@ export const CALLINGS = {
   beast: { name: 'Beast', hex: '#d98c6a', at: [2, 3], blurb: 'Fur, fangs and no manners',
     fx: [{ hpPct: 18 }, { hpPct: 32, rage: 40 }], words: ['Beasts get +18% health', '+32% health, and +40% damage below half health'] },
 };
+// Heroes only turn up on the sprues of rounds 4 and 5. One is enough for the whole army to notice
+CALLINGS.hero = { name: 'Hero', hex: '#ffd97a', at: [1, 2], blurb: 'Turn up late and turn the battle', fx: [{}, {}], all: [{ dmg: 5 }, { dmg: 9, hpPct: 5 }], words: ['Your whole army deals +5% damage', '+9% damage and +5% health'] };
 export const CALLING_IDS = Object.keys(CALLINGS);
 const CALLED = {
   guardian: 'squire paladin ironclad golem oak scaleguard brute drummer bonegiant tormentor',
@@ -64,6 +66,7 @@ const CALLED = {
   shadow: 'scout dancer raven raider wraith cultist',
   shooter: 'bowman gunner bomber archer thrower bonearcher imp',
   mage: 'cleric smith moonmage shaman spitter flamepriest necromancer bloodmage',
+  hero: 'archmage mountainking starcaller mammoth volcano doomshaman lich voidprince',
   beast: 'wolf bear dragon ghoul hound',
 };
 const callingOf = Object.fromEntries(Object.entries(CALLED).flatMap(([c, l]) => l.split(' ').map(id => [id, c])));
@@ -78,11 +81,20 @@ const SPELLS = {
   spitter: { name: 'Cinder Cloud', kind: 'cloud', cost: 45, n: 10, words: n => `burns the target and its neighbors for ${n} a second, for 4 seconds` },
   flamepriest: { name: 'Fireball', kind: 'blast', cost: 60, n: 42, words: n => `hits the target and its neighbors for ${n} and throws them back` },
   necromancer: { name: 'Raise Dead', kind: 'raise', cost: 60, n: 2, words: n => `calls up a skeleton, up to ${n} times` },
+  // Heroes move whole battle lines
+  archmage: { name: 'Tidal Wave', kind: 'wave', cost: 75, n: 30, words: n => `hits every enemy for ${n} and washes them back two places` },
+  mountainking: { name: 'Earthshaker', kind: 'quake', cost: 60, n: 42, words: n => `hits everyone within two places for ${n}, stuns them for a second and throws them back` },
+  starcaller: { name: 'Trading Stars', kind: 'trade', cost: 45, n: 53, words: n => `its nearest and farthest enemies trade places and take ${n} each` },
+  mammoth: { name: 'Stampede', kind: 'stampede', cost: 60, n: 48, words: n => `charges at the farthest enemy, hits everyone in its path for ${n} and shoves them aside` },
+  volcano: { name: 'Eruption', kind: 'erupt', cost: 75, n: 44, words: n => `bursts where enemies stand closest together: ${n} to all of them, burning, and thrown two places outward` },
+  doomshaman: { name: 'Grasping Totem', kind: 'grasp', cost: 60, n: 40, words: n => `drags the three farthest enemies to it and hits them for ${n}` },
+  lich: { name: 'Endless Legion', kind: 'legion', cost: 70, n: 32, words: n => `calls up two skeletons and drains ${n} health from the two nearest enemies` },
+  voidprince: { name: 'Black Star', kind: 'vortex', cost: 75, n: 40, words: n => `pulls every enemy within three places of its target together and hits them for ${n}` },
   bloodmage: { name: 'Blood Tithe', kind: 'drain', cost: 60, n: 28, words: n => `drains ${n} health from the three nearest enemies` },
 };
 // Four legs and no hands
-const HANDLESS = { hound: ['weapon'], dragon: ['weapon'] };
-export const RARITY = { 1: 'Common', 2: 'Uncommon', 3: 'Rare' };
+const HANDLESS = { mammoth: ['weapon'], hound: ['weapon'], dragon: ['weapon'] };
+export const RARITY = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Hero' };
 
 const LIST = [];
 let faction;
@@ -151,6 +163,16 @@ u('hound', 'Horned Hound', 1, [165, 0, 3], [11, 8, 1], { crit: 20 }, { body: 'ho
 u('bloodmage', 'Blood Mage', 2, [135, 0, 5], [19, 16, 4], { leech: 25 }, { body: 'priest', head: 'fiendcowl', hands: ['skullstaff'], back: 'cape' });
 u('tormentor', 'Tormentor', 2, [220, 1, 5], [17, 13, 2], { chill: 25, hook: 1 }, { body: 'fiend', head: 'fiend', hands: ['whip'] });
 u('archfiend', 'Archfiend', 3, [280, 1, 5], [29, 17, 1], { leech: 30, scorch: 7 }, { body: 'fiendbig', head: 'fiendlord', hands: ['greatsword'], back: 'batwings', size: 1.35 });
+
+// The heroes, one for every faction
+faction = 'kingdom'; u('archmage', 'High Archmage', 4, [270, 2, 5], [29, 16, 4], { shield: 60 }, { body: 'priest', hands: ['staff'], back: 'cape', size: 1.2 });
+faction = 'dwarves'; u('mountainking', 'Mountain King', 4, [360, 6, 7], [39, 17, 1], { taunt: 1, cleave: 40 }, { body: 'dwarf', hands: ['hammer'], back: 'cape', size: 1.4 });
+faction = 'elves'; u('starcaller', 'Starcaller', 4, [230, 1, 4], [21, 12, 5], { dodge: 20 }, { body: 'elf', hands: ['longbow'], back: 'cape', size: 1.2 });
+faction = 'wild'; u('mammoth', 'Thunder Mammoth', 4, [410, 3, 4], [40, 20, 1], { charge: 100, splash: 40 }, { body: 'mammoth', hands: [], size: 1.55 });
+faction = 'drakes'; u('volcano', 'Volcano Caller', 4, [270, 2, 5], [28, 17, 4], { burn: 12, splash: 40 }, { body: 'drakerobe', hands: ['staff'], size: 1.25 });
+faction = 'orcs'; u('doomshaman', 'Doom Shaman', 4, [370, 2, 5], [35, 16, 1], { rage: 50, regen: 8 }, { body: 'orcbig', hands: ['bigclub'], size: 1.35 });
+faction = 'undead'; u('lich', 'Lich King', 4, [310, 2, 5], [30, 16, 3], { chill: 25, revive: 30 }, { body: 'priest', hands: ['skullstaff'], back: 'cape', size: 1.3 });
+faction = 'fiends'; u('voidprince', 'Void Prince', 4, [310, 2, 4], [33, 14, 1], { leech: 22, dodge: 12 }, { body: 'fiendbig', hands: ['greatsword'], back: 'batwings', size: 1.35 });
 
 // Not drafted: what the Necromancer and the Bone Giant call up in a fight
 LIST.push({ id: 'bonesling', name: 'Risen Bones', faction: 'undead', rarity: 1, token: 1, hp: 75, armor: 0, step: 5, dmg: 9, cd: 12, range: 1, no: [], fx: {}, look: { body: 'skeleton', head: 'bones', hands: ['club'], size: .8 } });

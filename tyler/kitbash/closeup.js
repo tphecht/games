@@ -24,7 +24,7 @@ export function spin(el, view, tap = () => {}) {
 }
 export function caption(m) {
   const u = UNITS[m.id], on = SLOTS.filter(k => m[k]).map(k => PARTS[m[k]].name);
-  return `<h3>${u.name} ${stars(m.lv)}</h3><p class="kind">${factionsOf(m).map(f => `<span>${badge(f)}${FACTIONS[f].name}</span>`).join(' ')} <span>${badge(u.calling)}${CALLINGS[u.calling].name}</span> <em class="r${u.rarity}">${RARITY[u.rarity]}</em></p>${on.length ? `<p>${on.join(', ')}</p>` : ''}`;
+  return `<h3>${u.name} ${stars(m.lv)}</h3><p class="kind">${factionsOf(m).map(f => `<span>${badge(f)}${FACTIONS[f].name}</span>`).join(' ')} <span>${badge(u.calling)}${CALLINGS[u.calling].name}</span> ${u.rarity > 3 ? '' : `<em class="r${u.rarity}">${RARITY[u.rarity]}</em>`}</p>${on.length ? `<p>${on.join(', ')}</p>` : ''}`;
 }
 // Over everything else, on a table of its own
 export function closeup(m) {

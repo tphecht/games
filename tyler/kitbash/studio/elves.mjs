@@ -95,3 +95,4 @@ export const elves = {
 };
 function foliage(s, x, y, z, k, r) { s.ball(x, y, z, k * .72, 'P-', { k: .02 }); for (let i = 0; i < 24; i++) { const v = 1 - 2 * (i + .5) / 24, a = i * 2.4, u = Math.sqrt(1 - v * v), d = [Math.sin(a) * u, v, Math.cos(a) * u], q = .85 + r() * .4, t = [r() - .5, -.3 - r() * .5, r() - .5]; s.tube([d.map((w, j) => [x, y, z][j] + w * k * .6), d.map((w, j) => [x, y, z][j] + w * k * q + t[j] * .02), d.map((w, j) => [x, y, z][j] + w * k * (q + .22) + t[j] * .09)], [k * .2, k * .19, .003], i % 4 === 1 ? 'P+' : i % 3 ? 'P' : 'grass', { k: .004, n: 2 }); } }
 export { eface, long, foliage, bark };
+export { slim, leaves, bodice };

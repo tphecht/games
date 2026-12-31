@@ -33,7 +33,7 @@ export class Table {
   openRound(n) {
     const t = this.t, r = random(this.seed());
     t.round = n; t.pick = 1; t.phase = 'draft'; t.fights = [];
-    t.packs = t.seats.map((_, i) => ({ at: i, parts: sprue(r, t.bags, t.factions), gone: Array(PICKS).fill(0), seen: {}, swap: {} }));
+    t.packs = t.seats.map((_, i) => ({ at: i, parts: sprue(r, t.bags, t.factions, t.round), gone: Array(PICKS).fill(0), seen: {}, swap: {} }));
     this.newPick();
   }
   newPick() { for (const s of this.t.seats) s.picked = s.second = null; this.clock('draft'); }

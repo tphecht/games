@@ -5,8 +5,8 @@ import { BENCH, autofield, copies, fits, guess, onBench, onField, sellPrice, spa
 import { WORTH } from './worth.js';
 
 export const ROUNDS = 5, PICKS = 8, SHOP = 5, REROLL = 1, IN_PLAY = 5;
-// One rare, two uncommon and five common characters on every sprue
-export const MAKEUP = { 3: 1, 2: 2, 1: 5 };
+// One rare, two uncommon and five common characters on every sprue. In the last two rounds a hero takes the place of a common
+export const HEROES = 4, MAKEUP = { 4: 0, 3: 1, 2: 2, 1: 5 }, LATE = { 4: 1, 3: 1, 2: 2, 1: 4 };
 // Which way sprues travel in each round: 1 is to the left (the next seat), -1 to the right
 export const wayOf = round => round % 2 ? 1 : -1;
 export const pointsFor = round => [0, 1, 1, 2, 2, 3][round];
@@ -22,9 +22,10 @@ export function drawFactions(r) {
   return FACTION_IDS.filter(f => first.includes(f) || rest.includes(f));
 }
 // Characters come out of a shuffled bag, so over a game every character of a rarity turns up about equally often
-export function sprue(r, bags, factions) {
+export function sprue(r, bags, factions, round = 1) {
   const out = [];
-  for (const rarity of [3, 2, 1]) for (let n = 0; n < MAKEUP[rarity]; n++) {
+  const make = round >= HEROES ? LATE : MAKEUP;
+  for (const rarity of [4, 3, 2, 1]) for (let n = 0; n < make[rarity]; n++) {
     const bag = bags[rarity] ||= [];
     let i = bag.findIndex(id => !out.includes(id));
     if (i < 0) { bag.push(...shuffle(r, ALL_UNITS.filter(u => u.rarity === rarity && factions.includes(u.faction)).flatMap(u => [u.id, u.id]))); i = bag.findIndex(id => !out.includes(id)); }
@@ -62,7 +63,7 @@ const CLUMSY = 6;
 // Relaxed computers misjudge characters, never use the knife and arrange in a hurry
 export const relaxed = bot => ({ ...bot, clumsy: CLUMSY });
 
-const POWER = { 1: 10, 2: 14, 3: 18.5 };
+const POWER = { 1: 10, 2: 14, 3: 18.5, 4: 21.5 };
 // What a character is worth to somebody with this army
 export function pickValue(army, id, round, bot) {
   const u = UNITS[id], had = copies(army, id), left = ROUNDS - round;

@@ -83,3 +83,4 @@ export const fiends = {
   },
 };
 function paw(s, x, y, z, a, tip = 0) { s.at(x, y, z, s => { s.ball(0, 0, 0, [.05, .036, .065], 'S', { k: .02 }); for (const q of [-.4, 0, .4]) { const u = Math.sin(q), v = Math.cos(q); s.tube([[u * .03, 0, .03], [u * .09, .01, .02 + v * .07], [u * .11, -.012, .02 + v * .1]], [.024, .023, .018], 'S', { k: .01 }); s.tube([[u * .105, -.008, .02 + v * .095], [u * .14, -.01, .02 + v * .14], [u * .15, -.035, .02 + v * .155]], [.013, .011, .002], 'B', { k: .003 }); } }, { ry: a, rx: tip }); }
+export { fiend, beastly, star };

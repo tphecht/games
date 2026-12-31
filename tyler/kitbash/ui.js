@@ -31,6 +31,7 @@ const GLYPH = {
   undead: 'M10 2c5 0 7 3 7 6.500 0 2-1 3.500-2.500 4.500v4h-9v-4C4 12 3 10.500 3 8.500 3 5 5 2 10 2zM7 7.500a1.700 1.700 0 1 0 .1 0zM13 7.500a1.700 1.700 0 1 0 .1 0z', fiends: 'M3 2c0 4 2 5 4 5.500a6 6 0 0 1 6 0C15 7 17 6 17 2c3 5 1 8-1 10 0 4-3 6-6 6s-6-2-6-6C2 10 0 7 3 2z',
   guardian: 'M10 2.500l6.500 2.300v4.700c0 3.700-2.800 6.500-6.500 8-3.700-1.500-6.500-4.300-6.500-8V4.800z', warrior: 'M17.500 2l-1 4.200-7.300 7.300-2.200-2.200L14.300 3zM4.800 11.300l4.200 4.200-1.500 1.500-1.200-1.200-2.300 2.300-1.700-1.700 2.300-2.300-1.300-1.300z',
   shadow: 'M12.500 2a8 8 0 1 0 5 11.500A6.800 6.800 0 0 1 12.500 2z', shooter: 'M18 2l-1.200 6.500-1.900-1.900-7.600 7.600.500 2.400-1.900 1.600-1.200-2.700L2 14.300l1.600-1.900 2.400.500 7.600-7.600-1.900-1.900z',
+  hero: 'M10 1.500l2.500 5.600 6.100.700-4.500 4.100 1.200 6L10 14.900 4.700 17.900l1.200-6L1.400 7.800l6.100-.700z',
   mage: 'M10 1l2.300 6.700L19 10l-6.700 2.300L10 19l-2.300-6.700L1 10l6.700-2.300z', beast: 'M4.500 3c2.800 4 2.800 9.500.600 14-1.300-4.500-1.800-9.500-.600-14zM9.800 2c2.800 4.500 2.800 11 .400 16-1.500-5-1.800-11-.400-16zM15 3c2.800 4 2.800 9.500.200 14-1.200-4.500-1.400-9.500-.200-14z',
 };
 // Factions and callings work alike: a name, a color, and bonuses for enough different characters
@@ -84,7 +85,7 @@ export function hints(army, id) {
 // clip: a button to put under the picture
 export function unitCard(id, army, clip = '', lv = 1) {
   const u = UNITS[id], m = bare(id, lv), why = army ? hints(army, id) : [];
-  return `<div class="pic"><img src="${unitPic(id, lv)}" alt="" draggable="false">${clip}</div><div class="txt"><h3>${u.name} ${lv > 1 ? stars(lv) : ''}</h3><p class="kind"><span>${badge(u.faction)}${FACTIONS[u.faction].name}</span> <span>${badge(u.calling)}${CALLINGS[u.calling].name}</span> <em class="r${u.rarity}">${RARITY[u.rarity]}</em></p>${nums(numbers([], m))}
+  return `<div class="pic"><img src="${unitPic(id, lv)}" alt="" draggable="false">${clip}</div><div class="txt"><h3>${u.name} ${lv > 1 ? stars(lv) : ''}</h3><p class="kind"><span>${badge(u.faction)}${FACTIONS[u.faction].name}</span> <span>${badge(u.calling)}${CALLINGS[u.calling].name}</span> ${u.rarity > 3 ? '' : `<em class="r${u.rarity}">${RARITY[u.rarity]}</em>`}</p>${nums(numbers([], m))}
     <ul>${describe(effects(m, []), id).map(l => `<li>${l}</li>`).join('')}</ul></div>${why.length ? `<div class="hints">${why.map(([big, t, more]) => `<p class="why ${big ? 'big' : ''}">${t}${more ? `<span>: ${more}</span>` : ''}</p>`).join('')}</div>` : ''}`;
 }
 // paints: the paints you use, to show which extras would work for you
