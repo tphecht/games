@@ -1,7 +1,7 @@
 // The gaming table: shows one fight, blow by blow, from the list that fight.js wrote.
 import * as T from '../../violet/wildhearth/lib/three.js';
 import { Shape, mix, rng } from '../../violet/wildhearth/geo.js';
-import { buildPart, pieces, sizeOf } from './models.js';
+import { buildPart, pieces, sizeOf, tallOf } from './models.js';
 import { swing, pose as strikePose } from './moves.js';
 import { lights } from './photo.js';
 import { UNITS } from './units.js';
@@ -98,7 +98,7 @@ export class Arena {
       // A colored ring says whose it is
       const r = .63 * k, ring = new T.Mesh(new T.RingGeometry(r - .02, r + .075, 40), new T.MeshBasicMaterial({ color: SIDE[mine ? 0 : 1] })); ring.rotation.x = -Math.PI / 2; ring.position.y = -.085; obj.add(ring);
       const active = arms.filter(a => !['wing', 'idle', 'guard'].includes(a.move)), id = active[0]?.id, far = UNITS[u.id].range > 2;
-      const v = { n: u.n, side: u.side, mine, obj, mini, top, mat, ring, arms, active, far, born: u.born, rim: .56 * k, tall: ({ dragon: 1.75, oak: 1.75, bear: 1.6, shaman: 1.95, hound: 1.45, wolf: 1.55, gunner: 1.4, miner: 1.35, ironclad: 1.45, bomber: 1.35, smith: 1.4, imp: 1.4 }[u.id] || 1.6) * k,
+      const v = { n: u.n, side: u.side, mine, obj, mini, top, mat, ring, arms, active, far, born: u.born, rim: .56 * k, tall: tallOf(m) * k,
         shot: far ? UNITS[u.id].faction === 'drakes' && !m.weapon ? 'fire' : SHOT[id] || 'spark' : u.id === 'dragon' ? 'breath' : null,
         m0: 0, m1: 0, hop: 0, steps: 0, face: this.facing(mine), aim: this.facing(mine), hp: u.max, max: u.max, shield: u.fx.shield || 0, dead: false, fall: 0, flash: 0, stun: 0, drop: Math.random() * 4, blows: [], b: 0, rx: 0, rz: 0, vx: 0, vz: 0 };
       const [X, Z] = this.px(u.x0, u.y0, flip); v.x = X; v.z = Z; v.from = v.to = [X, Z];

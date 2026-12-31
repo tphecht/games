@@ -84,7 +84,7 @@ function parts() { pop(`<h2>All ${ALL.length} parts</h2><p>Better parts turn up 
 
 // ---------- Start page ----------
 const HEROES = [
-  { id: 'warden', lv: 1, paint: 'moss' }, { id: 'warboss', lv: 2, paint: 'bone' }, { id: 'dragon', lv: 3, paint: 'ember' }, { id: 'paladin', lv: 2, paint: 'cobalt' }, { id: 'miner', lv: 1 },
+  { id: 'warden', lv: 1, paint: 'moss' }, { id: 'warboss', lv: 2, paint: 'bone' }, { id: 'dragon', lv: 3, paint: 'ember' }, { id: 'paladin', lv: 2, paint: 'cobalt' }, { id: 'bear', lv: 1 },
 ];
 function home(note = '') {
   line?.close(); line = null; S = null; phase = 'home'; leaveBattle(); unpop(); bar.hidden = true; document.body.classList.remove('playing');

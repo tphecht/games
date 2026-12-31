@@ -23,7 +23,7 @@ function setup() {
   mesh = new T.Mesh(new T.BufferGeometry(), plastic); scene.add(mesh);
 }
 // Fits the camera to the thing in front of it
-function shoot(geometry, w, h, turn, tip) {
+export function shoot(geometry, w, h, turn, tip) {
   if (!gl) setup();
   mesh.geometry.dispose(); mesh.geometry = geometry; mesh.rotation.set(0, 0, 0);
   gl.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -31,7 +31,7 @@ function shoot(geometry, w, h, turn, tip) {
   const right = new T.Vector3(dir.z, 0, -dir.x).normalize(), up = new T.Vector3().crossVectors(dir, right);
   const p = geometry.attributes.position, v = new T.Vector3(); let [x0, x1, y0, y1, z1] = [1e9, -1e9, 1e9, -1e9, -1e9];
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const x = v.dot(right), y = v.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z1 = Math.max(z1, v.dot(dir)); }
-  const tan = Math.tan(camera.fov * Math.PI / 360), far = Math.max((y1 - y0) / 2 / tan, (x1 - x0) / 2 / tan / camera.aspect) * 1.07;
+  const tan = Math.tan(camera.fov * Math.PI / 360), far = Math.max((y1 - y0) / 2 / tan, (x1 - x0) / 2 / tan / camera.aspect) * 1.03;
   const mid = right.clone().multiplyScalar((x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
   key.position.copy(dir).multiplyScalar(5).addScaledVector(right, -3.4).add(new T.Vector3(0, 5, 0));
   camera.position.copy(mid).addScaledVector(dir, far + z1); camera.lookAt(mid);
