@@ -33,18 +33,20 @@ export class Kitbash extends DurableObject {
   async save() {
     this.t.touched = Date.now();
     await this.ctx.storage.put('table', this.t);
-    const gone = this.t.phase === 'lobby' || this.t.phase === 'done' ? [] : this.t.seats.filter(s => s.token && s.gone && !s.auto).map(s => s.gone + AWAY);
+    const gone = this.t.phase === 'lobby' || this.t.phase === 'done' || !this.waited() ? [] : this.t.seats.filter(s => s.token && s.gone && !s.auto).map(s => s.gone + AWAY);
     await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, Math.min(this.t.until ?? Infinity, ...gone, Date.now() + OLD)));
   }
   async alarm() {
     const t = this.t, now = Date.now();
     if (!t) return;
     if (now - t.touched >= OLD - 5000 && !this.ctx.getWebSockets().length) { await this.ctx.storage.deleteAll(); this.t = null; return; }
-    for (const s of t.seats) if (s.token && s.gone && now - s.gone >= AWAY - 100) s.auto = true;
+    if (this.waited()) for (const s of t.seats) if (s.token && s.gone && now - s.gone >= AWAY - 100) s.auto = true;
     if (t.until && now >= t.until - 100) this.timeUp();
     this.carryOn();
     await this.finish();
   }
+  // The computer only plays for someone away while another person is here waiting. With nobody here the game just stops.
+  waited() { return this.t.seats.some(s => s.token && !s.gone); }
   async finish() { await this.save(); this.tell(); }
 
   // Connections
