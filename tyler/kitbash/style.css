@@ -16,7 +16,7 @@ h1,h2,h3,h4,button,.go,.where b,.seat{font-family:"Barlow Condensed",sans-serif;
 h2{font-size:30px}h3{font-size:20px}h4{font-size:16px;font-weight:600;color:var(--soft)}
 small{font:500 14px Barlow,sans-serif;color:var(--soft)}
 button{min-height:44px;padding:8px 18px;border:0;border-radius:8px;background:#0f322b;color:var(--paper);font-size:19px;font-weight:600;cursor:pointer;touch-action:manipulation}
-button:hover:not(:disabled){background:#0b2822}
+button:hover:not(:disabled,.on){background:#0b2822}
 button:disabled{opacity:.4;cursor:default}
 button.go{background:var(--knife);color:#2a1e00;font-weight:800}
 button.go:hover:not(:disabled){background:#ffd765}
@@ -73,7 +73,7 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 .room li{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:18px}
 .room li span{color:var(--soft);font-size:15px}
 .room li.bot b{font-weight:500;color:var(--soft)}
-.opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.opt span{width:64px;color:var(--soft)}
+.opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.opt span{width:84px;color:var(--soft)}
 .room .go{min-height:56px;font-size:24px}
 .hide{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 
