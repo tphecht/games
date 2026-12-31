@@ -26,6 +26,8 @@ export const KINDS = ['small', 'wide', 'tall', 'grand', 'moon'];
 // Can this cage be a home for a grown snake that needs `grown`?
 export const fits = (kind, grown) => ({ small: 1, wide: kind !== 'small', tall: kind === 'tall' || kind === 'grand', grand: kind === 'grand', moon: kind !== 'small' })[grown];
 export const roomAt = (x, z) => Object.keys(ROOMS).find(k => { const b = ROOMS[k].box; return x > b[0] - .3 && x < b[2] + .3 && z > b[1] - .3 && z < b[3] + .3; }) || 'hall';
+// In words, where a place for a cage is
+export const spotName = i => { const { room, x, z } = PLOTS[i], b = ROOMS[room].box, u = (x - b[0]) / (b[2] - b[0]), v = (z - b[1]) / (b[3] - b[1]); return `${v < .25 ? 'at the back' : v > .75 ? 'at the front' : 'in the middle'}, ${u < .42 ? 'on the left' : u > .58 ? 'on the right' : 'halfway'}`; };
 // Where to stand in front of a plot or a thing
 export function front(o, far = 1.35) { if (o.ry !== undefined) return { x: o.x + Math.sin(o.ry) * far, z: o.z + Math.cos(o.ry) * far, yaw: o.ry + Math.PI }; return null; }
 export const STAND = { sink: [-6.3, 2.4, -1], food: [-6.3, 3.7, -1], bin: [-6.4, 5, -1], board: [6.2, 4.95, 0], desk: [5.2, 3.0, 0], door: [0, 4.7, 0], incubator: [11.3, -2.3, 2], tubs: [12.4, 0, 1], pairs: [9.7, 2.2, 0], lab: [12.2, 2.3, 0], moondoor: [-6.4, 0, -1], raingate: [0, -4.6, 2] };

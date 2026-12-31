@@ -19,7 +19,7 @@ export class Pad {
   }
   play(dt, now, hit, lx, ly, rx, ry) {
     const g = this.g; this.unmark(); this.move = hypot(lx, ly) ? { x: lx, y: ly } : null; this.fast = now[LT] || now[RT] || now[L3]; if (rx || ry) g.turn(-rx * abs(rx) ** .6 * 2.5 * dt, ry * abs(ry) ** .6 * 1.5 * dt);
-    if (hit(A)) g.hud.key(0); if (hit(X)) g.hud.key(1); if (hit(Y)) g.hud.key(2); if (hit(UP)) g.guide(); if (hit(LB)) g.snap(1); if (hit(RB)) g.snap(-1); if (hit(LEFT)) g.snap(1); if (hit(RIGHT)) g.snap(-1); if (hit(DOWN)) g.snap(2); if (hit(VIEW)) g.pages.book(); if (hit(MENU)) g.pages.pause();
+    if (hit(A)) g.hud.key(0); if (hit(X)) g.hud.key(1); if (hit(Y)) g.hud.key(2); if (hit(UP)) g.guide(); if (hit(LB)) g.snap(1); if (hit(RB)) g.snap(-1); if (hit(LEFT)) g.snap(1); if (hit(RIGHT)) g.snap(-1); if (hit(DOWN)) g.snap(2); if (hit(VIEW)) g.pages.book(); if (hit(MENU)) g.pages.pause(); if (hit(R3)) g.pages.plan();
   }
   // ---------- Menus: a frame moves from button to button ----------
   root() { return Cards.open ? Cards.top().box : $('menu').hidden ? null : $('menu'); }

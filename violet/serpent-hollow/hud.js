@@ -8,7 +8,7 @@ const clock = h => { const a = h | 0, m = (h - a) * 6 | 0, b = a % 12 || 12; ret
 export class Hud {
   constructor(g) {
     this.g = g; const h = $('hud'); this.lv = el('button.level', { onclick: () => g.pages.book('goals'), 'aria-label': 'Keeper level and goals' }, pic('heart'), this.lvn = el('b', '1')); this.co = el('span.cash', pic('coin'), this.con = el('b', '0')); this.goal = el('button.goal', { onclick: () => g.guide() }); this.clock = el('div.clock'); this.offer = el('div.offer'); this.where = el('div.where'); this.dot = el('div.aim'); this.stick = el('div.stick', el('i')); this.stick.hidden = true;
-    h.replaceChildren(el('div.me', this.lv, this.co), this.goal, this.where, el('div.tools', this.clock, btn('book', '', () => g.pages.book(), { title: 'Keeper’s book' }), btn('gear', '', () => g.pages.pause(), { title: 'Rest and settings' })), this.dot, this.offer, this.stick); this.last = {};
+    h.replaceChildren(el('div.me', this.lv, this.co), this.goal, this.where, el('div.tools', this.clock, btn('build', '', () => g.pages.plan(), { title: 'Build a cage' }), btn('book', '', () => g.pages.book(), { title: 'Keeper’s book' }), btn('gear', '', () => g.pages.pause(), { title: 'Rest and settings' })), this.dot, this.offer, this.stick); this.last = {};
   }
   labels(l) { this.pad = l; this.last.offer = null; }
   set(k, v, f) { if (this.last[k] === v) return; this.last[k] = v; f(v); }
