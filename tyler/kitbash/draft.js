@@ -1,4 +1,5 @@
 // The sprues, who passes to whom, and the computer drafters.
+import { WORTH } from './worth.js';
 import { ALL, PARTS } from './parts.js';
 import { STARTER, autobuild, guess } from './build.js';
 
@@ -45,7 +46,7 @@ export function botPick(bits, choices, bot, r, left = 0, knives = 0, field = 'pl
   for (const id of choices) {
     const p = PARTS[id];
     if (id === 'knife') { list.push({ id, s: 1.6 + left * .12 }); continue; }
-    let s = guess(autobuild([...all, id], r, taste, 90), taste) - now;
+    let s = guess(autobuild([...all, id], r, taste, 90), taste) - now + (WORTH[id] || 0) * .7;
     s += (loves[id] || 0) * 1.5 + r() * (1.5 + (bot?.clumsy || 0)) + (p.kind === 'body' ? Math.min(2, left * .15) : 0) + (p.tier - 1) * .8;
     if (p.kind === 'paint' && taste.paint) s += p.paint === taste.paint ? 1.5 : -1.5;
     list.push({ id, s });

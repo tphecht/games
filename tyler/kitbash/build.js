@@ -88,19 +88,20 @@ export function guess(band, taste = {}) {
     let dps = 0;
     for (const a of u.arms) {
       const ranged = a.range > 2;
-      let d = a.dmg * (100 + u.dmg + (ranged ? f.shot || 0 : 0) + (f.rage || 0) * .45 + (f.gore || 0) * 2.2 + (f.charge || 0) * .15) / 100;
-      if (f.pierce) d *= 1.2; else d = Math.max(1, d - 1.2);
+      let d = a.dmg * (100 + u.dmg + (ranged ? f.shot || 0 : 0) + (f.rage || 0) * .45 + (f.gore || 0) * 1.5 + (f.charge || 0) * .15) / 100;
+      if (f.pierce) d *= 1.05; else d = Math.max(1, d - 1.2);
       d *= 10 / a.cd * (100 + (f.haste || 0)) / 100;
       d *= 1 + ((f.cleave || 0) * .5 + (f.splash || 0) * .9) / 100 + (f.chain || 0) * .3 + (f.stun || 0) / 180;
-      if (ranged) d *= 1.25; else if (a.range === 2) d *= 1.1;
+      if (ranged) d *= 1.1; else if (a.range === 2) d *= 1.1;
       d += Math.min(3, 10 / a.cd * 2) * (f.poison || 0) * 1.6;
       dps += d;
     }
-    dps += (f.burn || 0) * .8 + (f.scorch || 0) * 1.4 + (f.thorns || 0) * .5 + (f.leap ? 1.5 : 0) + (f.frenzy ? 2 : 0);
-    let hp = (u.hp + u.shield + (f.ward ? 25 : 0) + (f.revive || 0) * u.hp / 130 + (f.stubborn ? 22 : 0) + (f.regen || 0) * 9 + (f.leech || 0) * dps * .08) * (1 + u.armor * .085) / (1 - Math.min(60, f.dodge || 0) / 100);
-    hp *= 1 + (f.chill || 0) / 220;
-    life += Math.sqrt(hp) * 10; hurt += dps;
-    side += (f.boom || 0) * .5 + (f.heal || 0) * (band.length > 1 ? 4 : 0);
+    dps += (f.burn || 0) * .8 + (f.scorch || 0) * 1.4 + (f.thorns || 0) * .8 + (f.leap ? -.5 : 0) + (f.frenzy ? 2 : 0);
+    let hp = (u.hp + u.shield + (f.ward ? 25 : 0) + (f.revive || 0) * u.hp / 130 + (f.stubborn ? 22 : 0) + (f.regen || 0) * 9 + (f.leech || 0) * dps * .08) * (1 + u.armor * .12) / (1 - Math.min(60, f.dodge || 0) / 100);
+    if (f.leap) hp *= .85; // alone among the enemy
+    hp *= 1 + (f.chill || 0) / 90;
+    life += hp ** .75 * 2.7; hurt += dps;
+    side += (f.boom || 0) * .9 + (f.heal || 0) * (band.length > 1 ? 4 : 0);
     if (taste.big) side += Math.max(0, u.hp - 110) * taste.big;
     if (m.paint && m.paint === taste.paint) side += 12;
     if (taste.shot) for (const a of u.arms) if (a.range > 2) side += taste.shot;
