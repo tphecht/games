@@ -48,6 +48,7 @@ main{flex:1;min-height:0;overflow:auto;padding:14px max(14px,env(safe-area-inset
 .clock.late{color:var(--foe)}
 .menu{flex:none;width:44px;padding:9px}
 .small{display:none}
+.bug{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:700}.bug textarea{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:#0c2a24;color:var(--paper);font:500 17px/1.35 Barlow,sans-serif;resize:vertical}
 .menu svg{display:block;width:26px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
 
 /* Start page */

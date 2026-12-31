@@ -4,6 +4,7 @@ import { $, esc, toast, pop, unpop, armyRow, badge, bonuses, points, partCard, s
 import { ALL } from './parts.js';
 import { ALL_UNITS, FACTIONS, FACTION_IDS, SIDES } from './units.js';
 import { PICKS, ROUNDS, wayOf, pointsFor } from './draft.js';
+import { report } from './report.js';
 import { draft, onBar, nameOf, picOf } from './draft-view.js';
 import { bench } from './bench.js';
 import { battle, leaveBattle, watched, standings, arenaForTests } from './battle.js';
@@ -63,10 +64,11 @@ function seat(i) {
     ${S.host === S.me && i !== S.me && s.bot === null && !s.auto && s.busy ? '<p class="row"><button data-do="cover">Let the computer play for them</button></p>' : ''}`, what => { if (what === 'cover') { send({ do: 'cover', seat: i }); unpop(); } }, 'wide');
 }
 function menu() {
-  pop(`<h2>Menu</h2><div class="stack">${S.phase === 'build' ? `<h4>Round ${S.round} of ${ROUNDS}. Tap a player to see their last army</h4><div class="mates">${S.seats.map((s, i) => `<button data-do="seat" data-n="${i}" class="${i === S.me ? 'me' : ''}">${esc(s.name)} <b>${points(scoreOf(s))}</b></button>`).join('')}</div>` : ''}<button data-do="how">How to play</button><button data-do="folk">All characters</button><button data-do="parts">All parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
+  pop(`<h2>Menu</h2><div class="stack">${S.phase === 'build' ? `<h4>Round ${S.round} of ${ROUNDS}. Tap a player to see their last army</h4><div class="mates">${S.seats.map((s, i) => `<button data-do="seat" data-n="${i}" class="${i === S.me ? 'me' : ''}">${esc(s.name)} <b>${points(scoreOf(s))}</b></button>`).join('')}</div>` : ''}<button data-do="how">How to play</button><button data-do="folk">All characters</button><button data-do="parts">All parts</button><button data-do="fields">Battlefields in this game</button><button data-do="link">Copy the link to this table</button><button data-do="sound">Sound: ${sound.isOn() ? 'on' : 'off'}</button><button data-do="tips">Tips: ${tipsOn() ? 'on' : 'off'}</button><button data-do="bug">Report a bug</button><button data-do="leave">Leave the table</button></div>`, (what, b) => {
     if (what === 'seat') seat(+b.dataset.n); if (what === 'how') how(); if (what === 'folk') folk(); if (what === 'parts') parts(); if (what === 'fields') showFields(S); if (what === 'link') copy();
     if (what === 'tips') { turnTips(!tipsOn()); b.textContent = `Tips: ${tipsOn() ? 'on' : 'off'}`; if (phase === 'draft') draft(app, S, send); if (phase === 'build') bench(app, S, send); }
     if (what === 'sound') { sound.turn(!sound.isOn()); b.textContent = `Sound: ${sound.isOn() ? 'on' : 'off'}`; }
+    if (what === 'bug') report(S);
     if (what === 'leave') { location.hash = ''; }
   });
 }

@@ -2,6 +2,7 @@
   // Cloudflare hosts this repository: the static pages, plus /api/progress for saved games
   // /api/drawings for Freya's drawings
   // /api/kitbash for the live tables of tyler/kitbash
+  // /api/bugs for bug reports from players
   // and /api/adult for the lock on /adult.
   "name": "games",
   "main": "worker/index.js",
@@ -13,13 +14,15 @@
       { "name": "PROGRESS", "class_name": "Progress" },
       { "name": "DRAWINGS", "class_name": "Drawings" },
       { "name": "ADULT", "class_name": "Adult" },
-      { "name": "KITBASH", "class_name": "Kitbash" }
+      { "name": "KITBASH", "class_name": "Kitbash" },
+      { "name": "BUGS", "class_name": "Bugs" }
     ]
   },
   "exports": {
     "Progress": { "type": "durable-object", "storage": "sqlite" },
     "Drawings": { "type": "durable-object", "storage": "sqlite" },
     "Adult": { "type": "durable-object", "storage": "sqlite" },
-    "Kitbash": { "type": "durable-object", "storage": "sqlite" }
+    "Kitbash": { "type": "durable-object", "storage": "sqlite" },
+    "Bugs": { "type": "durable-object", "storage": "sqlite" }
   }
 }
